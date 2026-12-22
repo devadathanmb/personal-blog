@@ -32,9 +32,9 @@
         "label": "Live data on /now",
         "items": [
           {
-            "name": "Last.fm",
-            "url": "https://www.last.fm/api",
-            "icon": "i-simple-icons-lastdotfm",
+            "name": "ListenBrainz",
+            "url": "https://listenbrainz.org",
+            "icon": "i-ph-music-notes-duotone",
             "btnClass": "btn-red",
             "description": "Whatever I'm listening to, scrobbled in real time."
           },

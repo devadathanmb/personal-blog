@@ -160,8 +160,7 @@ export const FEATURES: Features = {
   nowPlaying: [
     true,
     {
-      lastfmUsername: 'dev_on_lastfm',
-      lastfmApiKey: '6b3a4890434ad4b6bb7d66f1c298b1a0',
+      username: 'dev_listens',
     },
   ],
   location: [
