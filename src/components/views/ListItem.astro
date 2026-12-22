@@ -59,7 +59,7 @@ const {
       {
         postSlug && !redirect ? (
           <span
-            class="post-title-vt"
+            class="post-title-vt post-link-title"
             transition:name={postTitleTransitionName(collectionType, postSlug)}
           >
             {title}
@@ -164,13 +164,6 @@ const {
     opacity: 0.75;
   }
 
-  .list-item .post-title-vt {
-    transition: color 0.2s ease;
-  }
-  .list-item:hover .post-title-vt {
-    color: var(--accent);
-  }
-
   /* The tag filter hides entries with `.hidden`; don't override it. */
   .has-photo:not(.hidden) {
     display: flex;
@@ -179,6 +172,7 @@ const {
     margin: 0.5rem 0 1.5rem;
   }
   .has-photo .list-item {
+    min-width: 0;
     margin-block: 0 !important;
   }
   .list-item-photo {
