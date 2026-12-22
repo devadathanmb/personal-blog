@@ -362,14 +362,3 @@ html.dark .search-kbd-key {
 #toc-panel ul > li > a[aria-current='true'] {
   box-shadow: inset 2px 0 0 currentColor;
 }
-
-/* Tag */
-.inner-x-scroll {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  overscroll-behavior-y: none;
-  touch-action: pan-x;
-  scrollbar-width: none;
-}
