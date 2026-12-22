@@ -1,6 +1,6 @@
 # Personal blog
 
-`v2` is production: pushing it deploys devadathanmb.in. `main` is the old site. Astro builds static pages; only `/api/*` runs Worker-first. Prefer `~/` for imports. Site settings live in `src/config.ts`.
+`v2` is production: pushing it deploys devadathanmb.in once CI passes. `main` is the old site. Astro builds static pages; only `/api/*` runs Worker-first. Prefer `~/` for imports. Site settings live in `src/config.ts`.
 
 Run `pnpm check`, `pnpm lint`, `pnpm format` and `pnpm build`. `format` checks; `format:write` changes files. `pnpm test` builds the site, then checks production UI and playback behavior (install Chromium with `pnpm exec playwright install --no-shell chromium` once).
 
