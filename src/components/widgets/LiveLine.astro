@@ -1,0 +1,132 @@
+---
+// One live sentence under the name: the time and weather at home, and what's
+// playing. Each part is optional, so a failed request just shortens it.
+import { FEATURES } from '~/config'
+
+const { location, nowPlaying } = FEATURES
+const home = Array.isArray(location) && location[0] ? location[1] : null
+const username =
+  Array.isArray(nowPlaying) && nowPlaying[0] ? nowPlaying[1].username : ''
+---
+
+{
+  home && (
+    <live-line data-timezone={home.timezone} data-username={username}>
+      <span data-part="time" />
+      <span data-part="music" />
+    </live-line>
+  )
+}
+
+<style>
+  live-line {
+    display: block;
+    /* Room for two lines, so the text below stays put when this arrives. */
+    min-height: 3.5rem;
+    margin: -1rem 0 0.5rem;
+    text-wrap: pretty;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  live-line[data-ready] {
+    opacity: 0.9;
+  }
+  @media (max-width: 40rem) {
+    live-line {
+      min-height: 5.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    live-line {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { fetchRecentTrack } from '~/utils/listenbrainz'
+  import { getHomeCoords } from '~/utils/sky'
+  import { describeWeather, fetchWeather } from '~/utils/weather'
+
+  import type { Track } from '~/utils/listenbrainz'
+
+  const MINUTE_MS = 60_000
+  /** Long enough for a normal connection, short enough not to feel empty. */
+  const PATIENCE_MS = 2500
+
+  class LiveLine extends HTMLElement {
+    private timer: number | undefined
+    private weather = ''
+
+    connectedCallback() {
+      this.start()
+      this.timer = window.setInterval(() => {
+        if (!document.hidden) this.refresh()
+      }, MINUTE_MS)
+    }
+
+    disconnectedCallback() {
+      window.clearInterval(this.timer)
+    }
+
+    private async start() {
+      this.showTime()
+      const patience = new Promise((done) => setTimeout(done, PATIENCE_MS))
+      await Promise.race([this.refresh(), patience])
+      this.dataset.ready = ''
+    }
+
+    private async refresh() {
+      this.showTime()
+      await Promise.all([this.loadWeather(), this.loadMusic()])
+    }
+
+    private showTime() {
+      const time = new Date()
+        .toLocaleTimeString('en-US', {
+          timeZone: this.dataset.timezone,
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+        .toLowerCase()
+      this.slotFor('time').textContent =
+        `It’s ${time} in Kerala${this.weather}. `
+    }
+
+    private async loadWeather() {
+      const home = getHomeCoords()
+      const weather = home && (await fetchWeather(home.lat, home.lon))
+      if (!weather) return
+      this.weather = `, ${weather.temp}° and ${describeWeather(weather)}`
+      this.showTime()
+    }
+
+    private async loadMusic() {
+      const { username } = this.dataset
+      const track = username ? await fetchRecentTrack(username) : null
+      if (track) this.showMusic(track, username!)
+    }
+
+    private showMusic({ title, artist, playedAt }: Track, username: string) {
+      const link = document.createElement('a')
+      link.href = `https://listenbrainz.org/user/${encodeURIComponent(username)}/`
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = title
+      this.slotFor('music').replaceChildren(
+        playedAt === null
+          ? 'I’m listening to '
+          : 'The last thing I listened to was ',
+        link,
+        ` by ${artist}.`
+      )
+    }
+
+    private slotFor(name: string) {
+      return this.querySelector<HTMLElement>(`[data-part='${name}']`)!
+    }
+  }
+
+  if (!customElements.get('live-line'))
+    customElements.define('live-line', LiveLine)
+</script>

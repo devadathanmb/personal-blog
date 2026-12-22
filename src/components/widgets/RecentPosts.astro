@@ -1,5 +1,5 @@
 ---
-import { getFilteredPosts, getSortedPosts } from '~/utils/data'
+import { getFilteredPosts, getPhotoPost, getSortedPosts } from '~/utils/data'
 import { formatDate } from '~/utils/datetime'
 import { withBasePath, postTitleTransitionName } from '~/utils/path'
 
@@ -7,15 +7,19 @@ interface Props {
   /** How many of the newest blog posts and thoughts (combined) to list. */
   limit?: number
   label?: string
+  /** Leave out the post that already has the homepage photo card. */
+  skipPhotoPost?: boolean
 }
 
-const { limit = 3, label = 'Recently' } = Astro.props
+const { limit = 3, label = 'Recently', skipPhotoPost = false } = Astro.props
+
+const photoPost = skipPhotoPost ? await getPhotoPost() : undefined
 
 const posts = getSortedPosts([
   ...(await getFilteredPosts('blog')),
   ...(await getFilteredPosts('thoughts')),
 ])
-  .filter((post) => !post.data.redirect)
+  .filter((post) => !post.data.redirect && post.id !== photoPost?.id)
   .slice(0, limit)
 
 const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
@@ -63,7 +67,7 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
     font-size: 0.875rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    opacity: 0.45;
+    opacity: 0.7;
   }
 
   .recent-posts ul {
@@ -88,7 +92,7 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
   .recent-posts a {
     border-bottom: none;
     color: var(--fg-deep);
-    opacity: 0.85;
+    opacity: 1;
     transition: opacity 0.2s ease;
   }
 
@@ -105,6 +109,6 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
   .recent-posts-meta {
     font-size: 0.875rem;
     white-space: nowrap;
-    opacity: 0.5;
+    opacity: 0.7;
   }
 </style>

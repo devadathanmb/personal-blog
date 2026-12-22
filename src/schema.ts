@@ -77,6 +77,15 @@ export const postSchema = ({ image }: SchemaContext) =>
       .describe(
         'Cover image alt text for the post. If not needed, leave the field as an empty string or delete it. '
       ),
+    photo: image()
+      .optional()
+      .describe(
+        'A photo to show with the post on the homepage, as a path relative to the current file. Unlike `cover`, it is not added to the post itself.'
+      ),
+    photoAlt: z
+      .string()
+      .default('')
+      .describe('Alt text for `photo`. Always set it when `photo` is set.'),
     pubDate: z.coerce
       .date()
       .describe(
