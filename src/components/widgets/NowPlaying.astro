@@ -190,8 +190,10 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 </style>
 
 <script>
-  import { fetchRecentTrack } from '~/utils/listenbrainz'
+  import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
   import { getRelativeTime } from '~/utils/datetime'
+
+  import type { Track } from '~/utils/listenbrainz'
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -286,12 +288,9 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     pending.delete(widget)
     if (!widget.isConnected) return
 
-    // Stop loading animation once the first fetch completes (success or failure)
-    const trackEl = widget.querySelector('#np-track')
-    trackEl?.classList.remove('pill-loading')
-    widget.querySelector('#np-artist-time')?.classList.remove('pill-loading')
-
     if (!track) {
+      stopLoading(widget)
+      const trackEl = widget.querySelector('#np-track')
       // First fetch failed: replace the placeholder so "Loading..." can't
       // become the pill's permanent text. Later interval failures keep
       // whatever track was last shown.
@@ -299,7 +298,16 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
         trackEl.textContent = 'Nothing recent'
       return
     }
+    showTrack(widget, track)
+  }
 
+  function stopLoading(widget: HTMLElement) {
+    for (const el of widget.querySelectorAll('.pill-loading'))
+      el.classList.remove('pill-loading')
+  }
+
+  function showTrack(widget: HTMLElement, track: Track) {
+    stopLoading(widget)
     const isPlaying = track.playedAt === null
 
     const trackWrapper = widget.querySelector<HTMLElement>('#np-track-wrapper')
@@ -337,6 +345,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
   document.addEventListener('astro:page-load', () => {
     const widget = document.querySelector<HTMLElement>('.now-playing-widget')
     if (!widget) return
+    const cached = getCachedTrack(widget.dataset.username ?? '')
+    if (cached) showTrack(widget, cached)
     updateNowPlaying(widget)
     intervalId = setInterval(() => updateNowPlaying(widget), 30000)
   })

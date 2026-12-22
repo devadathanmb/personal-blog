@@ -41,26 +41,33 @@ const username =
     <div class="readout">
       <span class="readout-item">
         <span data-part="weather-icon" aria-hidden="true" />
-        <strong data-part="time" />
-        <span data-part="weather" />
+        <span class="readout-text">
+          <strong data-part="time" />
+          <span class="readout-detail" data-part="weather" />
+        </span>
       </span>
       <span class="readout-item" data-part="music" hidden>
         <span
           class="i-ph-music-notes-duotone readout-icon"
           aria-hidden="true"
         />
-        <a
-          href={`https://listenbrainz.org/user/${username}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ListenBrainz
-        </a>
-        <span data-part="artist" />
-        <span class="bars" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+        <span class="readout-text">
+          <span>
+            <a
+              href={`https://listenbrainz.org/user/${username}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ListenBrainz
+            </a>
+            <span class="readout-detail" data-part="played" />
+            <span class="bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </span>
+          <span class="readout-detail" data-part="artist" />
         </span>
       </span>
     </div>
@@ -70,6 +77,7 @@ const username =
 <style>
   day-arc {
     display: block;
+    container-type: inline-size;
     margin: -0.75rem 0 2.25rem;
     opacity: 0;
     transition: opacity 0.6s ease;
@@ -196,58 +204,78 @@ const username =
     opacity: 0.9;
   }
 
+  /* Two lines each, so names have room and nothing has to be cut. */
   .readout {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1.5rem;
-    min-height: 1.75rem;
-    margin-top: 1.25rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem 2rem;
+    min-height: 2.75rem;
+    margin-top: 1.5rem;
     font-size: 0.9375rem;
+    line-height: 1.45;
   }
   .readout-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
     min-width: 0;
   }
   .readout-item[hidden] {
     display: none;
   }
+  .readout-text {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
   .readout strong {
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+  .readout-detail {
+    font-size: 0.875rem;
+    opacity: 0.85;
+  }
+  [data-part='played'] {
+    margin-left: 0.5rem;
+    white-space: nowrap;
+  }
+  /* The weather icons carry this margin; match it so the text lines up. */
+  .readout-icon {
+    margin-inline: 0.25rem;
   }
   .readout-icon,
   [data-part='weather-icon'] {
     flex: none;
     color: var(--accent);
-    font-size: 1.5rem;
+    font-size: 1.75rem;
   }
   /* No weather to show: don't leave a gap where the icon would be. */
   [data-part='weather-icon']:not([class*='i-']) {
     display: none;
   }
-  .readout a {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  @container (max-width: 18rem) {
+    .arc-hint {
+      display: none;
+    }
   }
-  [data-part='artist'] {
-    flex: none;
-    max-width: 10rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  @container (min-width: 38rem) {
+    .readout {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+    .readout-item:first-child {
+      flex: none;
+    }
   }
 
   /* Only while something is actually playing. */
   .bars {
     display: none;
-    flex: none;
     align-items: flex-end;
     gap: 2px;
-    height: 0.875rem;
+    height: 0.75rem;
   }
   .bars i {
     width: 2.5px;
@@ -259,7 +287,7 @@ const username =
     height: 65%;
   }
   [data-playing] .bars {
-    display: flex;
+    display: inline-flex;
   }
   [data-playing] .bars i {
     animation: bar 1.1s ease-in-out infinite alternate;
@@ -311,10 +339,11 @@ const username =
 
 <script>
   import { getRelativeTime } from '~/utils/datetime'
-  import { fetchRecentTrack } from '~/utils/listenbrainz'
+  import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
   import { describeSun, getHomeCoords, getSun } from '~/utils/sky'
   import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
 
+  import type { Track } from '~/utils/listenbrainz'
   import type { Sun } from '~/utils/sky'
   import type { CurrentWeather } from '~/utils/weather'
 
@@ -354,6 +383,8 @@ const username =
 
       this.slider.addEventListener('input', this.drag)
       this.slider.addEventListener('change', this.release)
+      const cached = getCachedTrack(this.dataset.username ?? '')
+      if (cached) this.showMusic(cached)
       this.load()
       this.timer = window.setInterval(() => {
         if (document.hidden) return
@@ -539,14 +570,16 @@ const username =
     private async loadMusic() {
       const { username } = this.dataset
       const track = username ? await fetchRecentTrack(username) : null
-      if (!track) return
+      if (track) this.showMusic(track)
+    }
 
+    private showMusic(track: Track) {
       const music = this.find('music')
-      const link = music.querySelector('a')!
-      link.textContent = track.title
-      link.title = track.title
-      const ago = track.playedAt ? `, ${getRelativeTime(track.playedAt)}` : ''
-      this.find('artist').textContent = `${track.artist}${ago}`
+      music.querySelector('a')!.textContent = track.title
+      this.find('artist').textContent = track.artist
+      this.find('played').textContent = track.playedAt
+        ? getRelativeTime(track.playedAt)
+        : ''
       music.toggleAttribute('data-playing', track.playedAt === null)
       music.hidden = false
     }
