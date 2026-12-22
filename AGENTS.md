@@ -54,6 +54,7 @@ toc: true              # disable per-post with false
 giscus: true           # disable comments per-post
 keepSky: false         # true = freeze the sky at pubDate (needs a real time of day)
 cover: ./image.jpg     # relative path or URL
+photo: ../x.jpg        # homepage card, newest one wins; not shown on the post (set photoAlt too)
 series: ''             # display name override for series (auto-derived from dir if empty)
 order: 1               # explicit sort within a series
 ```

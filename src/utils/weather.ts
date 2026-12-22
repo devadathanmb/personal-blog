@@ -44,6 +44,17 @@ export interface CurrentWeather {
   cloudCover: number
 }
 
+/** The weather in the words you'd use to someone on the phone. */
+export function describeWeather({ code, isDay }: CurrentWeather): string {
+  if (code >= 95) return 'thundering'
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'raining'
+  if (code >= 51 && code <= 57) return 'drizzling'
+  if (code === 45 || code === 48) return 'foggy'
+  if (code === 3) return 'cloudy'
+  if (code > 0) return 'partly cloudy'
+  return isDay ? 'sunny' : 'clear'
+}
+
 const CACHE_MS = 15 * 60 * 1000
 const pending = new Map<string, Promise<CurrentWeather | null>>()
 

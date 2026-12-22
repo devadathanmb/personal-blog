@@ -157,16 +157,6 @@ export default defineConfig({
     /* Toc */
     'i-ri-menu-2-fill',
 
-    /* HomeLinks — icons are applied through a `class={item.icon}` binding */
-    'i-ri-article-line',
-    'i-ri-lightbulb-line',
-    'i-ri-macbook-line',
-    'i-ri-time-line',
-    'i-ri-quill-pen-line',
-    'i-icon-park-solid-globe',
-    'i-material-symbols-keyboard-double-arrow-left',
-    'i-material-symbols-keyboard-double-arrow-right',
-
     /* Pill widgets — classes are set through constants in src/components/widgets/pillIcons.ts */
     ...PILL_WIDGET_ICON_SAFE_LIST,
 

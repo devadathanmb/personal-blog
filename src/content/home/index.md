@@ -1,15 +1,15 @@
-Hi, I'm **Devadathan** (or *Dev*, because that's easier).
+Hi, I'm **Devadathan**. *Dev* is easier.
 
-I live in **Kerala, India**. I spend my days building software as a backend engineer at [Sage (formerly Fyle)](https://fylehq.com), and my evenings wondering how everything else works.
+I live in Kerala, India, and I'm a backend engineer at [Sage](https://fylehq.com). I joined as an intern when it was still Fyle, and stayed.
 
-I've always been fascinated by how things work. Sometimes that curiosity leads me into databases, distributed systems, Linux, and open source software. Other times it leads to long conversations, unexpected friendships, and questions that don't have neat answers. More often than not, it leads to both.
+The color at the top of this page is the sky over Kerala right now. If it's raining here, it's raining there too.
 
-Open source software shaped much of how I think about technology. The ideas of freedom, ownership, transparency, and learning by taking things apart have stayed with me far longer than any particular tool, framework, or trend.
+I like finding out how things work, and I'm bad at leaving them alone afterwards. Most of the software I've made exists because something annoyed me and I couldn't let it go.
 
-This site is my digital home. It's where I write things down before they fade. Things I've learned. Things I've built. Ideas worth revisiting. Moments worth remembering.
+I like my software free, as in freedom, and my licenses [contagious](https://www.gnu.org/licenses/gpl-3.0.html). If I depend on something, I should be able to open it up and change it, and so should whoever gets it after me.
 
-Some posts exist because I found something interesting. Others exist because I don't want to forget how a particular chapter of life felt while I was living it.
+I'm quiet at first. But some of the best things in my life began as ordinary conversations that lasted longer than expected.
 
-I value meaningful friendships, long conversations, shared laughter, and people who make the world feel a little less lonely. Some of the best things in my life began as ordinary conversations that lasted longer than expected.
+Mostly, I write things down here so I don't lose them. Some of it is technical. Some of it is just days I didn't want to forget.
 
-Thanks for stopping by. I hope this place feels less like a portfolio and more like a conversation.
+If something here makes you want to talk, [email me](mailto:devadathanmb@gmail.com).

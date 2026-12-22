@@ -63,6 +63,15 @@ export function getSortedPosts(
   )
 }
 
+/** The newest blog post with a `photo`; the homepage gives it a card. */
+export async function getPhotoPost() {
+  const posts = await getFilteredPosts('blog')
+  return posts
+    .filter(({ data }) => data.photo && !data.redirect)
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .at(0)
+}
+
 export interface SeriesNavData {
   seriesName: string
   position: number

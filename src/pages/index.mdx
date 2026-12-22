@@ -1,6 +1,5 @@
 ---
 title: 'Devadathan M B'
-subtitle: 'Software Engineer'
 description: "Devadathan's corner of the internet — engineering, tools, and things worth writing down."
 bgType: sky
 ogImage: false
@@ -8,20 +7,23 @@ ogImage: false
 
 import PageLayout from '~/layouts/PageLayout.astro'
 import RenderPage from '~/components/views/RenderPage.astro'
+import LiveLine from '~/components/widgets/LiveLine.astro'
+import PhotoPost from '~/components/widgets/PhotoPost.astro'
 import RecentPosts from '~/components/widgets/RecentPosts.astro'
 import HomeLinks from '~/components/widgets/HomeLinks.astro'
 
 <PageLayout
   title={frontmatter.title}
-  subtitle={frontmatter.subtitle}
   description={frontmatter.description}
   bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
+  <LiveLine slot="head" />
   <Fragment slot="article">
     <RenderPage collectionType="home" id="index" />
     <hr />
-    <RecentPosts />
+    <RecentPosts skipPhotoPost />
+    <PhotoPost />
     <HomeLinks />
   </Fragment>
 </PageLayout>
