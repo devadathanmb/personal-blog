@@ -11,7 +11,6 @@ import LocationTimeWidget from '~/components/widgets/LocationTimeWidget.astro'
 import NowPlaying from '~/components/widgets/NowPlaying.astro'
 import GitHubWidget from '~/components/widgets/GitHubWidget.astro'
 import SimklWidget from '~/components/widgets/SimklWidget.astro'
-import LastUpdated from '~/components/widgets/LastUpdated.astro'
 import ProseNote from '~/components/base/ProseNote.astro'
 
 <PageLayout
@@ -21,9 +20,6 @@ import ProseNote from '~/components/base/ProseNote.astro'
   bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
-    <div slot="head" class="-mt-5 mb-6 ml-1 slide-enter animate-delay-200!">
-      <LastUpdated date="2026-11-01" />
-    </div>
     <div slot="head" class="flex flex-col items-start gap-4 sm:gap-6 mb-4 slide-enter animate-delay-300!">
       <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <LocationTimeWidget />

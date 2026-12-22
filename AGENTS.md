@@ -16,7 +16,7 @@ Devadathan's personal blog at devadathanmb.in — built with Astro 7, shipped as
 | `pnpm dev:worker`   | `wrangler dev` on :8787 (real Worker)  |
 | `pnpm sim:watch`    | Fake playback for the watching widget  |
 
-Pre-commit hook: `lint-staged` (ESLint fix on JS/TS/Astro) + full `prettier` + `astro check`. `lint-staged` also runs `scripts/bump-last-updated.mjs` on any committed `src/pages/**/*.mdx`, rewriting its `<LastUpdated date="…" />` to today's date (no-op if already today or the page has no widget) and re-staging it — so a page's "last updated" always reflects its last shipped change, regardless of editor. CI runs check + lint + build on push/PR to `v2`. Node ≥ 22.12, pnpm 10.
+Pre-commit hook: `lint-staged` (ESLint fix on JS/TS/Astro) + full `prettier` + `astro check`. CI runs check + lint + build on push/PR to `v2`. Node ≥ 22.12, pnpm 10.
 
 ## Stack
 
