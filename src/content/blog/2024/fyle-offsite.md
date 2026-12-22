@@ -5,6 +5,7 @@ lastModDate: 2024-07-09T06:46:00Z
 title: "Fyle offsite: a revival of joy and connection"
 featured: true
 draft: false
+keepSky: true
 tags:
   - personal blog
   - fyle

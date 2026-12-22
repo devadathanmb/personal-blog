@@ -23,13 +23,23 @@ interface Props {
   description?: string
   ogImage?: string | boolean
   bgType?: BgType | false
+  /** ISO time to freeze the sky at, instead of following the live one. */
+  skyTime?: string
   pubDate?: string
   lastModDate?: string
   hasMath?: boolean
 }
 
-const { title, description, ogImage, bgType, pubDate, lastModDate, hasMath } =
-  Astro.props
+const {
+  title,
+  description,
+  ogImage,
+  bgType,
+  skyTime,
+  pubDate,
+  lastModDate,
+  hasMath,
+} = Astro.props
 
 let style: Record<string, string> = {}
 
@@ -57,6 +67,7 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
       font-sans text-gray-700 dark:text-gray-200"
     style={Object.keys(style).length !== 0 ? style : undefined}
     data-no-sliding={enableSlideEnterAnim ? undefined : ''}
+    data-sky-time={skyTime}
   >
     <!-- Background -->
     {bgType && <Background type={bgType} />}

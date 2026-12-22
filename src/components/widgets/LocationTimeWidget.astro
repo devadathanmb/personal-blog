@@ -106,29 +106,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
 </style>
 
 <script>
-  import { weatherIcon } from '~/utils/weather'
-
-  async function fetchWeather(lat: number, lon: number) {
-    try {
-      const url = new URL('https://api.open-meteo.com/v1/forecast')
-      url.search = new URLSearchParams({
-        latitude: String(lat),
-        longitude: String(lon),
-        current: 'temperature_2m,weather_code,is_day',
-        timezone: 'auto',
-      }).toString()
-
-      const res = await fetch(url)
-      if (!res.ok) return null
-      const data = await res.json()
-      return {
-        temp: Math.round(data.current.temperature_2m),
-        icon: weatherIcon(data.current.weather_code, data.current.is_day === 1),
-      }
-    } catch {
-      return null
-    }
-  }
+  import { fetchWeather, weatherIcon } from '~/utils/weather'
 
   function updateLiveTime() {
     document
@@ -161,7 +139,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
           return
         }
 
-        iconEl.className = `${weather.icon} shrink-0 lw-weather-icon-sized`
+        iconEl.className = `${weatherIcon(weather.code, weather.isDay)} shrink-0 lw-weather-icon-sized`
 
         if (tempEl?.classList.contains('lw-weather-temp')) {
           tempEl.textContent = `${weather.temp}°`

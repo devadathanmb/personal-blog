@@ -84,7 +84,8 @@ frontmatter to <code>false</code> or remove it to publish the post.`
 <BaseLayout
   {title}
   {description}
-  bgType="dot"
+  bgType="sky"
+  skyTime={frontmatter.keepSky ? pubDate : undefined}
   {ogImage}
   {pubDate}
   {lastModDate}

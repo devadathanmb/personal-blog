@@ -472,7 +472,9 @@ export interface Ui {
 }
 
 /* FEATURES */
-export type BgType = 'plum' | 'dot' | 'rose' | 'particle' | 'storm'
+export type BgType = 'sky'
+/** Artwork available for OG images, embedded in `plugins/og-template/base64.ts`. */
+export type OgBgType = 'plum' | 'dot' | 'rose' | 'particle'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 type Mentioned = `@${string}` | `@${string}@${string}` | ''
 type FeatureConfig<T> = false | [boolean, T]
@@ -500,14 +502,13 @@ interface OgImageConfig {
   /**
    * Sets the fallback background for OG images.
    *
-   * By default, the background used for auto-generated OG images is based on the `bgType` set in frontmatter.
-   * This value is only used for the fallback OG image (stored at `/public/og-images/og-image.png`)
-   * and as the background when `bgType` is not specified.
+   * Used for the fallback OG image (stored at `/public/og-images/og-image.png`) and for every page
+   * whose `bgType` has no matching artwork.
    *
    * A fallback OG image is the default image used when the specified or auto-generated OG image is missing.
    * You can delete the existing file to regenerate a new one.
    */
-  fallbackBgType: BgType
+  fallbackBgType: OgBgType
 }
 
 export interface TocConfig {

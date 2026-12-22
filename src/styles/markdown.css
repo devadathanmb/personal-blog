@@ -15,12 +15,12 @@
 }
 
 .prose a {
-  border-bottom: 1px solid rgba(125, 125, 125, 0.3);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   transition: border 0.3s ease-in-out;
 }
 
 .prose a:hover {
-  border-bottom: 1px solid var(--fg);
+  border-bottom: 1px solid var(--accent);
 }
 
 .prose a code {

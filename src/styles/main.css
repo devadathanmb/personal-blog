@@ -3,6 +3,8 @@
   --c-scrollbar: #ddd;
   --c-scrollbar-hover: #bbb;
   --c-text: #000;
+  /* Follows the sky (Sky.astro); grey until it is known. */
+  --accent: var(--sky-accent-light, #666);
 }
 
 :root.dark {
@@ -10,6 +12,7 @@
   --c-scrollbar: #222;
   --c-scrollbar-hover: #444;
   --c-text: #fff;
+  --accent: var(--sky-accent-dark, #aaa);
 }
 
 html {
@@ -18,17 +21,18 @@ html {
   background-color: var(--c-bg);
 }
 
-html:has(#bg-rose) {
-  scrollbar-gutter: stable;
-}
-
 body {
   overflow-x: hidden;
   overflow-y: scroll;
 }
 
 ::selection {
-  background: #8884;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+#nav-panel a[aria-current='page'],
+nav a[aria-current='page'] {
+  color: var(--accent);
 }
 
 :focus-visible:not(input) {
