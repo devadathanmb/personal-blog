@@ -7,7 +7,6 @@ ogImage: true
 ---
 
 import PageLayout from '~/layouts/PageLayout.astro'
-import LastUpdated from '~/components/widgets/LastUpdated.astro'
 import ProseNote from '~/components/base/ProseNote.astro'
 import UsesSection from '~/components/widgets/UsesSection.astro'
 import colophonData from '~/data/colophon.json'
@@ -19,9 +18,6 @@ import colophonData from '~/data/colophon.json'
   bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
-    <div slot="head" class="-mt-5 mb-6 ml-1 slide-enter animate-delay-200!">
-      <LastUpdated date="2026-12-22" />
-    </div>
     <Fragment slot="article">
 
 I bought this domain sometime in 2024. Before that I rolled through whatever free domains the GitHub Student Pack handed out, a `.tech` here, a `.me` there. At some point I wanted one that was actually mine. A small place on the internet to call home, and a handful of subdomains to tunnel my homelab services through.
