@@ -15,7 +15,7 @@ import { FEATURES, SITE } from '../src/config'
 
 import type { SatoriOptions } from 'satori'
 import type { html } from 'satori-html'
-import type { BgType } from '../src/types'
+import type { OgBgType } from '../src/types'
 
 const Inter = readFileSync('plugins/og-template/Inter-Regular-24pt.ttf')
 const InterBold = readFileSync('plugins/og-template/Inter-Bold.ttf')
@@ -67,7 +67,7 @@ function unescapeHTML(node: ReturnType<typeof html>) {
 async function generateOgImage(
   authorOrBrand: string,
   title: string,
-  bgType: BgType,
+  bgType: OgBgType,
   output: string,
   meta: string = new URL(SITE.website).hostname
 ) {
@@ -158,10 +158,10 @@ function remarkGenerateOgImage() {
     }
 
     // get bgType — fall back if the resolved type has no static background image
-    const pageBgType = file.data.astro.frontmatter.bgType
+    const pageOgBgType = file.data.astro.frontmatter.bgType
     const bgType =
-      pageBgType && backgroundBase64[pageBgType as BgType]
-        ? (pageBgType as BgType)
+      pageOgBgType && backgroundBase64[pageOgBgType as OgBgType]
+        ? (pageOgBgType as OgBgType)
         : fallbackBgType
 
     // meta line: domain · date · reading time (posts only)

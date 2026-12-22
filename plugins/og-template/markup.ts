@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { html } from 'satori-html'
 import backgroundBase64 from './base64'
 
-import type { BgType } from '../../src/types'
+import type { OgBgType } from '../../src/types'
 
 // Embedded as an <img> data URI sized via `style`: satori-html passes
 // width/height attributes through as strings, which Satori rejects, so an
@@ -14,7 +14,7 @@ const logoDataUri = `data:image/svg+xml;base64,${Buffer.from(
 export const ogImageMarkup = (
   authorOrBrand: string,
   title: string,
-  bgType: BgType,
+  bgType: OgBgType,
   meta: string
 ) => {
   return html`<div

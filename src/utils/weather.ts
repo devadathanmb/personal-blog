@@ -35,3 +35,74 @@ export const WEATHER_ICON_CLASSES = [
     FALLBACK_NIGHT,
   ]),
 ]
+
+export interface CurrentWeather {
+  temp: number
+  code: number
+  isDay: boolean
+  /** Percent of the sky covered. */
+  cloudCover: number
+}
+
+const CACHE_MS = 15 * 60 * 1000
+const pending = new Map<string, Promise<CurrentWeather | null>>()
+
+function readCache(key: string): CurrentWeather | null {
+  try {
+    const { at, weather } = JSON.parse(sessionStorage.getItem(key) ?? '')
+    return Date.now() - at < CACHE_MS ? weather : null
+  } catch {
+    return null
+  }
+}
+
+async function requestWeather(
+  key: string,
+  lat: number,
+  lon: number
+): Promise<CurrentWeather | null> {
+  try {
+    const url = new URL('https://api.open-meteo.com/v1/forecast')
+    url.search = new URLSearchParams({
+      latitude: String(lat),
+      longitude: String(lon),
+      current: 'temperature_2m,weather_code,is_day,cloud_cover',
+      timezone: 'auto',
+    }).toString()
+
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const { current } = await res.json()
+    const weather: CurrentWeather = {
+      temp: Math.round(current.temperature_2m),
+      code: current.weather_code,
+      isDay: current.is_day === 1,
+      cloudCover: current.cloud_cover,
+    }
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), weather }))
+    } catch {
+      // Storage can be blocked; the reading still works, just uncached.
+    }
+    return weather
+  } catch {
+    return null
+  }
+}
+
+/** Current weather, shared by everything on the page and kept for 15 minutes. */
+export function fetchWeather(
+  lat: number,
+  lon: number
+): Promise<CurrentWeather | null> {
+  const key = `weather:${lat},${lon}`
+  const cached = readCache(key)
+  if (cached) return Promise.resolve(cached)
+
+  let request = pending.get(key)
+  if (!request) {
+    request = requestWeather(key, lat, lon).finally(() => pending.delete(key))
+    pending.set(key, request)
+  }
+  return request
+}

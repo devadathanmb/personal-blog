@@ -22,10 +22,7 @@ export const pageSchema = z.object({
       'Provides a brief description, used in meta tags for SEO and sharing purposes. If not needed, leave the field as an empty string or delete it, and the `SITE.description` will be used directly.'
     ),
   bgType: z
-    .union([
-      z.literal(false),
-      z.enum(['plum', 'dot', 'rose', 'particle', 'storm']),
-    ])
+    .union([z.literal(false), z.enum(['sky'])])
     .default(false)
     .describe(
       'Specifies whether to apply a background on this page and select its type. If not needed, delete the field or set to `false`.'
@@ -146,6 +143,12 @@ export const postSchema = ({ image }: SchemaContext) =>
       .default('')
       .describe(
         'Defines a URL to redirect the post. If not needed, leave the field as an empty string or delete it.'
+      ),
+    keepSky: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Shows the sky as it was over Kerala when the post was published, instead of the live one. Only use it when `pubDate` has a real time of day.'
       ),
     draft: z
       .boolean()

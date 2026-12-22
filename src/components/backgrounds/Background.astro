@@ -1,19 +1,13 @@
 ---
-import Plum from '~/components/backgrounds/Plum.astro'
-import Dot from '~/components/backgrounds/Dot.astro'
-import Rose from '~/components/backgrounds/Rose.astro'
-import Particle from '~/components/backgrounds/Particle.astro'
-import Storm from '~/components/backgrounds/Storm.astro'
+import Sky from '~/components/backgrounds/Sky.astro'
+
+import type { BgType } from '~/types'
 
 interface Props {
-  type: string
+  type: BgType
 }
 
 const { type } = Astro.props
 ---
 
-{type === 'plum' && <Plum />}
-{type === 'dot' && <Dot />}
-{type === 'rose' && <Rose />}
-{type === 'particle' && <Particle />}
-{type === 'storm' && <Storm />}
+{type === 'sky' && <Sky />}

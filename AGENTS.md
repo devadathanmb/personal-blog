@@ -36,7 +36,7 @@ Pre-commit hook: `lint-staged` (ESLint fix on JS/TS/Astro) + full `prettier` + `
 - `src/schema.ts` — `postSchema`, `pageSchema` (zod); each field carries a `.describe()` doc string — read it before adding frontmatter
 - `src/pages/` — MDX pages (index, blog/index, thoughts, uses, now, colophon, 404, rss.xml) + dynamic `blog/[...slug]` and `thoughts/[...slug]`
 - `src/layouts/` — `BaseLayout` (root HTML shell), `PageLayout` (aside + panel composition), `StandardLayout` (title/subtitle wrapper for content pages)
-- `src/components/` — grouped by role: `base/`, `nav/`, `tags/`, `toc/`, `views/` (list/post renderers), `widgets/` (now-playing, GitHub, SIMKL, weather, share, etc.), `backgrounds/` (the `bgType` options)
+- `src/components/` — grouped by role: `base/`, `nav/`, `tags/`, `toc/`, `views/` (list/post renderers), `widgets/` (now-playing, GitHub, SIMKL, weather, share, etc.), `backgrounds/` (the `bgType` options; `sky` is the only one: a tint that follows the sun's real height over Kerala, with cloud and rain from Open-Meteo. Colours in `src/utils/sky.ts`; preview in dev with `?sky=dusk&weather=rain`, see `Sky.astro`. `keepSky: true` in a post's frontmatter freezes the sky at its `pubDate`)
 - `src/utils/` — `data.ts`, `datetime.ts`, `fs.ts` (build-time file checks), `listenbrainz.ts`, `misc.ts` (DOM/scroll utilities), `path.ts`, `toc.ts`, `simkl.ts`, `weather.ts`
 - `worker/` — five-minute scheduled SIMKL refresh into `WATCH_HISTORY` KV + read-only public latest-watch response, plus a Jellyfin playback webhook (`/api/watching/webhook`, bearer auth) whose live state lives in a SQLite Durable Object; the widget falls back to the SIMKL snapshot on stop or after three minutes without events. Credentials (`SIMKL_*`, `JELLYFIN_*`) are Worker secrets / gitignored `.dev.vars` (see `.dev.vars.example`), never client-side config. Visitor requests never call SIMKL. Only `/api/*` runs Worker-first; static assets retain their normal routing. `pnpm sim:watch playing|paused|watched|stop` fakes playback locally (run `pnpm dev:worker` alongside `pnpm dev`; the dev server proxies `/api` to it).
 - `src/styles/` — `main.css`, `prose.css`, `markdown.css`
@@ -52,6 +52,7 @@ tags: []               # optional array
 draft: false           # true = dev-only, excluded from prod
 toc: true              # disable per-post with false
 giscus: true           # disable comments per-post
+keepSky: false         # true = freeze the sky at pubDate (needs a real time of day)
 cover: ./image.jpg     # relative path or URL
 series: ''             # display name override for series (auto-derived from dir if empty)
 order: 1               # explicit sort within a series
