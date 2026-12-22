@@ -9,55 +9,50 @@ const { username = '' } = enabled ? nowPlaying[1] : {}
 const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 ---
 
-{
-  enabled && username && (
-    <PillWidget class="now-playing-widget" data-username={username}>
-      <div slot="icon" id="np-icon" class="relative w-7 h-7 shrink-0">
-        <div
-          id="np-fallback"
-          class="w-full h-full flex items-center justify-center"
-        >
-          <div class={IDLE_ICON_CLASS} />
-        </div>
-        <div
-          id="np-bars"
-          class="w-full h-full flex items-center justify-center gap-0.5 text-[var(--accent)]"
-          aria-hidden="true"
-        >
-          <span />
-          <span />
-          <span />
-        </div>
-        <div id="np-notes" aria-hidden="true" />
+{enabled && username && (
+  <PillWidget class="now-playing-widget" data-username={username}>
+    <div slot="icon" id="np-icon" class="relative w-7 h-7 shrink-0">
+      <div
+        id="np-fallback"
+        class="w-full h-full flex items-center justify-center"
+      >
+        <div class={IDLE_ICON_CLASS} />
       </div>
+      <div
+        id="np-bars"
+        class="w-full h-full flex items-center justify-center gap-0.5 text-[var(--accent)]"
+        aria-hidden="true"
+      >
+        <span />
+        <span />
+        <span />
+      </div>
+      <div id="np-notes" aria-hidden="true" />
+    </div>
 
-      <div class="pill-stack max-w-[160px] sm:max-w-[200px]">
-        <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
-          <a
-            id="np-track"
-            href={`https://listenbrainz.org/user/${username}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="np-marquee-text pill-primary whitespace-nowrap font-medium text-xs leading-tight pill-loading"
-          >
-            Loading...
-          </a>
-        </div>
-        <div
-          id="np-artist-time-wrapper"
-          class="np-marquee flex overflow-hidden"
+    <div class="pill-stack max-w-[160px] sm:max-w-[200px]">
+      <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
+        <a
+          id="np-track"
+          href={`https://listenbrainz.org/user/${username}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="np-marquee-text pill-primary whitespace-nowrap font-medium text-xs leading-tight pill-loading"
         >
-          <div
-            id="np-artist-time"
-            class="np-marquee-text pill-secondary whitespace-nowrap text-[11px] leading-tight pill-loading"
-          >
-            ListenBrainz
-          </div>
+          Loading...
+        </a>
+      </div>
+      <div id="np-artist-time-wrapper" class="np-marquee flex overflow-hidden">
+        <div
+          id="np-artist-time"
+          class="np-marquee-text pill-secondary whitespace-nowrap text-[11px] leading-tight pill-loading"
+        >
+          ListenBrainz
         </div>
       </div>
-    </PillWidget>
-  )
-}
+    </div>
+  </PillWidget>
+)}
 
 <style>
   /* Idle icon has no size class (it'd fall back to 1em ≈ 16px), which reads

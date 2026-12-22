@@ -10,68 +10,62 @@ const username =
   Array.isArray(nowPlaying) && nowPlaying[0] ? nowPlaying[1].username : ''
 ---
 
-{
-  home && (
-    <day-arc data-timezone={home.timezone} data-username={username}>
-      <div class="arc">
-        <svg
-          viewBox="0 0 1440 100"
-          preserveAspectRatio="none"
+{home && (
+  <day-arc data-timezone={home.timezone} data-username={username}>
+    <div class="arc">
+      <svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <clipPath id="arc-day">
+            <rect x="0" y="-10" width="1440" height="0" />
+          </clipPath>
+        </defs>
+        <path class="arc-fill" clip-path="url(#arc-day)" />
+        <path class="arc-line" />
+        <path class="arc-line arc-line-day" clip-path="url(#arc-day)" />
+        <line class="arc-horizon" x1="0" x2="1440" />
+      </svg>
+      <span class="arc-label" data-part="sunrise" />
+      <span class="arc-label" data-part="sunset" />
+      <span class="arc-sun" />
+      <input
+        type="range"
+        min="0"
+        max="1439"
+        step="5"
+        aria-label="Time of day in Kerala. Move it to see the sky change."
+      />
+      <span class="arc-hint" data-part="hint" aria-hidden="true">
+        drag me
+      </span>
+    </div>
+    <div class="readout">
+      <span class="readout-item">
+        <span data-part="weather-icon" aria-hidden="true" />
+        <strong data-part="time" />
+        <span data-part="weather" />
+      </span>
+      <span class="readout-item" data-part="music" hidden>
+        <span
+          class="i-ph-music-notes-duotone readout-icon"
           aria-hidden="true"
-        >
-          <defs>
-            <clipPath id="arc-day">
-              <rect x="0" y="-10" width="1440" height="0" />
-            </clipPath>
-          </defs>
-          <path class="arc-fill" clip-path="url(#arc-day)" />
-          <path class="arc-line" />
-          <path class="arc-line arc-line-day" clip-path="url(#arc-day)" />
-          <line class="arc-horizon" x1="0" x2="1440" />
-        </svg>
-        <span class="arc-label" data-part="sunrise" />
-        <span class="arc-label" data-part="sunset" />
-        <span class="arc-sun" />
-        <input
-          type="range"
-          min="0"
-          max="1439"
-          step="5"
-          aria-label="Time of day in Kerala. Move it to see the sky change."
         />
-        <span class="arc-hint" data-part="hint" aria-hidden="true">
-          drag me
+        <a
+          href={`https://listenbrainz.org/user/${username}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ListenBrainz
+        </a>
+        <span data-part="artist" />
+        <span class="bars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
         </span>
-      </div>
-      <div class="readout">
-        <span class="readout-item">
-          <span data-part="weather-icon" aria-hidden="true" />
-          <strong data-part="time" />
-          <span data-part="weather" />
-        </span>
-        <span class="readout-item" data-part="music" hidden>
-          <span
-            class="i-ph-music-notes-duotone readout-icon"
-            aria-hidden="true"
-          />
-          <a
-            href={`https://listenbrainz.org/user/${username}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ListenBrainz
-          </a>
-          <span data-part="artist" />
-          <span class="bars" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        </span>
-      </div>
-    </day-arc>
-  )
-}
+      </span>
+    </div>
+  </day-arc>
+)}
 
 <style>
   day-arc {

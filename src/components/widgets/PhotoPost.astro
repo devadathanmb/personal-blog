@@ -12,28 +12,26 @@ interface Props {
 const { post } = Astro.props
 ---
 
-{
-  post?.data.photo && (
-    <a class="photo-post" href={withBasePath(`/blog/${post.id}/`)}>
-      <Image
-        src={post.data.photo}
-        alt={post.data.photoAlt}
-        width={1400}
-        widths={[400, 700, 1400]}
-        sizes="(max-width: 700px) 100vw, 656px"
-      />
-      <span
-        class="photo-post-title post-link-title"
-        transition:name={postTitleTransitionName('blog', post.id)}
-      >
-        {post.data.title}
-      </span>
-      <time datetime={post.data.pubDate.toISOString()}>
-        {formatDate(post.data.pubDate)}
-      </time>
-    </a>
-  )
-}
+{post?.data.photo && (
+  <a class="photo-post" href={withBasePath(`/blog/${post.id}/`)}>
+    <Image
+      src={post.data.photo}
+      alt={post.data.photoAlt}
+      width={1400}
+      widths={[400, 700, 1400]}
+      sizes="(max-width: 700px) 100vw, 656px"
+    />
+    <span
+      class="photo-post-title post-link-title"
+      transition:name={postTitleTransitionName('blog', post.id)}
+    >
+      {post.data.title}
+    </span>
+    <time datetime={post.data.pubDate.toISOString()}>
+      {formatDate(post.data.pubDate)}
+    </time>
+  </a>
+)}
 
 <style>
   :global(.prose) .photo-post {

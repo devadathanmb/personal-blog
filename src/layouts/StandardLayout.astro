@@ -27,19 +27,16 @@ const {
     'text-center': isCentered,
   }}
 >
-  {
-    title &&
-      (titleTransitionName ? (
-        <h1 class="font-medium" transition:name={titleTransitionName}>
-          {title}
-        </h1>
-      ) : (
-        <h1 class="font-medium">{title}</h1>
-      ))
-  }
+  {title &&
+    (titleTransitionName ? (
+      <h1 class="font-medium" transition:name={titleTransitionName}>
+        {title}
+      </h1>
+    ) : (
+      <h1 class="font-medium">{title}</h1>
+    ))}
   {subtitle && <p class="mt--4! op-90 italic">{subtitle}</p>}
-  {
-    /*
+  {/*
     The `head` slot is intentionally inside this `.prose` header — it holds
     title-block metadata (post date/reading time, "last updated", the now-page
     widgets) that's positioned within the prose flow via negative margins
@@ -47,27 +44,22 @@ const {
     Embedded interactive widgets should stay prose-resistant by scoping their
     own styles to a root class (see `.pill` in PillWidget.astro) rather than
     fighting `.prose` with `!important`, or pulling this slot out of the header.
-  */
-  }
+  */}
   <slot name="head" />
 </header>
-{
-  Astro.slots.has('article') && (
-    <article
-      class="slide-enter-content prose mx-auto"
-      data-pagefind-body={isSearchable ? '' : undefined}
-      data-pagefind-filter={
-        isSearchable && searchFilter ? searchFilter : undefined
-      }
-    >
-      <slot name="article" />
-    </article>
-  )
-}
-{
-  Astro.slots.has('default') && (
-    <div class:list={['mx-auto', className]}>
-      <slot />
-    </div>
-  )
-}
+{Astro.slots.has('article') && (
+  <article
+    class="slide-enter-content prose mx-auto"
+    data-pagefind-body={isSearchable ? '' : undefined}
+    data-pagefind-filter={
+      isSearchable && searchFilter ? searchFilter : undefined
+    }
+  >
+    <slot name="article" />
+  </article>
+)}
+{Astro.slots.has('default') && (
+  <div class:list={['mx-auto', className]}>
+    <slot />
+  </div>
+)}

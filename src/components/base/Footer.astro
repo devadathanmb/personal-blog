@@ -25,9 +25,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
 
 <footer class="slide-enter animate-delay-1600! px-7 mt-auto mb-8">
   <div class="prose mx-auto op-85 footer-inner">
-    <div
-      class="flex flex-col sm:flex-row sm:justify-between items-center text-sm whitespace-nowrap"
-    >
+    <div class="flex flex-col sm:flex-row sm:justify-between items-center text-sm whitespace-nowrap">
       <div class="flex lt-sm:flex-col items-center gap-1">
         <span>{copyrightText}</span>
         <span class="lt-sm:hidden">&nbsp;|&nbsp;</span>
@@ -42,27 +40,27 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
             class="astro-link inline-flex items-center gap-1"
             title="Built with Astro"
           >
-            <div class="i-simple-icons-astro astro-icon" aria-hidden="true">
-            </div>
+            <div
+              class="i-simple-icons-astro astro-icon"
+              aria-hidden="true"
+            ></div>
           </a>
         </span>
       </div>
-      {
-        commitHash !== 'unknown' && (
-          <div class="mt-2 sm:mt-0 flex items-center gap-1">
-            <span>Deployed commit:</span>
-            <a
-              class="font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
-              href={`${githubRepo}/commit/${commitHash}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="View commit on GitHub"
-            >
-              {commitHash}
-            </a>
-          </div>
-        )
-      }
+      {commitHash !== 'unknown' && (
+        <div class="mt-2 sm:mt-0 flex items-center gap-1">
+          <span>Deployed commit:</span>
+          <a
+            class="font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
+            href={`${githubRepo}/commit/${commitHash}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View commit on GitHub"
+          >
+            {commitHash}
+          </a>
+        </div>
+      )}
     </div>
   </div>
 </footer>

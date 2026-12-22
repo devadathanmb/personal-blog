@@ -29,10 +29,8 @@ const specHeadings = generateToc(headings, minHeadingLevel, maxHeadingLevel)
 <nav id="toc-panel" class="hidden! mobile-panel" {style}>
   <div class="pb-1 b-b b-[var(--c-text)] op-85">Table of Contents</div>
   <ul class="text-sm">
-    {
-      !!specHeadings.length &&
-        specHeadings.map((heading) => <TocItem {heading} />)
-    }
+    {!!specHeadings.length &&
+      specHeadings.map((heading) => <TocItem {heading} />)}
     {!!anchors.length && <TocItem {anchors} />}
   </ul>
 </nav>
