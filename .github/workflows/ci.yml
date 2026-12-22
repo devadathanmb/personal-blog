@@ -16,7 +16,8 @@ on:
 permissions:
   contents: read
 
-# One run at a time per branch, so an older push can't deploy over a newer one.
+# One run at a time per branch, so pushes deploy in order. Re-running an old run
+# deploys that old commit again, which is the way to roll back.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
