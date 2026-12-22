@@ -113,6 +113,18 @@ export default defineConfig({
         'width': '1.2em',
         'vertical-align': 'text-bottom',
       },
+      customizations: {
+        // These two slide their parts past the edge of the <symbol> holding
+        // them, which clips: the cloud and the fog lines lost their ends.
+        customize(defaults, icon, name) {
+          if (name === 'meteocons:overcast' || name === 'meteocons:fog')
+            icon.body = icon.body.replaceAll(
+              '<symbol ',
+              '<symbol overflow="visible" '
+            )
+          return defaults
+        },
+      },
     }),
     presetWebFonts({
       fonts: {
