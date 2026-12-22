@@ -9,6 +9,20 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Held back until eslint-plugin-jsx-a11y supports ESLint 10, and
+      # astro check and typescript-eslint support TypeScript 7.
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+      - dependency-name: eslint-plugin-astro
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Follows the Node version in use, not the newest one.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
