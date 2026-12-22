@@ -316,6 +316,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     )
     const iconEl = widget.querySelector('#np-icon')
 
+    widget.querySelector<HTMLAnchorElement>('#np-track')!.href = track.url
     if (trackWrapper) {
       setupMarquee(trackWrapper, track.title)
     }

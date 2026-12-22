@@ -134,3 +134,47 @@ test('offline weather and a long playing track respect reduced motion', async ({
   await expect(page.locator('#np-track-wrapper a')).toHaveCount(1)
   await expect(page.locator('.np-dup')).toHaveCount(0)
 })
+
+for (const [name, origin_url, href] of [
+  [
+    'the video it was played from, without the playlist',
+    'https://music.youtube.com/watch?v=abc123&list=RDmix',
+    'https://music.youtube.com/watch?v=abc123',
+  ],
+  [
+    'a search when it came from somewhere private',
+    'http://jellyfin.local/song/1',
+    'https://music.youtube.com/search?q=Song+%26+Dance+Artist',
+  ],
+  [
+    'a search when the source is unknown',
+    undefined,
+    'https://music.youtube.com/search?q=Song+%26+Dance+Artist',
+  ],
+] as const) {
+  test(`the song links to ${name}`, async ({ page }) => {
+    await page.route('https://api.listenbrainz.org/**', (route) =>
+      route.fulfill({
+        json: {
+          payload: {
+            listens: [
+              {
+                track_metadata: {
+                  track_name: 'Song & Dance',
+                  artist_name: 'Artist',
+                  additional_info: { origin_url },
+                },
+              },
+            ],
+          },
+        },
+      })
+    )
+    await page.goto('/')
+    await expect(
+      page.getByRole('link', { name: 'Song & Dance' })
+    ).toHaveAttribute('href', href)
+    await page.goto('/now/')
+    await expect(page.locator('#np-track')).toHaveAttribute('href', href)
+  })
+}
