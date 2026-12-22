@@ -27,7 +27,10 @@ export const ogImageMarkup = (
       alt="open graph"
     />
 
-    <div tw="flex items-center justify-start w-full px-18" style="gap: 20px">
+    <div
+      tw="relative flex items-center justify-start w-full px-18"
+      style="gap: 20px"
+    >
       <img
         tw="self-start"
         src="${logoDataUri}"
