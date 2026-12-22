@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time per branch, so an older push can't deploy over a newer one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -81,3 +86,11 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      # Last, so only a build that passed everything above goes live.
+      - name: Deploy to Cloudflare
+        if: ${{ github.event_name == 'push' }}
+        run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
