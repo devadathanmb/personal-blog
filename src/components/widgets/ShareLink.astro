@@ -94,12 +94,12 @@ const links = Object.entries(config)
   })
 ---
 
-<span class="font-mono op-50">&gt; </span>
-<span class="op-50">share on&nbsp;</span>
+<span class="font-mono op-85">&gt; </span>
+<span class="op-85">share on&nbsp;</span>
 {
   links.map((link, idx) => (
     <>
-      <Link class="op-50!" href={link.url} title={link.title} external={true}>
+      <Link class="op-85!" href={link.url} title={link.title} external={true}>
         {link.label}
       </Link>
       {idx < links.length - 1 && <span class="op-25">&nbsp;/&nbsp;</span>}

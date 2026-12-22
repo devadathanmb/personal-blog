@@ -24,7 +24,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
 ---
 
 <footer class="slide-enter animate-delay-1600! px-7 mt-auto mb-8">
-  <div class="prose mx-auto op-50 footer-inner">
+  <div class="prose mx-auto op-85 footer-inner">
     <div
       class="flex flex-col sm:flex-row sm:justify-between items-center text-sm whitespace-nowrap"
     >
@@ -52,7 +52,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
           <div class="mt-2 sm:mt-0 flex items-center gap-1">
             <span>Deployed commit:</span>
             <a
-              class="shine-hash font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
+              class="font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
               href={`${githubRepo}/commit/${commitHash}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -73,77 +73,12 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     padding-top: 1.5rem;
   }
 
-  /* ── Shine animation on commit hash ── */
-  @keyframes shine {
-    from {
-      background-position: 250% center;
-    }
-    to {
-      background-position: -250% center;
-    }
-  }
-
-  .shine-hash {
-    --shine-dim: rgba(200, 200, 200, 0.75);
-    --shine-bright: rgb(255, 255, 255);
-    --shine-glow: rgba(230, 230, 230, 0.95);
-    display: inline-block;
-    background: linear-gradient(
-      110deg,
-      var(--shine-dim) 0%,
-      var(--shine-dim) 35%,
-      var(--shine-glow) 45%,
-      var(--shine-bright) 50%,
-      var(--shine-glow) 55%,
-      var(--shine-dim) 65%,
-      var(--shine-dim) 100%
-    );
-    background-size: 250% auto;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: shine 8s linear infinite;
-  }
-
-  /* Light mode: dark shine passes through */
-  :root:not(.dark) .shine-hash {
-    --shine-dim: rgba(80, 80, 80, 0.7);
-    --shine-bright: rgb(0, 0, 0);
-    --shine-glow: rgba(60, 60, 60, 0.9);
-  }
-
-  .shine-hash:hover {
-    animation-play-state: paused;
-  }
-
   /* ── Heart icon ── */
   .heart-icon {
     color: #ef4444;
     width: 0.9rem;
     height: 0.9rem;
-    animation: heartbeat 1.6s ease-in-out infinite;
     flex-shrink: 0;
-  }
-
-  @keyframes heartbeat {
-    0% {
-      transform: scale(1);
-    }
-    8% {
-      transform: scale(1.14);
-    } /* lub — stronger first beat */
-    16% {
-      transform: scale(0.97);
-    } /* dip between beats */
-    24% {
-      transform: scale(1.08);
-    } /* dub — softer second beat */
-    35% {
-      transform: scale(1);
-    } /* settle */
-    100% {
-      transform: scale(1);
-    } /* long rest before next cycle */
   }
 
   /* ── Astro icon & text ── */
