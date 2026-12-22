@@ -34,6 +34,7 @@ pnpm-debug.log*
 
 # playwright artifacts
 /test-results/
+/playwright-report/
 .playwright-mcp/
 
 # wrangler files

@@ -68,7 +68,16 @@ jobs:
             exit 1
           fi
 
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --no-shell chromium
+
       - name: Test production UI and playback
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test
+        run: pnpm test
+
+      - name: Upload test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
