@@ -20,7 +20,7 @@ const post = await getPhotoPost()
         sizes="(max-width: 700px) 100vw, 656px"
       />
       <span
-        class="photo-post-title"
+        class="photo-post-title post-link-title"
         transition:name={postTitleTransitionName('blog', post.id)}
       >
         {post.data.title}
@@ -51,11 +51,6 @@ const post = await getPhotoPost()
   }
   .photo-post-title {
     display: inline-block;
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.3s ease-in-out;
-  }
-  .photo-post:hover .photo-post-title {
-    border-color: var(--accent);
   }
   .photo-post time {
     font-size: 0.875rem;

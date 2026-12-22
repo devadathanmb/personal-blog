@@ -96,6 +96,7 @@
   content: close-quote;
 }
 .prose h1 {
+  text-wrap: balance;
   color: var(--fg-deeper);
   font-weight: 800;
   font-size: 2.25em;

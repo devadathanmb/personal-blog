@@ -1,9 +1,9 @@
 export const PILL_WIDGET_ICONS = {
-  nowPlayingIdle: 'i-fluent-emoji-headphone',
-  github: 'i-line-md:github-loop',
-  simkl: 'i-bx:movie-play',
-  location: 'i-fluent:location-arrow-12-filled',
-  time: 'i-line-md-watch-twotone-loop',
+  nowPlayingIdle: 'i-ph-music-notes-duotone',
+  github: 'i-ph-github-logo-duotone',
+  simkl: 'i-ph-film-slate-duotone',
+  location: 'i-ph-map-pin-duotone',
+  time: 'i-ph-clock-duotone',
 } as const
 
 // Icon sizes are deliberately not utilities here: classes that only exist in a

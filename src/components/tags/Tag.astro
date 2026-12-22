@@ -17,9 +17,9 @@ const Container = interactive ? 'button' : 'span'
     bg-[#88888825] dark:bg-[#88888840] op-transition
     ${
       interactive
-        ? `aria-[selected=true]:op-100 aria-[selected=false]:op-60 disabled:op-20
+        ? `aria-[selected=true]:op-100 aria-[selected=false]:op-85 disabled:op-20
            aria-[selected=false]:hover:op-100 disabled:cursor-not-allowed disabled:hover:op-50`
-        : 'op-60 data-[active=true]:op-100'
+        : 'op-85 data-[active=true]:op-100'
     }`}
   aria-selected={interactive ? 'false' : undefined}
   data-active={interactive ? undefined : 'false'}

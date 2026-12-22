@@ -1,41 +1,3 @@
-// WMO code upper-bound → [dayIcon, nightIcon]
-const WMO_MAP: [number, string, string][] = [
-  [0, 'i-meteocons-clear-day-fill', 'i-meteocons-clear-night-fill'],
-  [
-    2,
-    'i-meteocons-partly-cloudy-day-fill',
-    'i-meteocons-partly-cloudy-night-fill',
-  ],
-  [3, 'i-meteocons-overcast-day-fill', 'i-meteocons-overcast-night-fill'],
-  [48, 'i-meteocons-fog-day-fill', 'i-meteocons-fog-night-fill'],
-  [67, 'i-meteocons-drizzle-fill', 'i-meteocons-drizzle-fill'],
-  [77, 'i-meteocons-snow-fill', 'i-meteocons-snow-fill'],
-  [82, 'i-meteocons-rain-fill', 'i-meteocons-rain-fill'],
-  [86, 'i-meteocons-snow-fill', 'i-meteocons-snow-fill'],
-  [
-    99,
-    'i-meteocons-thunderstorms-day-fill',
-    'i-meteocons-thunderstorms-night-fill',
-  ],
-]
-const FALLBACK_DAY = 'i-meteocons-thunderstorms-day-fill'
-const FALLBACK_NIGHT = 'i-meteocons-thunderstorms-night-fill'
-
-export function weatherIcon(code: number, isDay: boolean): string {
-  const entry = WMO_MAP.find(([max]) => code <= max)
-  if (!entry) return isDay ? FALLBACK_DAY : FALLBACK_NIGHT
-  return isDay ? entry[1] : entry[2]
-}
-
-// Unique icon classes — imported by unocss.config.ts for the safelist
-export const WEATHER_ICON_CLASSES = [
-  ...new Set([
-    ...WMO_MAP.flatMap(([, day, night]) => [day, night]),
-    FALLBACK_DAY,
-    FALLBACK_NIGHT,
-  ]),
-]
-
 export interface CurrentWeather {
   temp: number
   code: number
@@ -44,30 +6,28 @@ export interface CurrentWeather {
   cloudCover: number
 }
 
-// Quiet single-color icons for the homepage: [upper WMO code, day, night].
-const GLYPHS: [number, string, string][] = [
-  [0, 'i-ri-sun-line', 'i-ri-moon-line'],
-  [2, 'i-ri-sun-cloudy-line', 'i-ri-moon-cloudy-line'],
-  [3, 'i-ri-cloudy-line', 'i-ri-cloudy-line'],
-  [48, 'i-ri-mist-line', 'i-ri-mist-line'],
-  [57, 'i-ri-drizzle-line', 'i-ri-drizzle-line'],
-  [94, 'i-ri-heavy-showers-line', 'i-ri-heavy-showers-line'],
-  [99, 'i-ri-thunderstorms-line', 'i-ri-thunderstorms-line'],
+// [upper WMO code, day, night]
+const ICONS: [number, string, string][] = [
+  [0, 'i-ph-sun-duotone', 'i-ph-moon-stars-duotone'],
+  [2, 'i-ph-cloud-sun-duotone', 'i-ph-cloud-moon-duotone'],
+  [3, 'i-ph-cloud-duotone', 'i-ph-cloud-duotone'],
+  [48, 'i-ph-cloud-fog-duotone', 'i-ph-cloud-fog-duotone'],
+  [94, 'i-ph-cloud-rain-duotone', 'i-ph-cloud-rain-duotone'],
+  [99, 'i-ph-cloud-lightning-duotone', 'i-ph-cloud-lightning-duotone'],
 ]
 
-export function weatherGlyph({
+export function weatherIcon({
   code,
   isDay,
 }: Pick<CurrentWeather, 'code' | 'isDay'>): string {
-  const [, day, night] = GLYPHS.find(([max]) => code <= max) ?? GLYPHS[0]
+  const [, day, night] = ICONS.find(([max]) => code <= max) ?? ICONS[0]
   return isDay ? day : night
 }
 
 /** Imported by unocss.config.ts for the safelist. */
-export const WEATHER_GLYPH_CLASSES = GLYPHS.flatMap(([, day, night]) => [
-  day,
-  night,
-])
+export const WEATHER_ICON_CLASSES = [
+  ...new Set(ICONS.flatMap(([, day, night]) => [day, night])),
+]
 
 /** The weather in the words you'd use to someone on the phone. */
 export function describeWeather({ code, isDay }: CurrentWeather): string {

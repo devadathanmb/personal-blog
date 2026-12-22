@@ -48,6 +48,18 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Post titles in every list: an underline in the sky's color on hover. */
+.post-link-title {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 0.3s ease;
+}
+
+a:hover .post-link-title,
+a:focus-visible .post-link-title {
+  text-decoration-color: var(--accent);
+}
+
 /* NProgress */
 #nprogress {
   pointer-events: none;
@@ -62,7 +74,7 @@ summary::-webkit-details-marker {
   width: 100%;
   height: 2px;
 
-  background: #888;
+  background: var(--accent);
   opacity: 0.75;
 }
 
@@ -364,5 +376,5 @@ html.dark .search-kbd-key {
 
 #toc-sidebar ul > li > a[aria-current='true'],
 #toc-panel ul > li > a[aria-current='true'] {
-  box-shadow: inset 2px 0 0 currentColor;
+  box-shadow: inset 2px 0 0 var(--accent);
 }

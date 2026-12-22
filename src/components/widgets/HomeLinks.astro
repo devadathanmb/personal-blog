@@ -30,6 +30,14 @@ import { withBasePath } from '~/utils/path'
     font-size: 0.875rem;
     opacity: 0.85;
   }
+  /* Arrows are controls, not words: no underline. */
+  :global(.prose) .webring a[aria-label] {
+    border-bottom: none;
+    transition: color 0.3s ease;
+  }
+  .webring a[aria-label]:hover {
+    color: var(--accent);
+  }
   .webring {
     display: flex;
     gap: 0.6rem;

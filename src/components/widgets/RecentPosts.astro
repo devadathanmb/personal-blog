@@ -34,7 +34,7 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
           <li>
             <a href={withBasePath(`/${post.collection}/${post.id}/`)}>
               <span
-                class="recent-posts-title"
+                class="recent-posts-title post-link-title"
                 transition:name={postTitleTransitionName(
                   post.collection,
                   post.id

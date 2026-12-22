@@ -84,8 +84,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
     font-size: 1.25rem;
   }
   .lw-weather-icon-sized {
-    width: 2rem !important;
-    height: 2rem !important;
+    font-size: 1.375rem;
   }
 
   /* Three readouts on one line don't fit a phone-width pill at the default
@@ -99,8 +98,15 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
       margin-inline: 0 !important;
     }
     .lw-weather-icon-sized {
-      width: 1.5rem !important;
-      height: 1.5rem !important;
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (max-width: 359.9px) {
+    .lw-sep,
+    .lw-location-icon,
+    .lw-time-icon {
+      display: none;
     }
   }
 </style>
@@ -139,7 +145,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
           return
         }
 
-        iconEl.className = `${weatherIcon(weather.code, weather.isDay)} shrink-0 lw-weather-icon-sized`
+        iconEl.className = `${weatherIcon(weather)} shrink-0 lw-weather-icon-sized`
 
         if (tempEl?.classList.contains('lw-weather-temp')) {
           tempEl.textContent = `${weather.temp}°`

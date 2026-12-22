@@ -19,7 +19,9 @@ const href = (post: CollectionEntry<'blog' | 'thoughts'>) =>
       {olderPost ? (
         <a class="post-nav-link" href={href(olderPost)} rel="prev">
           <span class="post-nav-label">← Older</span>
-          <span class="post-nav-title">{olderPost.data.title}</span>
+          <span class="post-nav-title post-link-title">
+            {olderPost.data.title}
+          </span>
         </a>
       ) : (
         <span />
@@ -31,7 +33,9 @@ const href = (post: CollectionEntry<'blog' | 'thoughts'>) =>
           rel="next"
         >
           <span class="post-nav-label">Newer →</span>
-          <span class="post-nav-title">{newerPost.data.title}</span>
+          <span class="post-nav-title post-link-title">
+            {newerPost.data.title}
+          </span>
         </a>
       )}
     </nav>

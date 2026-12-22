@@ -29,7 +29,7 @@
         ]
       },
       {
-        "label": "Live data on /now",
+        "label": "Live data",
         "items": [
           {
             "name": "ListenBrainz",
