@@ -1,15 +1,13 @@
 Hi, I'm **Devadathan**. *Dev* is easier.
 
-I live in Kerala, India, and I'm a backend engineer at [Sage](https://fylehq.com). I joined as an intern when it was still Fyle, and stayed.
+I live in Kerala, India, and I work as a backend engineer at Sage. The sky at the top of this page is the one over Kerala right now. If it's raining up there, I can probably hear it.
 
-The color at the top of this page is the sky over Kerala right now. If it's raining here, it's raining there too.
+I'm quiet at first, and small talk doesn't help. But some of the best things in my life began as ordinary conversations that nobody got around to ending.
 
-I like finding out how things work, and I'm bad at leaving them alone afterwards. Most of the software I've made exists because something annoyed me and I couldn't let it go.
+I ask why more often than is convenient, and "that's how it's always been done" only makes it worse. I like finding out how things work, and I'm bad at leaving them alone afterwards. Most of the software I've made began as an annoyance I couldn't let go of.
 
-I like my software free, as in freedom, and my licenses [contagious](https://www.gnu.org/licenses/gpl-3.0.html). If I depend on something, I should be able to open it up and change it, and so should whoever gets it after me.
+I believe in [libre software](https://www.gnu.org/philosophy/free-sw.html). Software you can't open up and change is never really yours, however well it works. I want the next person to have that freedom too, and I'll put up with a lot for it.
 
-I'm quiet at first. But some of the best things in my life began as ordinary conversations that lasted longer than expected.
-
-Mostly, I write things down here so I don't lose them. Some of it is technical. Some of it is just days I didn't want to forget.
+I remember small things for years, and I still don't trust my memory with them. So this site is closer to a diary than a portfolio. Some posts are technical, and some are just days I wanted to keep.
 
 If something here makes you want to talk, [email me](mailto:devadathanmb@gmail.com).
