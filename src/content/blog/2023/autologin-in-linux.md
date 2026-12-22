@@ -1,6 +1,7 @@
 ---
 author: Devadathan M B
 pubDate: 2023-07-29T15:20:35Z
+lastModDate: 2026-12-22T12:00:00Z
 title: Autologin in Linux using Getty
 featured: false
 draft: false
@@ -51,41 +52,51 @@ Enough talking. Let's get straight into business.
 
 ### Steps
 
-1. Open `/etc/systemd/system/getty.target.wants/getty@tty1.service` using your favorite text editor.
+1. Create an override for the getty service on `tty1`.
 
 ```bash
-sudo vim /etc/systemd/system/getty.target.wants/getty@tty1.service
+sudo systemctl edit getty@tty1.service
 ```
 
-2. Find the line saying `[Service]`
+This opens an editor. Whatever you write here goes into a separate override file, so the original
+service stays untouched and system updates won't wipe your change.
 
-3. There you will see something like this
+2. Add these lines in the space the comments point you to
 
-`ExecStart=-/sbin/agetty -o '-p -- \\u' --noclear - $TERM`
-
-```
-aggety : Program that manages the virtual terminal
-
--o : To set output options
-
--p : Issue prompting (/etc/issue)
-
---noclear : Don't clear terminal before displaying prompt
-
-$TERM : User's default terminal
+```ini
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty -i -a <username> %I $TERM
 ```
 
-4. Comment the line and add this new line
+Where `<username>` will be your username. For example, if your username is `ram`:
 
-`ExecStart=-/sbin/agetty -i -a <username> %I $TERM`
-
-Where `<username>` will be your username
-
-```
-eg:
+```ini
+[Service]
+ExecStart=
 ExecStart=-/sbin/agetty -i -a ram %I $TERM
 ```
 
-5. Save the file and reboot. And thou shall enter no password fron now on.
+The empty `ExecStart=` is not a typo. It clears the original command before setting the new one.
+
+```
+agetty : Program that manages the virtual terminal
+
+-i : Don't print the contents of /etc/issue before the login prompt
+
+-a : Log in this user automatically
+
+%I : The terminal name, filled in by systemd (tty1 here)
+
+$TERM : The terminal type
+```
+
+3. Save the file and reboot. And thou shall enter no password from now on.
+
+Changed your mind? Remove the override and reboot.
+
+```bash
+sudo systemctl revert getty@tty1.service
+```
 
 Goodbye
