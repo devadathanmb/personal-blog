@@ -352,6 +352,9 @@ const username =
   /** Where the sun's edge touches the horizon, allowing for refraction. */
   const HORIZON = -0.833
   const HINT_KEY = 'sun-dragged'
+  /** Vibration while dragging, in ms. Phones ignore anything much shorter. */
+  const HOUR_TICK = 10
+  const HORIZON_TICK = 25
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const home = getHomeCoords()
@@ -366,6 +369,8 @@ const username =
     private frame = 0
     private midnight = 0
     private peak = 90
+    private sunrise = 0
+    private sunset = 0
     /** Minute of the day on show; follows the clock unless being dragged. */
     private shown = 0
     private dragging = false
@@ -457,6 +462,8 @@ const username =
 
       const sunrise = altitudes.findIndex((altitude) => altitude > HORIZON)
       const sunset = altitudes.findLastIndex((altitude) => altitude > HORIZON)
+      this.sunrise = sunrise
+      this.sunset = sunset
       this.label('sunrise', sunrise, horizon)
       this.label('sunset', sunset, horizon)
 
@@ -513,8 +520,21 @@ const username =
       this.dragging = true
       delete this.dataset.hint
       localStorage.setItem(HINT_KEY, '1')
+      const from = this.shown
       this.show(Number(this.slider.value))
+      this.tick(from, this.shown)
       this.scrub(this.shown)
+    }
+
+    /** Feel the hours go by, and the horizon a little more. */
+    private tick(from: number, to: number) {
+      // Missing on iPhones and in Firefox.
+      if (!('vibrate' in navigator) || reduceMotion.matches) return
+      const crossed = (minute: number) => from < minute !== to < minute
+      if (crossed(this.sunrise) || crossed(this.sunset))
+        navigator.vibrate(HORIZON_TICK)
+      else if (Math.floor(from / 60) !== Math.floor(to / 60))
+        navigator.vibrate(HOUR_TICK)
     }
 
     /** Linger a moment on the sky they picked, then come back to now. */
