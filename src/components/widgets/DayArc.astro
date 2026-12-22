@@ -595,7 +595,9 @@ const username =
 
     private showMusic(track: Track) {
       const music = this.find('music')
-      music.querySelector('a')!.textContent = track.title
+      const link = music.querySelector('a')!
+      link.textContent = track.title
+      link.href = track.url
       this.find('artist').textContent = track.artist
       this.find('played').textContent = track.playedAt
         ? getRelativeTime(track.playedAt)

@@ -1,14 +1,41 @@
 interface Listen {
   listened_at?: number
-  track_metadata: { track_name: string; artist_name: string }
+  track_metadata: {
+    track_name: string
+    artist_name: string
+    additional_info?: { origin_url?: string }
+  }
 }
 
 export interface Track {
   title: string
   artist: string
+  /** Where to hear it. */
+  url: string
   /** Unix seconds; null while the track is playing. */
   playedAt: number | null
 }
+
+const YOUTUBE_HOSTS = ['music.youtube.com', 'www.youtube.com', 'youtu.be']
+
+/**
+ * The page it was played from, when that is one anybody can open: a scrobble
+ * can also come from a private server, or a phone that doesn't say.
+ */
+function getSourceUrl({ track_metadata }: Listen): string | null {
+  const source = track_metadata.additional_info?.origin_url
+  if (!source || !URL.canParse(source)) return null
+  const url = new URL(source)
+  if (url.protocol !== 'https:' || !YOUTUBE_HOSTS.includes(url.hostname))
+    return null
+  // Only the video: the rest would drop people into my own mix.
+  const video = url.searchParams.get('v')
+  url.search = video ? new URLSearchParams({ v: video }).toString() : ''
+  return url.href
+}
+
+const getSearchUrl = (title: string, artist: string) =>
+  `https://music.youtube.com/search?${new URLSearchParams({ q: `${title} ${artist}` })}`
 
 const TIMEOUT_MS = 10_000
 const CACHE_MS = 12 * 60 * 60 * 1000
@@ -20,7 +47,7 @@ export function getCachedTrack(username: string): Track | null {
     const cached = localStorage.getItem(cacheKey(username))
     if (!cached) return null
     const { at, track } = JSON.parse(cached) as { at: number; track: Track }
-    if (Date.now() - at > CACHE_MS) return null
+    if (Date.now() - at > CACHE_MS || !track.url) return null
     // It was playing then; that says nothing about now.
     return { ...track, playedAt: track.playedAt ?? Math.floor(at / 1000) }
   } catch {
@@ -72,6 +99,7 @@ export async function fetchRecentTrack(
     const track: Track = {
       title,
       artist,
+      url: getSourceUrl(listen) ?? getSearchUrl(title, artist),
       playedAt: playing ? null : (listen.listened_at ?? null),
     }
     cacheTrack(username, track)
