@@ -64,7 +64,7 @@ function unescapeHTML(node: ReturnType<typeof html>) {
 /**
  * Generates an Open Graph image and writes it to the specified output file.
  */
-async function generateOgImage(
+export async function generateOgImage(
   authorOrBrand: string,
   title: string,
   bgType: OgBgType,

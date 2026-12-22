@@ -230,6 +230,10 @@ const username =
     color: var(--accent);
     font-size: 1.5rem;
   }
+  /* No weather to show: don't leave a gap where the icon would be. */
+  [data-part='weather-icon']:not([class*='i-']) {
+    display: none;
+  }
   .readout a {
     overflow: hidden;
     text-overflow: ellipsis;
