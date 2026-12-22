@@ -96,36 +96,8 @@
       "simple-git-hooks"
     ],
     "overrides": {
-      "minimatch": ">=11.0.8",
-      "rollup": ">=4.59.0",
-      "flatted": ">=3.4.2",
-      "picomatch": ">=4.0.4",
-      "defu": ">=6.1.5",
-      "undici": ">=8.12.2",
-      "fast-uri": ">=4.2.3",
-      "fast-xml-builder": ">=1.1.7",
-      "mdast-util-to-hast": ">=13.2.1",
-      "yaml": ">=2.8.3",
-      "postcss": ">=8.5.23",
-      "ws": ">=8.20.1",
-      "esbuild": "^0.28.1",
-      "brace-expansion": ">=5.0.7",
-      "js-yaml": ">=4.3.2",
-      "smol-toml": ">=1.9.0",
-      "svgo": ">=4.1.0",
-      "devalue": ">=5.9.2",
-      "fflate": ">=0.7.5",
-      "sharp": ">=0.35.4",
-      "fast-xml-parser": ">=5.12.0",
-      "cross-spawn": "^7.1.1",
       "css-what": "^8.1.0",
-      "http-cache-semantics": "^4.3.0",
-      "katex": "^0.18.2",
-      "postcss-selector-parser@6": "^6.1.5",
-      "postcss-selector-parser@7": "^7.1.6",
-      "semver@7": "^7.8.6",
-      "source-map-js": ">=1.2.2",
-      "vite": "^8.3.7"
+      "katex": "^0.18.2"
     },
     "patchedDependencies": {
       "remark-imgattr@1.1.1": "patches/remark-imgattr@1.1.1.patch"
