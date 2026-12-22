@@ -13,7 +13,10 @@ import { UI } from './src/config'
 import usesData from './src/data/uses.json'
 import colophonData from './src/data/colophon.json'
 import { PILL_WIDGET_ICON_SAFE_LIST } from './src/components/widgets/pillIcons'
-import { WEATHER_ICON_CLASSES } from './src/utils/weather'
+import {
+  WEATHER_GLYPH_CLASSES,
+  WEATHER_ICON_CLASSES,
+} from './src/utils/weather'
 
 import type {
   IconNavItem,
@@ -166,5 +169,6 @@ export default defineConfig({
 
     /* LocationTimeWidget — derived from src/utils/weather.ts */
     ...WEATHER_ICON_CLASSES,
+    ...WEATHER_GLYPH_CLASSES,
   ],
 })

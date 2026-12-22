@@ -44,6 +44,31 @@ export interface CurrentWeather {
   cloudCover: number
 }
 
+// Quiet single-color icons for the homepage: [upper WMO code, day, night].
+const GLYPHS: [number, string, string][] = [
+  [0, 'i-ri-sun-line', 'i-ri-moon-line'],
+  [2, 'i-ri-sun-cloudy-line', 'i-ri-moon-cloudy-line'],
+  [3, 'i-ri-cloudy-line', 'i-ri-cloudy-line'],
+  [48, 'i-ri-mist-line', 'i-ri-mist-line'],
+  [57, 'i-ri-drizzle-line', 'i-ri-drizzle-line'],
+  [94, 'i-ri-heavy-showers-line', 'i-ri-heavy-showers-line'],
+  [99, 'i-ri-thunderstorms-line', 'i-ri-thunderstorms-line'],
+]
+
+export function weatherGlyph({
+  code,
+  isDay,
+}: Pick<CurrentWeather, 'code' | 'isDay'>): string {
+  const [, day, night] = GLYPHS.find(([max]) => code <= max) ?? GLYPHS[0]
+  return isDay ? day : night
+}
+
+/** Imported by unocss.config.ts for the safelist. */
+export const WEATHER_GLYPH_CLASSES = GLYPHS.flatMap(([, day, night]) => [
+  day,
+  night,
+])
+
 /** The weather in the words you'd use to someone on the phone. */
 export function describeWeather({ code, isDay }: CurrentWeather): string {
   if (code >= 95) return 'thundering'

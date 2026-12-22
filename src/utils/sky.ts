@@ -205,6 +205,17 @@ export function getClearing({ altitude }: Sun): number {
   return 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))
 }
 
+/** What you'd call this part of the day, looking up. */
+export function describeSun({ altitude, arc }: Sun): string {
+  const morning = arc < 0
+  if (altitude < -12) return 'night'
+  if (altitude < -1) return morning ? 'first light' : 'last light'
+  if (altitude < 5) return morning ? 'sunrise' : 'sunset'
+  if (altitude < 14) return 'golden hour'
+  if (Math.abs(arc) < 0.2) return 'midday'
+  return morning ? 'morning' : 'afternoon'
+}
+
 /** Rain strength from a WMO weather code: 0 (dry) to 1 (downpour). */
 export function getRain(code: number): number {
   if (code >= 95) return 1
