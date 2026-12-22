@@ -744,15 +744,9 @@ interface GitHubConfig {
 
 interface NowPlayingConfig {
   /**
-   * Last.fm username whose recent tracks power the widget.
+   * ListenBrainz username whose public listens power the widget.
    */
-  lastfmUsername: string
-
-  /**
-   * Last.fm API key. Public per-key rate limit; safe to ship in client-side config.
-   * Get one at https://www.last.fm/api/account/create
-   */
-  lastfmApiKey: string
+  username: string
 }
 
 interface LocationConfig {
@@ -838,10 +832,10 @@ export interface Features {
 
   /**
    * Whether to enable the now-playing widget, which shows the user's most recent
-   * (or currently playing) Last.fm track.
+   * (or currently playing) ListenBrainz track.
    *
-   * Set to `false` to hide the widget entirely. To enable, provide a `lastfmUsername`
-   * and `lastfmApiKey` — both are public values, not secrets.
+   * Set to `false` to hide the widget entirely. To enable, provide a ListenBrainz
+   * `username`. No API key required.
    */
   nowPlaying: FeatureConfig<NowPlayingConfig>
 

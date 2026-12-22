@@ -5,17 +5,13 @@ import { FEATURES } from '~/config'
 
 const { nowPlaying } = FEATURES
 const enabled = Array.isArray(nowPlaying) && nowPlaying[0]
-const { lastfmUsername = '', lastfmApiKey = '' } = enabled ? nowPlaying[1] : {}
+const { username = '' } = enabled ? nowPlaying[1] : {}
 const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 ---
 
 {
-  enabled && lastfmUsername && lastfmApiKey && (
-    <PillWidget
-      class="now-playing-widget"
-      data-username={lastfmUsername}
-      data-apikey={lastfmApiKey}
-    >
+  enabled && username && (
+    <PillWidget class="now-playing-widget" data-username={username}>
       <div slot="icon" id="np-icon" class="relative w-7 h-7 shrink-0">
         <div
           id="np-fallback"
@@ -39,7 +35,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
         <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
           <a
             id="np-track"
-            href={`https://www.last.fm/user/${lastfmUsername}`}
+            href={`https://listenbrainz.org/user/${username}/`}
             target="_blank"
             rel="noopener noreferrer"
             class="np-marquee-text pill-primary whitespace-nowrap font-medium text-xs leading-tight pill-loading"
@@ -55,7 +51,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
             id="np-artist-time"
             class="np-marquee-text pill-secondary whitespace-nowrap text-[11px] leading-tight pill-loading"
           >
-            Last.fm
+            ListenBrainz
           </div>
         </div>
       </div>
@@ -190,10 +186,10 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 </style>
 
 <script>
-  import { fetchRecentTrack } from '~/utils/lastfm'
+  import { fetchRecentTrack } from '~/utils/listenbrainz'
   import { getRelativeTime } from '~/utils/datetime'
 
-  function setupMarquee(wrapper: HTMLElement, text: string, href?: string) {
+  function setupMarquee(wrapper: HTMLElement, text: string) {
     const textEl = wrapper.firstElementChild as HTMLElement | null
     if (!textEl) return
 
@@ -204,7 +200,6 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     wrapper.style.removeProperty('--np-duration')
 
     textEl.textContent = text
-    if (href) textEl.setAttribute('href', href)
     textEl.setAttribute('title', text)
 
     // Double rAF: let browser commit layout before measuring
@@ -274,11 +269,10 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     if (!widget) return
 
     const username = widget.dataset.username
-    const apiKey = widget.dataset.apikey
 
-    if (!username || !apiKey) return
+    if (!username) return
 
-    const track = await fetchRecentTrack(username, apiKey)
+    const track = await fetchRecentTrack(username)
 
     // Stop loading animation once the first fetch completes (success or failure)
     const trackEl = document.getElementById('np-track')
@@ -294,7 +288,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
       return
     }
 
-    const isPlaying = track['@attr']?.nowplaying === 'true'
+    const isPlaying = track.playedAt === null
 
     const trackWrapper = document.getElementById(
       'np-track-wrapper'
@@ -305,15 +299,15 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     const iconEl = document.getElementById('np-icon')
 
     if (trackWrapper) {
-      setupMarquee(trackWrapper, track.name, track.url)
+      setupMarquee(trackWrapper, track.title)
     }
 
     if (artistTimeWrapper) {
-      let subtitle = track.artist['#text']
+      let subtitle = track.artist
       if (isPlaying) {
         subtitle += ' • Now playing'
-      } else if (track.date?.uts) {
-        subtitle += ` • ${getRelativeTime(parseInt(track.date.uts))}`
+      } else if (track.playedAt) {
+        subtitle += ` • ${getRelativeTime(track.playedAt)}`
       }
       setupMarquee(artistTimeWrapper, subtitle)
     }
