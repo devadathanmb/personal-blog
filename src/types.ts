@@ -392,13 +392,6 @@ interface PostView {
   useCoverAltAsCaption: boolean
 }
 
-interface GroupView {
-  /**
-   * Sets the maximum number of columns displayed in the group view.
-   */
-  maxGroupColumns: 2 | 3
-}
-
 interface ExternalLink {
   /**
    * Controls whether external links are opened in a new tab.
@@ -454,13 +447,6 @@ export interface Ui {
    * Used in `src/components/base/PostMeta.astro`and `src/components/base/PostCover.astro`.
    */
   postView: PostView
-
-  /**
-   * Configures the grouped timeline view (year buckets in the blog index).
-   *
-   * Used in `src/components/base/Categorizer.astro`.
-   */
-  groupView: GroupView
 
   /**
    * Configures external links' behavior and appearance.

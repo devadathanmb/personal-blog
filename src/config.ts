@@ -76,9 +76,6 @@ export const UI: Ui = {
     postMetaStyle: 'minimal',
     useCoverAltAsCaption: true,
   },
-  groupView: {
-    maxGroupColumns: 3,
-  },
   externalLink: {
     newTab: true,
     cursorType: '',
