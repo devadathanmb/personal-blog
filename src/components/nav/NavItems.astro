@@ -16,24 +16,20 @@ const { items, mergeOnMobile } = Astro.props
 const { internalNavs, socialLinks } = UI
 ---
 
-{
-  items.map((key) =>
-    key === 'hr' ? (
-      <Divider class={mergeOnMobile ? 'lt-md:hidden' : undefined} />
-    ) : key === 'searchButton' ? (
-      <SearchSwitch />
-    ) : key === 'themeButton' ? (
-      <ThemeSwitch />
-    ) : key === 'rssLink' ? (
-      <RssLink class={mergeOnMobile ? 'lt-md:hidden' : undefined} />
-    ) : key === 'internalNavs' ? (
-      internalNavs.map((item) => (
-        <NavItem type="internal" {item} {mergeOnMobile} />
-      ))
-    ) : (
-      socialLinks.map((item) => (
-        <NavItem type="social" {item} {mergeOnMobile} />
-      ))
-    )
+{items.map((key) =>
+  key === 'hr' ? (
+    <Divider class={mergeOnMobile ? 'lt-md:hidden' : undefined} />
+  ) : key === 'searchButton' ? (
+    <SearchSwitch />
+  ) : key === 'themeButton' ? (
+    <ThemeSwitch />
+  ) : key === 'rssLink' ? (
+    <RssLink class={mergeOnMobile ? 'lt-md:hidden' : undefined} />
+  ) : key === 'internalNavs' ? (
+    internalNavs.map((item) => (
+      <NavItem type="internal" {item} {mergeOnMobile} />
+    ))
+  ) : (
+    socialLinks.map((item) => <NavItem type="social" {item} {mergeOnMobile} />)
   )
-}
+)}

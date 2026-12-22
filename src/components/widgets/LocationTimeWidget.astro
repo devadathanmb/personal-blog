@@ -35,32 +35,28 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
     href={mapsUrl}
     target="_blank"
     rel="noopener noreferrer"
-    class="pill-primary text-xs whitespace-nowrap">{location}</a
+    class="pill-primary text-xs whitespace-nowrap"
   >
+    {location}
+  </a>
 
-  {
-    showWeather && (
-      <>
-        <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
-        {/* pill-widget-link: hovering the anchor tints only the pill-primary temp, not the icon */}
-        <a
-          href={weatherUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="pill-widget-link inline-flex items-center gap-1"
-        >
-          <span
-            class="lw-weather-icon shrink-0"
-            data-lat={lat}
-            data-lon={lon}
-          />
-          <span class="lw-weather-temp pill-primary font-mono text-xs tabular-nums pill-loading">
-            --°
-          </span>
-        </a>
-      </>
-    )
-  }
+  {showWeather && (
+    <>
+      <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
+      {/* pill-widget-link: hovering the anchor tints only the pill-primary temp, not the icon */}
+      <a
+        href={weatherUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="pill-widget-link inline-flex items-center gap-1"
+      >
+        <span class="lw-weather-icon shrink-0" data-lat={lat} data-lon={lon} />
+        <span class="lw-weather-temp pill-primary font-mono text-xs tabular-nums pill-loading">
+          --°
+        </span>
+      </a>
+    </>
+  )}
 
   <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
 

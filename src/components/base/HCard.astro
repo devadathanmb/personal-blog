@@ -10,19 +10,17 @@ const hcardProfiles = UI.socialLinks.filter(
 ---
 
 <div class="h-card hidden" aria-hidden="true">
-  <a class="p-name u-url" href={SITE.website}>{SITE.title}</a>
-  {
-    hcardEmail && (
-      <a class="u-email" href={`mailto:${hcardEmail}`}>
-        {hcardEmail}
-      </a>
-    )
-  }
-  {
-    hcardProfiles.map((s) => (
-      <a class="u-url" href={s.link} rel="me">
-        {s.title}
-      </a>
-    ))
-  }
+  <a class="p-name u-url" href={SITE.website}>
+    {SITE.title}
+  </a>
+  {hcardEmail && (
+    <a class="u-email" href={`mailto:${hcardEmail}`}>
+      {hcardEmail}
+    </a>
+  )}
+  {hcardProfiles.map((s) => (
+    <a class="u-url" href={s.link} rel="me">
+      {s.title}
+    </a>
+  ))}
 </div>

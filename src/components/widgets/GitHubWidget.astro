@@ -9,32 +9,30 @@ const { username = '' } = enabled ? github[1] : {}
 const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
 ---
 
-{
-  enabled && username && (
-    <PillWidget class="github-widget" data-username={username}>
-      <div slot="icon" class:list={[ICON_CLASS, 'github-icon']} />
-      <a
-        href={`https://github.com/${username}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="pill-widget-link pill-stack max-w-[260px]"
+{enabled && username && (
+  <PillWidget class="github-widget" data-username={username}>
+    <div slot="icon" class:list={[ICON_CLASS, 'github-icon']} />
+    <a
+      href={`https://github.com/${username}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="pill-widget-link pill-stack max-w-[260px]"
+    >
+      <span
+        id="gh-message"
+        class="pill-primary text-xs font-medium leading-tight pill-loading truncate"
       >
-        <span
-          id="gh-message"
-          class="pill-primary text-xs font-medium leading-tight pill-loading truncate"
-        >
-          Loading...
-        </span>
-        <span
-          id="gh-meta"
-          class="pill-secondary text-[11px] leading-tight pill-loading truncate"
-        >
-          GitHub
-        </span>
-      </a>
-    </PillWidget>
-  )
-}
+        Loading...
+      </span>
+      <span
+        id="gh-meta"
+        class="pill-secondary text-[11px] leading-tight pill-loading truncate"
+      >
+        GitHub
+      </span>
+    </a>
+  </PillWidget>
+)}
 
 <style>
   .github-icon {

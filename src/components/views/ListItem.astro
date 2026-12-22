@@ -47,99 +47,87 @@ const {
   data-tags={tags}
 >
   <Link
-    u-flex={(tags && tags.length > 0) || description
-      ? '~ col items-start gap-2'
-      : '~ items-center lt-md:(col items-start) gap-2'}
+    u-flex={
+      (tags && tags.length > 0) || description
+        ? '~ col items-start gap-2'
+        : '~ items-center lt-md:(col items-start) gap-2'
+    }
     class="list-item border-b-none! op-100! mb-6 mt-2"
     href={redirect ? redirect : withBasePath(`/${collectionType}/${postSlug}/`)}
     external={redirect ? true : false}
     enableNewTabWarning={redirect ? true : false}
   >
     <Fragment slot="title">
-      {
-        postSlug && !redirect ? (
-          <span
-            class="post-title-vt post-link-title"
-            transition:name={postTitleTransitionName(collectionType, postSlug)}
-          >
-            {title}
-          </span>
-        ) : (
-          title
-        )
-      }
-    </Fragment>
-    {
-      description && (
-        <span slot="description" class="list-item-desc">
-          {description}
+      {postSlug && !redirect ? (
+        <span
+          class="post-title-vt post-link-title"
+          transition:name={postTitleTransitionName(collectionType, postSlug)}
+        >
+          {title}
         </span>
-      )
-    }
+      ) : (
+        title
+      )}
+    </Fragment>
+    {description && (
+      <span slot="description" class="list-item-desc">
+        {description}
+      </span>
+    )}
     <span
       slot="end"
       u-flex="~ gap-2 items-baseline"
       class="list-item-meta max-w-full"
     >
-      {
-        video && (
-          <span
-            u-i-ri-film-line
-            class="flex-none align-middle"
-            title="Provided in video"
-            aria-label="Provided in video"
-          />
-        )
-      }
-      {
-        radio && (
-          <span
-            u-i-ri-radio-line
-            class="flex-none align-middle"
-            title="Provided in radio"
-            aria-label="Provided in radio"
-          />
-        )
-      }
+      {video && (
+        <span
+          u-i-ri-film-line
+          class="flex-none align-middle"
+          title="Provided in video"
+          aria-label="Provided in video"
+        />
+      )}
+      {radio && (
+        <span
+          u-i-ri-radio-line
+          class="flex-none align-middle"
+          title="Provided in radio"
+          aria-label="Provided in radio"
+        />
+      )}
       <time class="text-sm ws-nowrap" datetime={new Date(date).toISOString()}>
         {formatDate(date, false)}
       </time>
-      {
-        !!minutesRead && (
-          <span class="text-sm ws-nowrap">· {minutesRead} min</span>
-        )
-      }
+      {!!minutesRead && (
+        <span class="text-sm ws-nowrap">· {minutesRead} min</span>
+      )}
       {platform && <span class="text-sm ws-nowrap">· {platform}</span>}
-      {
-        tags && tags.length > 0 && (
-          <>
-            <span class="text-sm">
-              {tags.map((tag, i) => (
-                <>
-                  <span class="ws-nowrap">
-                    {i === 0 && '· '}
-                    {i < tags.length - 1 ? `${tag} /` : tag}
-                  </span>{' '}
-                </>
-              ))}
-            </span>
-          </>
-        )
-      }
+      {tags && tags.length > 0 && (
+        <>
+          <span class="text-sm">
+            {tags.map((tag, i) => (
+              <>
+                <span class="ws-nowrap">
+                  {i === 0 && '· '}
+                  {i < tags.length - 1 ? `${tag} /` : tag}
+                </span>{' '}
+              </>
+            ))}
+          </span>
+        </>
+      )}
     </span>
   </Link>
-  {
-    photo && (
-      <Image
-        class="list-item-photo"
-        src={photo}
-        alt=""
-        width={320}
-        widths={[160, 320]}
-        sizes="8rem"
-      />
-    )
-  }
+  {photo && (
+    <Image
+      class="list-item-photo"
+      src={photo}
+      alt=""
+      width={320}
+      widths={[160, 320]}
+      sizes="8rem"
+    />
+  )}
 </div>
 
 <style>

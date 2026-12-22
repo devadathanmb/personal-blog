@@ -45,20 +45,20 @@
     "@unocss/reset": "66.14.0",
     "astro": "^7.5.3",
     "astro-expressive-code": "^0.44.4",
-    "chalk": "^5.6.2",
-    "del-cli": "^6.0.0",
+    "chalk": "^6.0.1",
+    "del-cli": "^8.0.1",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-astro": "^1.7.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "globals": "^16.5.0",
+    "globals": "^17.15.1",
     "html-entities": "^2.6.1",
-    "lint-staged": "^15.5.2",
+    "lint-staged": "^17.7.1",
     "mdast-util-to-string": "^4.0.0",
     "nprogress": "^0.2.0",
     "pagefind": "^1.6.0",
     "prettier": "^3.10.3",
-    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-astro": "^1.1.2",
     "reading-time": "^1.5.0",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-callouts": "^2.2.0",
@@ -104,6 +104,6 @@
     }
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.1"
   }
 }

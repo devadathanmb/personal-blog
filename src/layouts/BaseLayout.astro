@@ -73,7 +73,9 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
     {bgType && <Background type={bgType} />}
 
     <!-- Skip Link -->
-    <span id="new-tab-notice" hidden>Opens in a new tab</span>
+    <span id="new-tab-notice" hidden>
+      Opens in a new tab
+    </span>
     <Link
       href="#main"
       class="sr-only focus:(not-sr-only fixed start-1 top-1.5 z-250 p-2 bg-[var(--c-bg)] op-100!)"
@@ -89,21 +91,19 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
       <!-- Content -->
       <slot />
       <!-- Share / Series Nav -->
-      {
-        Astro.url.pathname !== withBasePath('/') && (
-          <footer class="slide-enter animate-delay-1000! prose mx-auto mt-8 print:hidden">
-            <div class="flex justify-between items-start gap-8">
-              <div>
-                <slot name="share" />
-                <br />
-                <BackLink />
-              </div>
-              <slot name="series-nav" />
+      {Astro.url.pathname !== withBasePath('/') && (
+        <footer class="slide-enter animate-delay-1000! prose mx-auto mt-8 print:hidden">
+          <div class="flex justify-between items-start gap-8">
+            <div>
+              <slot name="share" />
+              <br />
+              <BackLink />
             </div>
-            <slot name="post-nav" />
-          </footer>
-        )
-      }
+            <slot name="series-nav" />
+          </div>
+          <slot name="post-nav" />
+        </footer>
+      )}
       <!-- Comments -->
       <slot name="giscus" />
     </main>

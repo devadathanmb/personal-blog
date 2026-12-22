@@ -24,12 +24,12 @@ interface Props {
 const { before, href, linkText, after } = Astro.props
 ---
 
-<em
-  >{before}{
-    href && (
-      <Link {href} external enableNewTabWarning>
-        {linkText}
-      </Link>
-    )
-  }{after}</em
->
+<em>
+  {before}
+  {href && (
+    <Link {href} external enableNewTabWarning>
+      {linkText}
+    </Link>
+  )}
+  {after}
+</em>

@@ -28,36 +28,34 @@ const posts = getSortedPosts([
 const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
 ---
 
-{
-  posts.length > 0 && (
-    <section class="recent-posts" aria-label={label}>
-      <div class="recent-posts-label">{label}</div>
-      <ul>
-        {posts.map((post) => (
-          <li>
-            <a href={withBasePath(`/${post.collection}/${post.id}/`)}>
-              <span
-                class="recent-posts-title post-link-title"
-                transition:name={postTitleTransitionName(
-                  post.collection,
-                  post.id
-                )}
-              >
-                {post.data.title}
-              </span>
-            </a>
-            <span class="recent-posts-meta">
-              <time datetime={post.data.pubDate.toISOString()}>
-                {formatDate(post.data.pubDate)}
-              </time>
-              {` · ${KIND[post.collection]}`}
+{posts.length > 0 && (
+  <section class="recent-posts" aria-label={label}>
+    <div class="recent-posts-label">{label}</div>
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <a href={withBasePath(`/${post.collection}/${post.id}/`)}>
+            <span
+              class="recent-posts-title post-link-title"
+              transition:name={postTitleTransitionName(
+                post.collection,
+                post.id
+              )}
+            >
+              {post.data.title}
             </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
+          </a>
+          <span class="recent-posts-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {formatDate(post.data.pubDate)}
+            </time>
+            {` · ${KIND[post.collection]}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
 
 <style>
   /* Plain CSS (not utilities) so the structure always ships with the
