@@ -1,5 +1,6 @@
 ---
-import { getFilteredPosts, getPhotoPost, getSortedPosts } from '~/utils/data'
+import { getFilteredPosts, getSortedPosts } from '~/utils/data'
+import type { CollectionEntry } from 'astro:content'
 import { formatDate } from '~/utils/datetime'
 import { withBasePath, postTitleTransitionName } from '~/utils/path'
 
@@ -8,18 +9,20 @@ interface Props {
   limit?: number
   label?: string
   /** Leave out the post that already has the homepage photo card. */
-  skipPhotoPost?: boolean
+  photoPost?: CollectionEntry<'blog'>
 }
 
-const { limit = 3, label = 'Recently', skipPhotoPost = false } = Astro.props
-
-const photoPost = skipPhotoPost ? await getPhotoPost() : undefined
+const { limit = 3, label = 'Recently', photoPost } = Astro.props
 
 const posts = getSortedPosts([
   ...(await getFilteredPosts('blog')),
   ...(await getFilteredPosts('thoughts')),
 ])
-  .filter((post) => !post.data.redirect && post.id !== photoPost?.id)
+  .filter(
+    (post) =>
+      !post.data.redirect &&
+      !(post.collection === 'blog' && post.id === photoPost?.id)
+  )
   .slice(0, limit)
 
 const KIND = { blog: 'Blog', thoughts: 'Thought' } as const

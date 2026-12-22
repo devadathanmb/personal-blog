@@ -8,7 +8,8 @@ export interface CurrentWeather {
 
 // [upper WMO code, day, night]. Animated line icons, drawn as masks so they take
 // the text color and stay visible in both themes.
-const ICONS: [number, string, string][] = [
+type Icon = [number, string, string]
+const ICONS: [Icon, ...Icon[]] = [
   [0, 'i-meteocons-clear-day?mask', 'i-meteocons-clear-night?mask'],
   [
     2,

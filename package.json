@@ -6,6 +6,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "test": "playwright test",
     "astro": "astro",
     "sync": "astro sync",
     "dev": "astro dev",
@@ -35,6 +36,7 @@
     "@expressive-code/plugin-collapsible-sections": "^0.44.2",
     "@expressive-code/plugin-line-numbers": "^0.44.2",
     "@iconify/json": "^2.2.464",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.7.2",
     "@types/nprogress": "^0.2.3",
     "@typescript-eslint/parser": "^8.61.0",
@@ -72,6 +74,7 @@
     "satori-html": "^0.3.2",
     "sharp": "^0.35.5",
     "simple-git-hooks": "^2.13.1",
+    "sirv-cli": "^3.0.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.61.0",
     "unist-util-visit": "^5.1.0",

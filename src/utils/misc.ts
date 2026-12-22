@@ -30,6 +30,9 @@ export function toggleFadeEffect(
 ) {
   const element = document.getElementById(elementId)
   if (!element) return
+  document
+    .querySelector(`button[aria-controls="${elementId}"][aria-expanded]`)
+    ?.setAttribute('aria-expanded', String(visible))
 
   if (visible) {
     element.classList.remove(hiddenClass)

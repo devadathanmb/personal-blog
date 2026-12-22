@@ -13,10 +13,10 @@ interface Props {
   config: ShareConfig
 }
 
-const { config } = Astro.props
+const { config } = Astro.props as Props
 const postUrl = Astro.url
 
-const SHARE_LINKS: Record<string, ShareLink> = {
+const SHARE_LINKS: Record<keyof ShareConfig, ShareLink> = {
   twitter: {
     baseUrl: 'https://twitter.com/intent/tweet?text=',
     formatUrl: (url, cfg) =>
@@ -82,16 +82,23 @@ const SHARE_LINKS: Record<string, ShareLink> = {
   },
 }
 
-const links = Object.entries(config)
-  .filter(([key, value]) => value && key in SHARE_LINKS)
-  .map(([key, cfg]) => {
+const links = (Object.keys(SHARE_LINKS) as (keyof ShareConfig)[]).flatMap(
+  (key) => {
+    const cfg = config[key]
+    if (!cfg || (Array.isArray(cfg) && !cfg[0])) return []
     const linkConfig = SHARE_LINKS[key]
-    return {
-      url: linkConfig.formatUrl(postUrl, cfg),
-      label: linkConfig.label,
-      title: linkConfig.title,
-    }
-  })
+    return [
+      {
+        url: linkConfig.formatUrl(
+          postUrl,
+          Array.isArray(cfg) ? cfg : undefined
+        ),
+        label: linkConfig.label,
+        title: linkConfig.title,
+      },
+    ]
+  }
+)
 ---
 
 <span class="font-mono op-85">&gt; </span>

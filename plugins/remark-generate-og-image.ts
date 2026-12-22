@@ -95,7 +95,7 @@ async function generateOgImage(
     console.error(
       `${chalk.black(getCurrentFormattedTime())} ${chalk.red(`[ERROR] Failed to generate og image for '${basename(output)}'.`)}`
     )
-    console.error(e)
+    throw e
   }
 }
 

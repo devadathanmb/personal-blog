@@ -237,7 +237,9 @@
 
   function readSun(at: Date): Sun {
     const value = preview?.get('sky')
-    if (value && value in PREVIEW_SUNS) return PREVIEW_SUNS[value]
+    const preset =
+      value && Object.hasOwn(PREVIEW_SUNS, value) && PREVIEW_SUNS[value]
+    if (preset) return preset
     if (value && /^\d{1,2}:\d{2}$/.test(value)) {
       const day = new Date().toLocaleDateString('en-CA', {
         timeZone: 'Asia/Kolkata',
@@ -380,7 +382,9 @@
       context.clearRect(0, 0, this.width, this.height)
       context.strokeStyle = RAIN_COLORS[theme]
       this.layers.forEach((drops, layer) => {
-        context.globalAlpha = RAIN_ALPHAS[theme][layer]
+        const alpha = RAIN_ALPHAS[theme][layer]
+        if (alpha === undefined) return
+        context.globalAlpha = alpha
         context.beginPath()
         for (const drop of drops.slice(0, visible)) {
           drop.y += drop.speed * seconds

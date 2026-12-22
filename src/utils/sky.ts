@@ -63,7 +63,7 @@ export function getSun(date: Date, lat: number, lon: number): Sun {
   }
 }
 
-const STOPS: Record<Theme, Stop[]> = {
+const STOPS: Record<Theme, [Stop, Stop, ...Stop[]]> = {
   light: [
     {
       altitude: -16,
@@ -151,23 +151,24 @@ const OVERCAST: Record<Theme, Rgba> = {
   dark: [58, 68, 84, 0.46],
 }
 
-const mix = (a: Rgba, b: Rgba, t: number) =>
-  a.map((value, i) => value + (b[i] - value) * t) as Rgba
+function mix(a: Rgba, b: Rgba, t: number): Rgba {
+  const channel = (i: 0 | 1 | 2 | 3) => a[i] + (b[i] - a[i]) * t
+  return [channel(0), channel(1), channel(2), channel(3)]
+}
 
 function getColors(sun: Sun, theme: Theme): SkyColors {
   const stops = STOPS[theme]
-  const last = stops.length - 1
-  const altitude = Math.max(
-    stops[0].altitude,
-    Math.min(stops[last].altitude, sun.altitude)
+  let from = stops[0]
+  let to = stops[1]
+  for (const next of stops.slice(2)) {
+    if (sun.altitude <= to.altitude) break
+    from = to
+    to = next
+  }
+  const t = Math.max(
+    0,
+    Math.min(1, (sun.altitude - from.altitude) / (to.altitude - from.altitude))
   )
-  const upper = Math.max(
-    1,
-    stops.findIndex((stop) => stop.altitude >= altitude)
-  )
-  const from = stops[upper - 1]
-  const to = stops[upper]
-  const t = (altitude - from.altitude) / (to.altitude - from.altitude)
   const glowOf = (stop: Stop) => (sun.arc < 0 && stop.dawnGlow) || stop.glow
 
   return {
@@ -219,7 +220,7 @@ export function describeSun({ altitude, arc }: Sun): string {
 /** Rain strength from a WMO weather code: 0 (dry) to 1 (downpour). */
 export function getRain(code: number): number {
   if (code >= 95) return 1
-  if (code >= 80 && code <= 82) return [0.5, 0.75, 1][code - 80]
+  if (code >= 80 && code <= 82) return 0.5 + (code - 80) * 0.25
   if (code >= 61 && code <= 67) return code >= 65 ? 1 : code >= 63 ? 0.75 : 0.5
   if (code >= 51 && code <= 57) return 0.3
   return 0

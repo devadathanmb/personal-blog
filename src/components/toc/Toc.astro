@@ -73,10 +73,7 @@ const { minHeadingLevel, maxHeadingLevel } = toc[1]
       if (!entries.length) return
 
       // get latest trigger heading element
-      let latest = entries[0]
-      for (let i = 1; i < entries.length; i++) {
-        if (entries[i].time > latest.time) latest = entries[i]
-      }
+      const latest = entries.reduce((a, b) => (b.time > a.time ? b : a))
       const latestTriggerHeading = latest.target
       if (!latestTriggerHeading) return
 

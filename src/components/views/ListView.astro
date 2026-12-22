@@ -80,15 +80,7 @@ if (collectionType === 'blog' || collectionType === 'thoughts') {
   }
 
   if (tocEnabled) {
-    const yearsSet = new Set<number>()
-    enriched.forEach((item) => {
-      const year = getYear(item.data.pubDate)
-      yearsSet.add(year)
-    })
-
-    years = Array.from(yearsSet)
-      .sort((a, b) => b - a)
-      .map((year) => year.toString())
+    years = groupedBlogItems.map(({ year }) => year)
   }
 
   if (tagEnabled) {
@@ -111,7 +103,9 @@ if (collectionType === 'blog' || collectionType === 'thoughts') {
         <div class="py-2 op-50">nothing here yet</div>
       ) : (
         groupedBlogItems.map((group) => {
-          const idx = group.items[0].idx
+          const first = group.items[0]
+          if (!first) return null
+          const idx = first.idx
 
           return (
             <section

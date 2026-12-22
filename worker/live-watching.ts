@@ -46,6 +46,83 @@ function getSubtitle(event: Record<string, unknown>): string {
     : 'Movie'
 }
 
+function parsePlayback(
+  parsed: unknown,
+  now: number
+): { device: string; session: StoredSession } | null {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+    return null
+  const event = parsed as Record<string, unknown>
+  const kind = event.NotificationType
+  const updatedAt = Date.parse(String(event.UtcTimestamp ?? ''))
+  const device = event.DeviceId
+  const itemId = event.ItemId
+  const position = event.PlaybackPositionTicks
+  const runtime = event.RunTimeTicks
+  if (
+    !['PlaybackStart', 'PlaybackProgress', 'PlaybackStop'].includes(
+      String(kind)
+    ) ||
+    !['Movie', 'Episode'].includes(String(event.ItemType)) ||
+    typeof device !== 'string' ||
+    !device ||
+    device.length > 256 ||
+    typeof itemId !== 'string' ||
+    !itemId ||
+    itemId.length > 256 ||
+    typeof event.Name !== 'string' ||
+    !event.Name.trim() ||
+    event.Name.length > 500 ||
+    typeof event.IsPaused !== 'boolean' ||
+    !Number.isFinite(updatedAt) ||
+    Math.abs(now - updatedAt) > staleAfter ||
+    typeof position !== 'number' ||
+    !Number.isFinite(position) ||
+    position < 0 ||
+    typeof runtime !== 'number' ||
+    !Number.isFinite(runtime) ||
+    runtime < 0
+  )
+    return null
+  const title =
+    event.ItemType === 'Episode' &&
+    typeof event.SeriesName === 'string' &&
+    event.SeriesName.trim()
+      ? event.SeriesName
+      : event.Name
+  return {
+    device,
+    session: {
+      updatedAt,
+      itemId,
+      item:
+        kind === 'PlaybackStop'
+          ? null
+          : {
+              title: decode(title).slice(0, 500),
+              subtitle: getSubtitle(event),
+              state: event.IsPaused ? 'paused' : 'playing',
+              progress:
+                runtime > 0
+                  ? Math.min(100, Math.round((position / runtime) * 100))
+                  : null,
+            },
+    },
+  }
+}
+
+function currentItem(sessions: Iterable<StoredSession>, now: number) {
+  const active = [...sessions]
+    .filter((session) => session.item && now - session.updatedAt < staleAfter)
+    .sort((a, b) => {
+      const playing =
+        Number(b.item?.state === 'playing') -
+        Number(a.item?.state === 'playing')
+      return playing || b.updatedAt - a.updatedAt
+    })
+  return active[0]?.item ?? null
+}
+
 export class LiveWatching {
   constructor(private state: ObjectState) {}
 
@@ -55,97 +132,25 @@ export class LiveWatching {
         await this.state.storage.get<Record<string, StoredSession>>('sessions')
       const sessions = new Map(Object.entries(stored ?? {}))
       const now = Date.now()
-      if (request.method === 'POST') {
-        let parsed: unknown
-        try {
-          parsed = await request.json()
-        } catch {
-          return new Response('Invalid playback event', { status: 400 })
-        }
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
-          return new Response('Invalid playback event', { status: 400 })
-        const event = parsed as Record<string, unknown>
-        const kind = event.NotificationType
-        const updatedAt = Date.parse(String(event.UtcTimestamp ?? ''))
-        const device = event.DeviceId
-        const itemId = event.ItemId
-        const position = event.PlaybackPositionTicks
-        const runtime = event.RunTimeTicks
-        if (
-          !['PlaybackStart', 'PlaybackProgress', 'PlaybackStop'].includes(
-            String(kind)
-          ) ||
-          !['Movie', 'Episode'].includes(String(event.ItemType)) ||
-          typeof device !== 'string' ||
-          !device ||
-          device.length > 256 ||
-          typeof itemId !== 'string' ||
-          !itemId ||
-          itemId.length > 256 ||
-          typeof event.Name !== 'string' ||
-          !event.Name.trim() ||
-          event.Name.length > 500 ||
-          typeof event.IsPaused !== 'boolean' ||
-          !Number.isFinite(updatedAt) ||
-          Math.abs(now - updatedAt) > staleAfter ||
-          typeof position !== 'number' ||
-          !Number.isFinite(position) ||
-          position < 0 ||
-          typeof runtime !== 'number' ||
-          !Number.isFinite(runtime) ||
-          runtime < 0
-        )
-          return new Response('Invalid playback event', { status: 400 })
-
-        const previous = sessions.get(device)
-        // A player can start its next title before the previous stop arrives.
-        if (
-          kind === 'PlaybackStop' &&
-          previous?.itemId &&
-          previous.itemId !== itemId
-        )
-          return new Response(null, { status: 204 })
-        if (!previous || updatedAt > previous.updatedAt) {
-          const title =
-            event.ItemType === 'Episode' &&
-            typeof event.SeriesName === 'string' &&
-            event.SeriesName.trim()
-              ? event.SeriesName
-              : event.Name
-          sessions.set(device, {
-            updatedAt,
-            itemId,
-            item:
-              kind === 'PlaybackStop'
-                ? null
-                : {
-                    title: decode(title).slice(0, 500),
-                    subtitle: getSubtitle(event),
-                    state: event.IsPaused ? 'paused' : 'playing',
-                    progress:
-                      runtime > 0
-                        ? Math.min(100, Math.round((position / runtime) * 100))
-                        : null,
-                  },
-          })
-          for (const [key, session] of sessions) {
-            if (now - session.updatedAt > staleAfter) sessions.delete(key)
-          }
-          await this.state.storage.put('sessions', Object.fromEntries(sessions))
-        }
+      if (request.method !== 'POST')
+        return Response.json({ current: currentItem(sessions.values(), now) })
+      const event = parsePlayback(await request.json().catch(() => null), now)
+      if (!event) return new Response('Invalid playback event', { status: 400 })
+      const { device, session } = event
+      const previous = sessions.get(device)
+      // A stop for the old title can arrive after the next one has started.
+      if (
+        previous &&
+        (session.updatedAt <= previous.updatedAt ||
+          (!session.item && previous.itemId !== session.itemId))
+      )
         return new Response(null, { status: 204 })
+      sessions.set(device, session)
+      for (const [key, entry] of sessions) {
+        if (now - entry.updatedAt > staleAfter) sessions.delete(key)
       }
-      const active = [...sessions.values()]
-        .filter(
-          (session) => session.item && now - session.updatedAt < staleAfter
-        )
-        .sort((a, b) => {
-          const playing =
-            Number(b.item?.state === 'playing') -
-            Number(a.item?.state === 'playing')
-          return playing || b.updatedAt - a.updatedAt
-        })
-      return Response.json({ current: active[0]?.item ?? null })
+      await this.state.storage.put('sessions', Object.fromEntries(sessions))
+      return new Response(null, { status: 204 })
     })
   }
 }

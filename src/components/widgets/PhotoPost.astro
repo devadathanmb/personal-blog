@@ -2,11 +2,14 @@
 // The newest post with a `photo`, given some room on the homepage.
 import { Image } from 'astro:assets'
 
-import { getPhotoPost } from '~/utils/data'
+import type { CollectionEntry } from 'astro:content'
 import { formatDate } from '~/utils/datetime'
 import { withBasePath, postTitleTransitionName } from '~/utils/path'
 
-const post = await getPhotoPost()
+interface Props {
+  post?: CollectionEntry<'blog'>
+}
+const { post } = Astro.props
 ---
 
 {

@@ -8,7 +8,7 @@ import prettier from 'eslint-config-prettier/flat'
 export default defineConfig(
   {
     // https://eslint.org/docs/latest/use/configure/configuration-files#globally-ignoring-files-with-ignores
-    ignores: ['dist/', '.astro/', '.wrangler/', '.local/'],
+    ignores: ['dist/', '.astro/', '.wrangler/', '.local/', 'agent-workspace/'],
   },
   {
     // https://eslint.org/docs/latest/use/configure/language-options
@@ -27,6 +27,14 @@ export default defineConfig(
   astro.configs.recommended,
   astro.configs['jsx-a11y-recommended'],
   prettier,
+  {
+    files: ['src/**/*.ts', 'worker/**/*.ts', 'plugins/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+    },
+  },
   {
     rules: {
       // https://typescript-eslint.io/rules/no-unused-vars/
@@ -54,8 +62,6 @@ export default defineConfig(
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
       ],
-      // https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/label-has-associated-control/
-      'astro/jsx-a11y/label-has-associated-control': 'off',
     },
   }
 )

@@ -12,10 +12,12 @@ const { buttonId, panelId, bottom, label } = Astro.props
 <button
   id={buttonId}
   data-panel-id={panelId}
+  aria-controls={panelId}
+  aria-expanded="false"
   style={{ bottom }}
   class="z-50 fixed right-5 w-10 h-10 rounded-full
-    op-0 bg-#8883 dark:bg-#8886 pointer-events-none op-transition
-    lt-lgp:(op-85 pointer-events-auto)
+    hidden bg-#8883 dark:bg-#8886 op-85 op-transition
+    lt-lgp:block
     hover:op-100 print:hidden"
   title={label}
 >

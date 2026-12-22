@@ -4,12 +4,8 @@ pnpm-lock.yaml
 
 # avoid error due to incorrect processing
 SearchSwitch.astro
-GroupItem.astro
-GithubItem.astro
-
-# avoid HTML mismatches
-releases.mdx
-prs.mdx
+/agent-workspace/
+/test-results/
 
 # avoid whitespace affecting style
 Link.astro

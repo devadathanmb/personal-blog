@@ -101,6 +101,7 @@ export function getSeriesNavigation(
 
   const seriesKey = segments.slice(0, -1).join('/')
   const seriesDir = segments[segments.length - 2]
+  if (!seriesDir) return null
 
   const seriesName =
     (currentPost.data.series && currentPost.data.series.trim()) ||
@@ -126,9 +127,8 @@ export function getSeriesNavigation(
     seriesName,
     position: position + 1,
     total: seriesPosts.length,
-    prevPost: position > 0 ? seriesPosts[position - 1] : null,
-    nextPost:
-      position < seriesPosts.length - 1 ? seriesPosts[position + 1] : null,
+    prevPost: seriesPosts[position - 1] ?? null,
+    nextPost: seriesPosts[position + 1] ?? null,
   }
 }
 
@@ -152,8 +152,8 @@ export function getAdjacentPosts<K extends 'blog' | 'thoughts'>(
   if (idx === -1) return { newerPost: null, olderPost: null }
 
   return {
-    newerPost: idx > 0 ? sorted[idx - 1] : null,
-    olderPost: idx < sorted.length - 1 ? sorted[idx + 1] : null,
+    newerPost: sorted[idx - 1] ?? null,
+    olderPost: sorted[idx + 1] ?? null,
   }
 }
 

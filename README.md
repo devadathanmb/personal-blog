@@ -18,6 +18,12 @@ pnpm build
 pnpm preview
 ```
 
+## Local playback
+
+Copy `.dev.vars.example` to `.dev.vars` and set local Jellyfin secret and user values. Run `pnpm dev:worker` and `pnpm dev` in separate terminals. The Astro dev server forwards `/api` to the local Worker on port 8787.
+
+Use `pnpm sim:watch playing` or `pnpm sim:watch paused --progress 40` to send local playback updates (Ctrl+C stops them). `pnpm sim:watch watched` seeds the local history snapshot; `pnpm sim:watch stop` clears simulated playback. Inspect `/now/` to see the fallback. Production credentials are not needed for the simulator.
+
 ## Credits
 
 This blog is built on top of [astro-antfustyle-theme](https://github.com/lin-stephanie/astro-antfustyle-theme) by [Stephanie Lin](https://github.com/lin-stephanie), which itself draws design inspiration from [antfu.me](https://antfu.me) by [Anthony Fu](https://github.com/antfu).
