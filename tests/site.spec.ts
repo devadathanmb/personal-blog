@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
 
+// Only the built site answers. The preview server would pass /api on to a local
+// Worker, so results would depend on whether one is running.
 test.beforeEach(async ({ page, baseURL }) => {
-  await page.route('**/*', (route) =>
-    route.request().url().startsWith(`${baseURL}/`)
+  await page.route('**/*', (route) => {
+    const url = route.request().url()
+    return url.startsWith(`${baseURL}/`) && !url.startsWith(`${baseURL}/api/`)
       ? route.continue()
       : route.abort()
-  )
+  })
 })
 
 test('mobile list fits and navigation state matches visibility', async ({

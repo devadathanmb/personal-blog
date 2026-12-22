@@ -1,13 +1,29 @@
 import { defineConfig } from '@playwright/test'
 
+const isCI = !!process.env.CI
+const url = 'http://127.0.0.1:4329'
+// Ignore the lock: another preview may be running, on another port.
+const serve =
+  'pnpm exec astro preview --host 127.0.0.1 --port 4329 --ignore-lock'
+
 export default defineConfig({
   testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: isCI,
+  // A retry records a trace; a test that only passes on retry is reported flaky.
+  retries: isCI ? 1 : 0,
+  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4329',
-    channel: process.env.PLAYWRIGHT_CHANNEL,
+    baseURL: url,
+    // Full Chromium rather than the cut-down headless shell.
+    channel: 'chromium',
+    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
   webServer: {
-    command: 'pnpm exec sirv dist --host 127.0.0.1 --port 4329 --quiet',
-    url: 'http://127.0.0.1:4329',
+    // CI has just built the site. Locally, build first so that a pass is always
+    // about the current code.
+    command: isCI ? serve : `pnpm build && ${serve}`,
+    url,
+    timeout: 120_000,
   },
 })
