@@ -141,6 +141,15 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  @media (prefers-reduced-motion: reduce) {
+    #np-bars > span,
+    .np-marquee.is-scrolling .np-marquee-text {
+      animation: none;
+    }
+    #np-bars > span {
+      height: 50%;
+    }
+  }
 </style>
 
 <style is:global>
@@ -189,6 +198,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
   import { fetchRecentTrack } from '~/utils/listenbrainz'
   import { getRelativeTime } from '~/utils/datetime'
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
   function setupMarquee(wrapper: HTMLElement, text: string) {
     const textEl = wrapper.firstElementChild as HTMLElement | null
     if (!textEl) return
@@ -207,11 +218,16 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
       requestAnimationFrame(() => {
         const containerW = wrapper.offsetWidth
         const textW = textEl.scrollWidth
-        if (textW > containerW) {
+        if (
+          wrapper.isConnected &&
+          !reducedMotion.matches &&
+          textW > containerW
+        ) {
           const GAP = 28
           const SPEED = 40
-          const dup = textEl.cloneNode(true) as HTMLElement
-          dup.classList.add('np-dup')
+          const dup = document.createElement('span')
+          dup.className = `${textEl.className} np-dup`
+          dup.textContent = text
           dup.setAttribute('aria-hidden', 'true')
           dup.style.paddingLeft = `${GAP}px`
           wrapper.appendChild(dup)
@@ -225,7 +241,6 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
   }
 
   // --- Floating notes emitter ---
-  const NOTE_ICONS = ['i-ri-music-2-fill', 'i-ri-music-fill']
   let noteTimer: ReturnType<typeof setTimeout> | undefined
 
   const rand = (min: number, max: number) => min + Math.random() * (max - min)
@@ -238,7 +253,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     if (document.hidden) return
 
     const note = document.createElement('span')
-    note.className = NOTE_ICONS[Math.floor(Math.random() * NOTE_ICONS.length)]
+    note.className =
+      Math.random() < 0.5 ? 'i-ri-music-2-fill' : 'i-ri-music-fill'
     note.style.left = `${rand(15, 75)}%`
     note.style.fontSize = `${rand(7, 10)}px`
     note.style.setProperty('--np-drift', `${rand(-12, 12)}px`)
@@ -264,20 +280,21 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     noteTimer = undefined
   }
 
-  async function updateNowPlaying() {
-    const widget = document.querySelector('.now-playing-widget') as HTMLElement
-    if (!widget) return
-
+  const pending = new WeakSet<HTMLElement>()
+  async function updateNowPlaying(widget: HTMLElement) {
     const username = widget.dataset.username
 
-    if (!username) return
+    if (!username || document.hidden || pending.has(widget)) return
 
+    pending.add(widget)
     const track = await fetchRecentTrack(username)
+    pending.delete(widget)
+    if (!widget.isConnected) return
 
     // Stop loading animation once the first fetch completes (success or failure)
-    const trackEl = document.getElementById('np-track')
+    const trackEl = widget.querySelector('#np-track')
     trackEl?.classList.remove('pill-loading')
-    document.getElementById('np-artist-time')?.classList.remove('pill-loading')
+    widget.querySelector('#np-artist-time')?.classList.remove('pill-loading')
 
     if (!track) {
       // First fetch failed: replace the placeholder so "Loading..." can't
@@ -290,13 +307,11 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 
     const isPlaying = track.playedAt === null
 
-    const trackWrapper = document.getElementById(
-      'np-track-wrapper'
-    ) as HTMLElement | null
-    const artistTimeWrapper = document.getElementById(
-      'np-artist-time-wrapper'
-    ) as HTMLElement | null
-    const iconEl = document.getElementById('np-icon')
+    const trackWrapper = widget.querySelector<HTMLElement>('#np-track-wrapper')
+    const artistTimeWrapper = widget.querySelector<HTMLElement>(
+      '#np-artist-time-wrapper'
+    )
+    const iconEl = widget.querySelector('#np-icon')
 
     if (trackWrapper) {
       setupMarquee(trackWrapper, track.title)
@@ -320,10 +335,24 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 
   let intervalId: ReturnType<typeof setInterval> | undefined
 
-  document.addEventListener('astro:page-load', () => {
+  document.addEventListener('astro:before-swap', () => {
+    clearInterval(intervalId)
     stopNotes()
-    updateNowPlaying()
-    if (intervalId) clearInterval(intervalId)
-    intervalId = setInterval(updateNowPlaying, 30000) // Check every 30s
+  })
+  document.addEventListener('astro:page-load', () => {
+    const widget = document.querySelector<HTMLElement>('.now-playing-widget')
+    if (!widget) return
+    updateNowPlaying(widget)
+    intervalId = setInterval(() => updateNowPlaying(widget), 30000)
+  })
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) stopNotes()
+    const widget = document.querySelector<HTMLElement>('.now-playing-widget')
+    if (!widget) return
+    for (const wrapper of widget.querySelectorAll<HTMLElement>('.np-marquee')) {
+      setupMarquee(wrapper, wrapper.firstElementChild?.textContent ?? '')
+    }
+    if (!reducedMotion.matches && widget.querySelector('.is-playing'))
+      startNotes()
   })
 </script>

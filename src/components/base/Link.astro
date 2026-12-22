@@ -29,7 +29,6 @@ const relAttr =
   rel || openInNewTab
     ? `${openInNewTab ? 'noopener noreferrer' : ''} ${rel ? rel : ''}`.trim()
     : undefined
-const ariaLabel = title ? title : openInNewTab ? 'Open in new tab' : undefined
 
 const showCursor =
   openInNewTab &&
@@ -49,7 +48,8 @@ const showIcon =
   ]}
   {href}
   {title}
-  aria-label={ariaLabel}
+  aria-label={title}
+  aria-describedby={openInNewTab ? 'new-tab-notice' : undefined}
   rel={relAttr}
   target={targetAttr}
   {...rest}

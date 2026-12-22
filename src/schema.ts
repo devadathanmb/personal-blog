@@ -36,8 +36,8 @@ export const pageSchema = z.object({
 })
 
 /* Posts */
-export const postSchema = ({ image }: SchemaContext) =>
-  z.object({
+export const postSchema = ({ image }: SchemaContext) => {
+  const post = z.object({
     title: z
       .string()
       .max(60)
@@ -178,3 +178,8 @@ export const postSchema = ({ image }: SchemaContext) =>
         'Explicit sort position within a series. Defaults to pubDate ascending (oldest = part 1). Use this when pubDate order does not match the intended reading order.'
       ),
   })
+  return post.refine((data) => !data.photo || Boolean(data.photoAlt.trim()), {
+    path: ['photoAlt'],
+    message: 'Provide alt text for the homepage photo.',
+  })
+}

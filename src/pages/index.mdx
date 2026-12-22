@@ -11,6 +11,9 @@ import DayArc from '~/components/widgets/DayArc.astro'
 import PhotoPost from '~/components/widgets/PhotoPost.astro'
 import RecentPosts from '~/components/widgets/RecentPosts.astro'
 import HomeLinks from '~/components/widgets/HomeLinks.astro'
+import { getPhotoPost } from '~/utils/data'
+
+export const photoPost = await getPhotoPost()
 
 <PageLayout
   title={frontmatter.title}
@@ -22,8 +25,8 @@ import HomeLinks from '~/components/widgets/HomeLinks.astro'
   <Fragment slot="article">
     <RenderPage collectionType="home" id="index" />
     <hr />
-    <RecentPosts skipPhotoPost />
-    <PhotoPost />
+    <RecentPosts photoPost={photoPost} />
+    <PhotoPost post={photoPost} />
     <HomeLinks />
   </Fragment>
 </PageLayout>

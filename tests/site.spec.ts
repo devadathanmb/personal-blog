@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.route('**/*', (route) =>
+    route.request().url().startsWith(`${baseURL}/`)
+      ? route.continue()
+      : route.abort()
+  )
+})
+
+test('mobile list fits and navigation state matches visibility', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/blog/')
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toHaveCSS('opacity', '1')
+  const rows = page.locator('.list-item-meta')
+  await expect(rows.first()).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  expect(
+    await rows.evaluateAll((items) =>
+      items.every((item) => item.scrollWidth <= item.clientWidth)
+    )
+  ).toBe(true)
+  const menu = page.getByRole('button', { name: 'Navigation', exact: true })
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#nav-panel')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#nav-panel')).toBeHidden()
+  await menu.click()
+  await page.locator('#backdrop').click({ position: { x: 2, y: 2 } })
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#to-top-button')).toBeHidden()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('#tag-open-button')).toBeHidden()
+})
+
+test('search uses the production index and keeps links named', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page.locator('a[aria-label="Open in new tab"]')).toHaveCount(0)
+  await page.locator('#search-switch').click()
+  const indexRequest = page.waitForRequest('**/pagefind/pagefind.js')
+  const delayed = Promise.withResolvers<void>()
+  await page.route('**/pagefind/pagefind.js', async (route) => {
+    await delayed.promise
+    await route.continue()
+  })
+  await page.locator('#search-input').fill('unfinished query')
+  await indexRequest
+  await page.locator('#search-input').fill('linux')
+  delayed.resolve()
+  const result = page.locator('#search-content a').first()
+  await expect(result).toHaveAttribute('href', /autologin-in-linux/)
+  await result.click()
+  await expect(page.locator('mark.pagefind-highlight').first()).toBeVisible()
+  await page.goto('/blog/2025/homelab-printer/')
+  await expect(
+    page.getByRole('link', { name: 'Raspberry Pi', exact: true }).first()
+  ).toBeVisible()
+})
+
+test('a late track response cannot replace the track after navigating back', async ({
+  page,
+}) => {
+  const responseBody = (title: string) => ({
+    payload: {
+      listens: [
+        { track_metadata: { track_name: title, artist_name: 'Artist' } },
+      ],
+    },
+  })
+  const firstRequest = page.waitForRequest('**/playing-now')
+  let delayed = true
+  const gate = Promise.withResolvers<void>()
+  await page.route('**/playing-now', async (route) => {
+    if (delayed) {
+      delayed = false
+      await gate.promise
+      await route.fulfill({ json: responseBody('Old track') })
+    } else {
+      await route.fulfill({ json: responseBody('New track '.repeat(16)) })
+    }
+  })
+  await page.goto('/now/', { waitUntil: 'domcontentloaded' })
+  await firstRequest
+  await page.locator('nav a[href="/blog/"]').first().click()
+  await expect(page).toHaveURL(/\/blog\/$/)
+  await page.goBack()
+  const track = page.locator('#np-track')
+  await expect(track).toContainText('New track')
+  const received = page.waitForResponse('**/playing-now')
+  gate.resolve()
+  await (await received).finished()
+  await expect(page.locator('#np-track-wrapper .np-dup')).toHaveCount(1)
+  await expect(page.locator('#np-track-wrapper a')).toHaveCount(1)
+  await expect(track).toContainText('New track')
+})
+
+test('offline weather and a long playing track respect reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: [
+            {
+              track_metadata: {
+                track_name: 'A long playing track '.repeat(8),
+                artist_name: 'Artist',
+              },
+            },
+          ],
+        },
+      },
+    })
+  )
+  await page.goto('/now/')
+  await expect(page.locator('#np-icon')).toHaveClass(/is-playing/)
+  await expect(page.locator('.lw-weather-temp')).toHaveCount(0)
+  await expect(page.locator('#np-bars span').first()).toHaveCSS(
+    'animation-name',
+    'none'
+  )
+  await expect(page.locator('#np-track-wrapper a')).toHaveCount(1)
+  await expect(page.locator('.np-dup')).toHaveCount(0)
+})

@@ -73,9 +73,10 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
     {bgType && <Background type={bgType} />}
 
     <!-- Skip Link -->
+    <span id="new-tab-notice" hidden>Opens in a new tab</span>
     <Link
       href="#main"
-      class="sr-only focus:(not-sr-only fixed start-1 top-1.5 op-20)"
+      class="sr-only focus:(not-sr-only fixed start-1 top-1.5 z-250 p-2 bg-[var(--c-bg)] op-100!)"
     >
       Skip to content
     </Link>

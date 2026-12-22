@@ -114,52 +114,53 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
 <script>
   import { fetchWeather, weatherIcon } from '~/utils/weather'
 
-  function updateLiveTime() {
-    document
-      .querySelectorAll<HTMLElement>('.live-time-widget')
-      .forEach((el) => {
-        const timezone = el.getAttribute('data-timezone') || 'UTC'
-        el.textContent = new Date().toLocaleTimeString('en-US', {
-          timeZone: timezone,
-          hour12: true,
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-      })
+  function updateLiveTime(el: HTMLElement) {
+    const timezone = el.getAttribute('data-timezone') || 'UTC'
+    el.textContent = new Date().toLocaleTimeString('en-US', {
+      timeZone: timezone,
+      hour12: true,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
   }
 
-  async function initWeather() {
-    document
-      .querySelectorAll<HTMLElement>('.lw-weather-icon')
-      .forEach(async (iconEl) => {
-        const lat = parseFloat(iconEl.dataset.lat ?? '')
-        const lon = parseFloat(iconEl.dataset.lon ?? '')
-        if (isNaN(lat) || isNaN(lon)) return
+  async function initWeather(iconEl: HTMLElement) {
+    const lat = parseFloat(iconEl.dataset.lat ?? '')
+    const lon = parseFloat(iconEl.dataset.lon ?? '')
+    if (isNaN(lat) || isNaN(lon)) return
 
-        const weather = await fetchWeather(lat, lon)
-        const tempEl = iconEl.nextElementSibling as HTMLElement | null
+    const weather = await fetchWeather(lat, lon)
+    if (!iconEl.isConnected) return
+    const tempEl = iconEl.nextElementSibling as HTMLElement | null
 
-        if (!weather) {
-          tempEl?.classList.remove('pill-loading')
-          return
-        }
+    if (!weather) {
+      const link = iconEl.closest('a')
+      link?.previousElementSibling?.remove()
+      link?.remove()
+      return
+    }
 
-        iconEl.className = `${weatherIcon(weather)} shrink-0 lw-weather-icon-sized`
+    iconEl.className = `${weatherIcon(weather)} shrink-0 lw-weather-icon-sized`
 
-        if (tempEl?.classList.contains('lw-weather-temp')) {
-          tempEl.textContent = `${weather.temp}°`
-          tempEl.classList.remove('pill-loading')
-        }
-      })
+    if (tempEl?.classList.contains('lw-weather-temp')) {
+      tempEl.textContent = `${weather.temp}°`
+      tempEl.classList.remove('pill-loading')
+    }
   }
 
   let intervalId: ReturnType<typeof setInterval> | undefined
-
+  document.addEventListener('astro:before-swap', () =>
+    clearInterval(intervalId)
+  )
   document.addEventListener('astro:page-load', () => {
-    updateLiveTime()
-    if (intervalId) clearInterval(intervalId)
-    intervalId = setInterval(updateLiveTime, 1000)
-    initWeather()
+    const clocks = document.querySelectorAll<HTMLElement>('.live-time-widget')
+    if (!clocks.length) return
+    clocks.forEach(updateLiveTime)
+    intervalId = setInterval(() => clocks.forEach(updateLiveTime), 1000)
+    for (const icon of document.querySelectorAll<HTMLElement>(
+      '.lw-weather-icon'
+    ))
+      initWeather(icon)
   })
 </script>

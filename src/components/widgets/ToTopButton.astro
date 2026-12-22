@@ -4,9 +4,10 @@
 
 <button
   id="to-top-button"
+  hidden
   class="z-50 fixed right-5 bottom-6
     w-10 h-10 rounded-full
-    op-0 pointer-events-none op-transition
+    op-transition
     lt-lgp:(bg-#8883 dark:bg-#8886)
     hover:(op-100! bg-#8883) print:hidden"
   title="Scroll to top"
@@ -32,13 +33,10 @@
     if (!toTopButton) return
 
     const scrollY = window.scrollY || document.documentElement.scrollTop
-    if (scrollY <= scrollThreshold) {
-      toTopButton.style.opacity = '0'
-      toTopButton.style.pointerEvents = 'none'
-    } else {
+    toTopButton.hidden = scrollY <= scrollThreshold
+    if (!toTopButton.hidden) {
       const isWide = window.matchMedia('(min-width: 1128px)').matches
       toTopButton.style.opacity = isWide ? '0.6' : '0.85'
-      toTopButton.style.pointerEvents = 'auto'
     }
   }
   window.addEventListener('scroll', handleScroll, { passive: true })

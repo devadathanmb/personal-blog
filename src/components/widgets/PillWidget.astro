@@ -59,6 +59,11 @@ const { class: extraClass, ...attrs } = Astro.props
   .pill-loading {
     animation: pill-pulse 1.4s ease-in-out infinite;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .pill-loading {
+      animation: none;
+    }
+  }
 
   /* Primary text: bright, matches page text.
      Scoped under `.pill` so the component owns these colors no matter which

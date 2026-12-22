@@ -376,7 +376,7 @@ const username =
     // ── The drawing ────────────────────────────────────────────────────────
 
     private now() {
-      const [hour, minute] = new Date()
+      const [hour = 0, minute = 0] = new Date()
         .toLocaleTimeString('en-GB', { timeZone: this.dataset.timezone })
         .split(':')
         .map(Number)
@@ -411,7 +411,7 @@ const username =
       const horizon = this.heightOf(HORIZON)
 
       const line = altitudes
-        .map((altitude, minute) => [minute, this.heightOf(altitude)])
+        .map((altitude, minute) => [minute, this.heightOf(altitude)] as const)
         .filter(([minute]) => minute % 10 === 0)
         .map(([x, y]) => `${x} ${y.toFixed(2)}`)
         .join('L')

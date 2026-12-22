@@ -61,12 +61,14 @@ jobs:
       - name: 🚀 Build the project
         run: pnpm build
 
-      - name: ✅ Verify build output
-        shell: bash
+      - name: Check committed OG images
         run: |
-          if [ ! -d "./dist" ]; then
-            echo "Build failed: dist directory not found."
+          if [ -n "$(git status --porcelain --untracked-files=all -- public/og-images)" ]; then
+            git status --short -- public/og-images
             exit 1
-          else
-            echo "Build succeeded! 🎉"
           fi
+
+      - name: Test production UI and playback
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test

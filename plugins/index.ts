@@ -116,7 +116,7 @@ export const rehypePlugins: RehypePlugins = [
 
         if (UI.externalLink.newTab) {
           props.target = '_blank'
-          props.ariaLabel = 'Open in new tab'
+          props.ariaDescribedBy = 'new-tab-notice'
           if (
             UI.externalLink.cursorType.length > 0 &&
             UI.externalLink.cursorType !== 'pointer'

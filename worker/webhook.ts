@@ -13,8 +13,8 @@ function isAuthorized(request: Request, secret: string): boolean {
   const expected = encoder.encode(`Bearer ${secret}`)
   const supplied = encoder.encode(request.headers.get('Authorization') ?? '')
   let mismatch = supplied.length ^ expected.length
-  for (let i = 0; i < expected.length; i++)
-    mismatch |= expected[i] ^ (supplied[i] ?? 0)
+  for (const [i, byte] of expected.entries())
+    mismatch |= byte ^ (supplied[i] ?? 0)
   return mismatch === 0
 }
 

@@ -33,6 +33,7 @@ pnpm-debug.log*
 .local
 
 # playwright artifacts
+/test-results/
 .playwright-mcp/
 
 # wrangler files

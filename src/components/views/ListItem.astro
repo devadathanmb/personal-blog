@@ -113,11 +113,11 @@ const {
       {
         tags && tags.length > 0 && (
           <>
-            <span class="text-sm">· </span>
             <span class="text-sm">
               {tags.map((tag, i) => (
                 <>
                   <span class="ws-nowrap">
+                    {i === 0 && '· '}
                     {i < tags.length - 1 ? `${tag} /` : tag}
                   </span>{' '}
                 </>
@@ -161,6 +161,8 @@ const {
   }
 
   .list-item-meta {
+    flex-wrap: wrap;
+    row-gap: 0.125rem;
     opacity: 0.75;
   }
 
