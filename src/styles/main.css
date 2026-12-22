@@ -60,6 +60,12 @@ a:focus-visible .post-link-title {
   text-decoration-color: var(--accent);
 }
 
+/* Animated weather icons (weather.ts): crop the margins built into the set. */
+.weather-animated {
+  margin-inline: 0.25rem;
+  scale: 1.6;
+}
+
 /* NProgress */
 #nprogress {
   pointer-events: none;

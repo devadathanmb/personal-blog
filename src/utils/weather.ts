@@ -6,8 +6,25 @@ export interface CurrentWeather {
   cloudCover: number
 }
 
-// [upper WMO code, day, night]
+// [upper WMO code, day, night]. Animated line icons, drawn as masks so they take
+// the text color and stay visible in both themes.
 const ICONS: [number, string, string][] = [
+  [0, 'i-meteocons-clear-day?mask', 'i-meteocons-clear-night?mask'],
+  [
+    2,
+    'i-meteocons-partly-cloudy-day?mask',
+    'i-meteocons-partly-cloudy-night?mask',
+  ],
+  [3, 'i-meteocons-overcast?mask', 'i-meteocons-overcast?mask'],
+  [48, 'i-meteocons-fog?mask', 'i-meteocons-fog?mask'],
+  [57, 'i-meteocons-drizzle?mask', 'i-meteocons-drizzle?mask'],
+  [94, 'i-meteocons-rain?mask', 'i-meteocons-rain?mask'],
+  [99, 'i-meteocons-thunderstorms?mask', 'i-meteocons-thunderstorms?mask'],
+]
+
+// The animation lives inside the icon files, where CSS can't pause it, so
+// visitors who prefer reduced motion get still ones.
+const STILL_ICONS: typeof ICONS = [
   [0, 'i-ph-sun-duotone', 'i-ph-moon-stars-duotone'],
   [2, 'i-ph-cloud-sun-duotone', 'i-ph-cloud-moon-duotone'],
   [3, 'i-ph-cloud-duotone', 'i-ph-cloud-duotone'],
@@ -20,13 +37,18 @@ export function weatherIcon({
   code,
   isDay,
 }: Pick<CurrentWeather, 'code' | 'isDay'>): string {
-  const [, day, night] = ICONS.find(([max]) => code <= max) ?? ICONS[0]
-  return isDay ? day : night
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const icons = still ? STILL_ICONS : ICONS
+  const [, day, night] = icons.find(([max]) => code <= max) ?? icons[0]
+  // The animated set has wide built-in margins; `weather-animated` undoes them.
+  return `${isDay ? day : night}${still ? '' : ' weather-animated'}`
 }
 
 /** Imported by unocss.config.ts for the safelist. */
 export const WEATHER_ICON_CLASSES = [
-  ...new Set(ICONS.flatMap(([, day, night]) => [day, night])),
+  ...new Set(
+    [...ICONS, ...STILL_ICONS].flatMap(([, day, night]) => [day, night])
+  ),
 ]
 
 /** The weather in the words you'd use to someone on the phone. */
