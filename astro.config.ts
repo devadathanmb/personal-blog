@@ -1,6 +1,5 @@
 import { defineConfig } from 'astro/config'
 import sitemap from '@astrojs/sitemap'
-import robotsTxt from 'astro-robots-txt'
 import unocss from 'unocss/astro'
 import astroExpressiveCode from 'astro-expressive-code'
 import mdx from '@astrojs/mdx'
@@ -21,7 +20,6 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.includes('/404'),
     }),
-    robotsTxt(),
     unocss({ injectReset: true }),
     astroExpressiveCode(),
     mdx(),
