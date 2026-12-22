@@ -21,7 +21,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
         </div>
         <div
           id="np-bars"
-          class="w-full h-full flex items-center justify-center gap-0.5 text-emerald-500 dark:text-emerald-400"
+          class="w-full h-full flex items-center justify-center gap-0.5 text-[var(--accent)]"
           aria-hidden="true"
         >
           <span />
@@ -161,7 +161,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     position: absolute;
     bottom: 65%;
     opacity: 0;
-    color: rgba(16, 185, 129, 0.55); /* emerald-500, muted to match the bars */
+    color: color-mix(in srgb, var(--accent) 70%, transparent);
     /* linear keeps the rise at constant speed — easing makes the stream
        pulse (fast launch, slow hover) instead of flowing */
     animation: np-float var(--np-dur, 5s) linear forwards;

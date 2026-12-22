@@ -272,6 +272,19 @@ const username =
   [data-playing] .bars i:nth-child(3) {
     animation-delay: -0.8s;
   }
+  [data-playing] .readout-icon {
+    animation: sway 1.8s ease-in-out infinite alternate;
+    transform-origin: 50% 80%;
+  }
+  @keyframes sway {
+    from {
+      rotate: -8deg;
+    }
+    to {
+      rotate: 8deg;
+      translate: 0 -1px;
+    }
+  }
   @keyframes bar {
     from {
       height: 25%;
@@ -286,6 +299,7 @@ const username =
     .arc-sun {
       transition: none;
     }
+    [data-playing] .readout-icon,
     [data-playing] .bars i {
       animation: none;
     }
