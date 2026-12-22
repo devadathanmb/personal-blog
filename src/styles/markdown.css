@@ -47,7 +47,7 @@ html.dark .prose {
 }
 
 .prose blockquote > * {
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .prose blockquote > :first-child {

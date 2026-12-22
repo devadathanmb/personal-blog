@@ -16,10 +16,11 @@ import { SITE } from '~/config'
     Only the filled glyph lives in the markup. The handwriting animation
     (script below) reads its `d`, splits it into per-letter subpaths, and
     builds stroked copies whose stroke-dasharray simulates a pen writing
-    and un-writing each letter along its actual contour.
+    each letter along its actual contour, once per visit.
   -->
   <svg
     class="logo-svg"
+    data-astro-transition-persist="logo"
     viewBox="0 0 160 101"
     aria-hidden="true"
     xmlns="http://www.w3.org/2000/svg"
@@ -48,20 +49,14 @@ import { SITE } from '~/config'
    * value with the dash animation, which is why this uses rAF instead of
    * WAAPI/CSS (their eased output can't be read back per frame).
    *
-   * Cycle: write (per stroke, ~4s) → fill fades in → brightness rises →
-   * hold → back to base → fill fades out → un-write in reverse stroke order
-   * → blank pause → repeat.
+   * Written once: write (per stroke, ~4s) → fill fades in → stay. The logo is
+   * persisted across navigations, so it isn't rewritten on every page.
    */
-  let cancelLogoLoop: (() => void) | undefined
-
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WRITE_MS = 3400 // total pen-on-paper time, shared across strokes
-  const ERASE_MS = 1900
   const LIFT_MS = 180 // pen travel between letters
 
   function initLogo() {
-    cancelLogoLoop?.()
-
     // Re-assigned to fresh consts so TS keeps the non-null narrowing
     // inside the async closures below.
     const fillEl = document.querySelector<SVGPathElement>('.logo-fill')
@@ -70,22 +65,12 @@ import { SITE } from '~/config'
     const fillPath = fillEl
     const svg = svgEl
 
-    let alive = true
-    cancelLogoLoop = () => {
-      alive = false
-      cancelLogoLoop = undefined
-    }
-
-    fillPath.style.opacity = '0'
-
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       fillPath.style.opacity = '1'
       return
     }
 
     // ── Build one stroke path per letter from the filled glyph's subpaths ──
-    // (Idempotent: a re-init replaces the previous group.)
-    svg.querySelector('.logo-strokes')?.remove()
     const group = document.createElementNS(SVG_NS, 'g')
     group.setAttribute('class', 'logo-strokes')
 
@@ -129,7 +114,6 @@ import { SITE } from '~/config'
       new Promise<void>((resolve) => {
         const t0 = performance.now()
         const frame = (now: number) => {
-          if (!alive) return resolve()
           const t = Math.min((now - t0) / duration, 1)
           onFrame(easeInOutSine(t))
           if (t < 1) requestAnimationFrame(frame)
@@ -147,7 +131,7 @@ import { SITE } from '~/config'
       const path = strokes[i]!
       const L = lengths[i]!
       // Constant pen speed: share WRITE_MS by length, with a little human
-      // variance so no two loops are identical.
+      // variance so no two visits are identical.
       const duration =
         Math.max(320, (L / totalLen) * WRITE_MS) * (0.94 + Math.random() * 0.12)
       path.style.visibility = 'visible'
@@ -172,84 +156,28 @@ import { SITE } from '~/config'
       pen.style.opacity = '0.95'
     }
 
-    async function eraseStroke(i: number) {
-      const path = strokes[i]!
-      const L = lengths[i]!
-      const duration = Math.max(150, (L / totalLen) * ERASE_MS)
-      await tween(duration, (p) => {
-        path.style.strokeDasharray = `${(1 - p) * L} ${L}`
-      })
-      // Round linecaps render a dot on a zero-length dash — hide fully.
-      path.style.visibility = 'hidden'
-    }
+    async function write() {
+      await sleep(600) // brief pause before the pen touches down
 
-    async function runLoop() {
-      await sleep(600) // brief pause before the first write
-
-      while (alive) {
-        // ── 1. Write: pen touches down, writes each letter, flicks away ────
-        const start = strokes[0]!.getPointAtLength(0)
-        movePen(start.x, start.y)
-        await tween(150, (p) => (pen.style.opacity = String(p * 0.95)))
-        for (let i = 0; i < strokes.length && alive; i++) {
-          await drawStroke(i)
-          if (alive && i < strokes.length - 1)
-            await penLift(strokes[i]!, strokes[i + 1]!)
-        }
-        if (!alive) break
-        const end = strokes.at(-1)!.getPointAtLength(lengths.at(-1)!)
-        await tween(160, (p) => {
-          movePen(end.x + p * 8, end.y - p * 7) // flick up and away
-          pen.style.opacity = String(0.95 * (1 - p))
-        })
-        if (!alive) break
-
-        // ── 2. Fill fades in ───────────────────────────────────────────────
-        await tween(500, (p) => (fillPath.style.opacity = String(p)))
-        if (!alive) break
-
-        // ── 3. Brightness rises slowly after fill lands ────────────────────
-        const isDark = document.documentElement.classList.contains('dark')
-        const peak = isDark ? 1.6 : 0.5
-        await tween(
-          2000,
-          (p) => (svg.style.filter = `brightness(${1 + (peak - 1) * p})`)
-        )
-        if (!alive) break
-
-        // ── 4. Hold: fully written, filled, at peak brightness ─────────────
-        await sleep(2000)
-        if (!alive) break
-
-        // ── 5. Return to normal ────────────────────────────────────────────
-        await tween(
-          400,
-          (p) => (svg.style.filter = `brightness(${peak + (1 - peak) * p})`)
-        )
-        if (!alive) break
-
-        // ── 6. Fill fades out ──────────────────────────────────────────────
-        await tween(500, (p) => (fillPath.style.opacity = String(1 - p)))
-        if (!alive) break
-
-        // ── 7. Un-write: strokes retreat in reverse writing order ──────────
-        for (let i = strokes.length - 1; i >= 0 && alive; i--) {
-          await eraseStroke(i)
-          if (alive && i > 0) await sleep(60)
-        }
-        if (!alive) break
-
-        // ── 8. Pause blank ─────────────────────────────────────────────────
-        await sleep(1800)
+      const start = strokes[0]!.getPointAtLength(0)
+      movePen(start.x, start.y)
+      await tween(150, (p) => (pen.style.opacity = String(p * 0.95)))
+      for (let i = 0; i < strokes.length; i++) {
+        await drawStroke(i)
+        if (i < strokes.length - 1) await penLift(strokes[i]!, strokes[i + 1]!)
       }
+      const end = strokes.at(-1)!.getPointAtLength(lengths.at(-1)!)
+      await tween(160, (p) => {
+        movePen(end.x + p * 8, end.y - p * 7) // flick up and away
+        pen.style.opacity = String(0.95 * (1 - p))
+      })
+      await tween(500, (p) => (fillPath.style.opacity = String(p)))
     }
 
-    runLoop()
+    write()
   }
 
   initLogo()
-  document.addEventListener('astro:before-swap', () => cancelLogoLoop?.())
-  document.addEventListener('astro:page-load', initLogo)
 </script>
 
 <style>
@@ -271,5 +199,10 @@ import { SITE } from '~/config'
      the fill in. */
   .logo-fill {
     opacity: 0;
+  }
+  @media (scripting: none) {
+    .logo-fill {
+      opacity: 1;
+    }
   }
 </style>
