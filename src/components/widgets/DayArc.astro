@@ -1,0 +1,542 @@
+---
+// Today, drawn: the sun's real path over home from midnight to midnight, with
+// the sun where it is now. Dragging it takes the page's sky along (Sky.astro
+// listens for `sky:scrub`); letting go returns to the present.
+import { FEATURES } from '~/config'
+
+const { location, nowPlaying } = FEATURES
+const home = Array.isArray(location) && location[0] ? location[1] : null
+const username =
+  Array.isArray(nowPlaying) && nowPlaying[0] ? nowPlaying[1].username : ''
+---
+
+{
+  home && (
+    <day-arc data-timezone={home.timezone} data-username={username}>
+      <div class="arc">
+        <svg
+          viewBox="0 0 1440 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <clipPath id="arc-day">
+              <rect x="0" y="-10" width="1440" height="0" />
+            </clipPath>
+          </defs>
+          <path class="arc-fill" clip-path="url(#arc-day)" />
+          <path class="arc-line" />
+          <path class="arc-line arc-line-day" clip-path="url(#arc-day)" />
+          <line class="arc-horizon" x1="0" x2="1440" />
+        </svg>
+        <span class="arc-label" data-part="sunrise" />
+        <span class="arc-label" data-part="sunset" />
+        <span class="arc-sun" />
+        <input
+          type="range"
+          min="0"
+          max="1439"
+          step="5"
+          aria-label="Time of day in Kerala. Move it to see the sky change."
+        />
+        <span class="arc-hint" data-part="hint" aria-hidden="true">
+          drag me
+        </span>
+      </div>
+      <div class="readout">
+        <span class="readout-item">
+          <span data-part="weather-icon" aria-hidden="true" />
+          <strong data-part="time" />
+          <span data-part="weather" />
+        </span>
+        <span class="readout-item" data-part="music" hidden>
+          <span class="bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <a
+            href={`https://listenbrainz.org/user/${username}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ListenBrainz
+          </a>
+          <span data-part="artist" />
+        </span>
+      </div>
+    </day-arc>
+  )
+}
+
+<style>
+  day-arc {
+    display: block;
+    margin: -0.75rem 0 2.25rem;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  day-arc[data-ready] {
+    opacity: 1;
+  }
+
+  .arc {
+    position: relative;
+    height: 6rem;
+  }
+  .arc svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    /* The day has no edges, so neither does the line. */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 14%,
+      #000 86%,
+      transparent
+    );
+  }
+  .arc-line,
+  .arc-horizon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.3;
+  }
+  .arc-horizon {
+    opacity: 0.18;
+  }
+  .arc-line-day {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    opacity: 0.9;
+  }
+  .arc-fill {
+    fill: var(--accent);
+    opacity: 0.07;
+  }
+
+  .arc-label,
+  .arc-hint {
+    position: absolute;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .arc-label {
+    margin-top: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+  [data-part='sunset'] {
+    transform: translateX(-100%);
+  }
+
+  .arc-sun {
+    --sun: color-mix(in oklab, #e8553a var(--low, 0%), #f7b733);
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    margin: -0.5rem 0 0 -0.5rem;
+    border-radius: 50%;
+    background: var(--sun);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--sun) 25%, transparent),
+      0 0 1.75rem 0.5rem color-mix(in srgb, var(--sun) 50%, transparent);
+    transition: scale 0.2s ease;
+  }
+  /* After dark the sun is out of sight: a hollow ring marks where it is. */
+  .arc-sun[data-down] {
+    background: var(--c-bg);
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent),
+      0 0 1.25rem 0.125rem color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .arc input:hover ~ .arc-hint {
+    opacity: 0.9;
+  }
+  .arc:has(input:hover) .arc-sun,
+  .arc:has(input:active) .arc-sun {
+    scale: 1.25;
+  }
+  .arc:has(input:focus-visible) .arc-sun {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
+  }
+
+  /* The real control: an invisible slider over the drawing. */
+  .arc input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .arc input:active {
+    cursor: grabbing;
+  }
+  .arc input::-webkit-slider-thumb {
+    width: 2.75rem;
+    height: 6rem;
+  }
+
+  .arc-hint {
+    margin-top: 0.75rem;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+  }
+  day-arc[data-hint] .arc-hint {
+    opacity: 0.9;
+  }
+
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    min-height: 1.75rem;
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
+  }
+  .readout-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .readout-item[hidden] {
+    display: none;
+  }
+  .readout strong {
+    font-variant-numeric: tabular-nums;
+  }
+  [data-part='weather-icon'] {
+    flex: none;
+    color: var(--accent);
+    font-size: 1.25rem;
+  }
+  .readout a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-part='artist'] {
+    flex: none;
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bars {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.875rem;
+  }
+  .bars i {
+    width: 2.5px;
+    height: 30%;
+    border-radius: 1px;
+    background: var(--accent);
+  }
+  .bars i:nth-child(2) {
+    height: 65%;
+  }
+  [data-playing] .bars i {
+    animation: bar 1.1s ease-in-out infinite alternate;
+  }
+  [data-playing] .bars i:nth-child(2) {
+    animation-delay: -0.4s;
+  }
+  [data-playing] .bars i:nth-child(3) {
+    animation-delay: -0.8s;
+  }
+  @keyframes bar {
+    from {
+      height: 25%;
+    }
+    to {
+      height: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    day-arc,
+    .arc-sun {
+      transition: none;
+    }
+    [data-playing] .bars i {
+      animation: none;
+    }
+  }
+  @media (scripting: none) {
+    day-arc {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { getRelativeTime } from '~/utils/datetime'
+  import { fetchRecentTrack } from '~/utils/listenbrainz'
+  import { describeSun, getHomeCoords, getSun } from '~/utils/sky'
+  import { describeWeather, fetchWeather, weatherGlyph } from '~/utils/weather'
+
+  import type { Sun } from '~/utils/sky'
+  import type { CurrentWeather } from '~/utils/weather'
+
+  const MINUTE_MS = 60_000
+  const DAY_MINUTES = 1440
+  /** Where the sun's edge touches the horizon, allowing for refraction. */
+  const HORIZON = -0.833
+  const HINT_KEY = 'sun-dragged'
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const home = getHomeCoords()
+
+  /** Night is squeezed: how deep the sun goes matters less than that it's down. */
+  const squeeze = (altitude: number) =>
+    altitude >= 0 ? altitude : -25 * (1 - Math.exp(altitude / 25))
+
+  class DayArc extends HTMLElement {
+    private timer: number | undefined
+    private returning: number | undefined
+    private frame = 0
+    private midnight = 0
+    private peak = 90
+    /** Minute of the day on show; follows the clock unless being dragged. */
+    private shown = 0
+    private dragging = false
+    private weather: CurrentWeather | null = null
+
+    connectedCallback() {
+      if (!home) return
+      this.drawDay()
+      this.dataset.ready = ''
+      if (!localStorage.getItem(HINT_KEY)) this.dataset.hint = ''
+
+      const arrive = this.now()
+      if (reduceMotion.matches) this.show(arrive)
+      else this.travel(arrive - 200, arrive, 1600)
+
+      this.slider.addEventListener('input', this.drag)
+      this.slider.addEventListener('change', this.release)
+      this.load()
+      this.timer = window.setInterval(() => {
+        if (document.hidden) return
+        if (Date.now() - this.midnight >= DAY_MINUTES * MINUTE_MS)
+          this.drawDay()
+        this.load()
+        if (!this.dragging) this.show(this.now())
+      }, MINUTE_MS)
+    }
+
+    disconnectedCallback() {
+      window.clearInterval(this.timer)
+      window.clearTimeout(this.returning)
+      cancelAnimationFrame(this.frame)
+      if (this.dragging) this.scrub(null)
+    }
+
+    // ── The drawing ────────────────────────────────────────────────────────
+
+    private now() {
+      const [hour, minute] = new Date()
+        .toLocaleTimeString('en-GB', { timeZone: this.dataset.timezone })
+        .split(':')
+        .map(Number)
+      return hour * 60 + minute
+    }
+
+    private sunAt(minute: number): Sun {
+      const at = new Date(this.midnight + minute * MINUTE_MS)
+      return getSun(at, home!.lat, home!.lon)
+    }
+
+    /** Percent from the top of the drawing. */
+    private heightOf(altitude: number) {
+      return ((this.peak - squeeze(altitude)) / (this.peak + 25)) * 88 + 8
+    }
+
+    /** 0% with the sun high, 100% on the horizon: how red it should be. */
+    private lowness(altitude: number) {
+      return `${Math.round(Math.max(0, Math.min(1, 1 - altitude / 22)) * 100)}%`
+    }
+
+    private drawDay() {
+      const now = new Date()
+      now.setSeconds(0, 0)
+      this.midnight = now.getTime() - this.now() * MINUTE_MS
+
+      const altitudes = Array.from(
+        { length: DAY_MINUTES + 1 },
+        (_, minute) => this.sunAt(minute).altitude
+      )
+      this.peak = Math.max(...altitudes)
+      const horizon = this.heightOf(HORIZON)
+
+      const line = altitudes
+        .map((altitude, minute) => [minute, this.heightOf(altitude)])
+        .filter(([minute]) => minute % 10 === 0)
+        .map(([x, y]) => `${x} ${y.toFixed(2)}`)
+        .join('L')
+      for (const path of this.querySelectorAll('.arc-line'))
+        path.setAttribute('d', `M${line}`)
+      this.querySelector('.arc-fill')!.setAttribute('d', `M${line}Z`)
+      this.querySelector('clipPath rect')!.setAttribute(
+        'height',
+        String(horizon + 10)
+      )
+      const ground = this.querySelector('.arc-horizon')!
+      ground.setAttribute('y1', String(horizon))
+      ground.setAttribute('y2', String(horizon))
+
+      const sunrise = altitudes.findIndex((altitude) => altitude > HORIZON)
+      const sunset = altitudes.findLastIndex((altitude) => altitude > HORIZON)
+      this.label('sunrise', sunrise, horizon)
+      this.label('sunset', sunset, horizon)
+
+      const hint = this.find('hint')
+      hint.style.left = `${((sunrise + sunset) / 2 / DAY_MINUTES) * 100}%`
+      hint.style.top = `${horizon}%`
+    }
+
+    private label(name: string, minute: number, top: number) {
+      const label = this.find(name)
+      label.textContent = this.clock(minute)
+      label.style.left = `${(minute / DAY_MINUTES) * 100}%`
+      label.style.top = `${top}%`
+    }
+
+    private show(minute: number) {
+      this.shown = minute
+      const sun = this.sunAt(minute)
+      const left = `${(minute / DAY_MINUTES) * 100}%`
+      const top = this.heightOf(sun.altitude)
+
+      const dot = this.querySelector<HTMLElement>('.arc-sun')!
+      dot.style.left = left
+      dot.style.top = `${top}%`
+      dot.toggleAttribute('data-down', sun.altitude < HORIZON)
+      dot.style.setProperty('--low', this.lowness(sun.altitude))
+
+      const time = this.clock(minute)
+      this.slider.value = String(Math.round(minute))
+      this.slider.setAttribute('aria-valuetext', time)
+      this.find('time').textContent = time
+      const sky = this.dragging
+        ? { code: 0, isDay: sun.altitude > HORIZON }
+        : this.weather
+      this.find('weather-icon').className = sky ? weatherGlyph(sky) : ''
+      this.find('weather').textContent = this.dragging
+        ? describeSun(sun)
+        : this.weather
+          ? `${this.weather.temp}° and ${describeWeather(this.weather)} in Kerala`
+          : 'in Kerala'
+    }
+
+    private clock(minute: number) {
+      const rounded = Math.round(minute)
+      const hour = Math.floor(rounded / 60) % 24
+      return `${hour % 12 || 12}:${String(rounded % 60).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`
+    }
+
+    // ── Dragging ───────────────────────────────────────────────────────────
+
+    private drag = () => {
+      cancelAnimationFrame(this.frame)
+      window.clearTimeout(this.returning)
+      this.dragging = true
+      delete this.dataset.hint
+      localStorage.setItem(HINT_KEY, '1')
+      this.show(Number(this.slider.value))
+      this.scrub(this.shown)
+    }
+
+    /** Linger a moment on the sky they picked, then come back to now. */
+    private release = () => {
+      window.clearTimeout(this.returning)
+      this.returning = window.setTimeout(() => {
+        const settle = () => {
+          this.dragging = false
+          this.scrub(null)
+          this.show(this.now())
+        }
+        if (reduceMotion.matches) settle()
+        else this.travel(this.shown, this.now(), 1100, true).then(settle)
+      }, 1400)
+    }
+
+    private scrub(minute: number | null) {
+      const at =
+        minute === null ? null : new Date(this.midnight + minute * MINUTE_MS)
+      document.dispatchEvent(new CustomEvent('sky:scrub', { detail: at }))
+    }
+
+    private travel(from: number, to: number, duration: number, sky = false) {
+      cancelAnimationFrame(this.frame)
+      return new Promise<void>((done) => {
+        const start = performance.now()
+        const step = (time: number) => {
+          const t = Math.min(1, Math.max(0, (time - start) / duration))
+          const eased = 1 - (1 - t) ** 3
+          this.show(Math.max(0, from + (to - from) * eased))
+          if (sky) this.scrub(this.shown)
+          if (t < 1) this.frame = requestAnimationFrame(step)
+          else done()
+        }
+        this.frame = requestAnimationFrame(step)
+      })
+    }
+
+    // ── Weather and music ──────────────────────────────────────────────────
+
+    private load() {
+      this.loadWeather()
+      this.loadMusic()
+    }
+
+    private async loadWeather() {
+      const weather = await fetchWeather(home!.lat, home!.lon)
+      if (!weather) return
+      this.weather = weather
+      if (!this.dragging) this.show(this.shown)
+    }
+
+    private async loadMusic() {
+      const { username } = this.dataset
+      const track = username ? await fetchRecentTrack(username) : null
+      if (!track) return
+
+      const music = this.find('music')
+      const link = music.querySelector('a')!
+      link.textContent = track.title
+      link.title = track.title
+      const ago = track.playedAt ? `, ${getRelativeTime(track.playedAt)}` : ''
+      this.find('artist').textContent = `${track.artist}${ago}`
+      music.toggleAttribute('data-playing', track.playedAt === null)
+      music.hidden = false
+    }
+
+    private get slider() {
+      return this.querySelector('input')!
+    }
+
+    private find(name: string) {
+      return this.querySelector<HTMLElement>(`[data-part='${name}']`)!
+    }
+  }
+
+  if (!customElements.get('day-arc')) customElements.define('day-arc', DayArc)
+</script>

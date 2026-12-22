@@ -139,6 +139,11 @@
     opacity: 1;
   }
 
+  /* Keep up with the hand while the sun is being dragged. */
+  home-sky[data-scrubbing] .sky-layer {
+    transition-duration: 0.15s;
+  }
+
   /* Rain stays beside the column, never behind the words. */
   home-sky canvas {
     --clear: calc(50% - 25rem);
@@ -244,6 +249,8 @@
 
   class HomeSky extends HTMLElement {
     private weather: CurrentWeather | null = null
+    /** Set while someone drags the sun on the homepage (DayArc.astro). */
+    private scrubbed: Date | null = null
     private layers: Drop[][] = []
     private rain = 0
     private frame: number | null = null
@@ -259,6 +266,7 @@
       this.loadWeather()
       this.timer = window.setInterval(this.tick, MINUTE_MS)
       document.addEventListener('astro:after-swap', this.paint)
+      document.addEventListener('sky:scrub', this.scrub)
       document.addEventListener('visibilitychange', this.tick)
       window.addEventListener('resize', this.resize)
     }
@@ -268,6 +276,7 @@
       window.clearInterval(this.timer)
       this.stopRain()
       document.removeEventListener('astro:after-swap', this.paint)
+      document.removeEventListener('sky:scrub', this.scrub)
       document.removeEventListener('visibilitychange', this.tick)
       window.removeEventListener('resize', this.resize)
     }
@@ -281,6 +290,12 @@
       this.loadWeather()
     }
 
+    private scrub = (event: Event) => {
+      this.scrubbed = (event as CustomEvent<Date | null>).detail
+      this.toggleAttribute('data-scrubbing', this.scrubbed !== null)
+      this.paint()
+    }
+
     private async loadWeather() {
       this.weather =
         PREVIEW_WEATHER[preview?.get('weather') ?? ''] ??
@@ -292,7 +307,9 @@
       // Some posts keep the sky they were published under. We know where the
       // sun was then, but not the weather, so those skies are clear.
       const { skyTime } = document.body.dataset
-      const sun = readSun(skyTime ? new Date(skyTime) : new Date())
+      const sun = this.scrubbed
+        ? getSun(this.scrubbed, home!.lat, home!.lon)
+        : readSun(skyTime ? new Date(skyTime) : new Date())
       const weather = skyTime ? null : this.weather
 
       const vars = {
