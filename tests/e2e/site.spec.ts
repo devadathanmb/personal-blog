@@ -278,7 +278,9 @@ test('the watching pill loads after coming back mid-request', async ({
   await page.goBack()
   const title = page.locator('#simkl-title')
   await expect(title).toHaveText('Film 2')
+  const received = page.waitForResponse('**/api/watching')
   gate.resolve()
+  await (await received).finished()
   await expect(title).toHaveText('Film 2')
 })
 
@@ -370,6 +372,26 @@ test('only a theme picked with the button is remembered', async ({ page }) => {
   await expect(html).not.toHaveClass(/dark/)
   await page.locator('nav a[href="/now/"]').first().click()
   await expect(page).toHaveURL(/\/now\/$/)
+  await expect(html).not.toHaveClass(/dark/)
+})
+
+test('a picked theme outlives navigation when storage is full', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('theme', 'dark')
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage is full', 'QuotaExceededError')
+    }
+  })
+  await page.goto('/blog/')
+  const html = page.locator('html')
+  await expect(html).toHaveClass(/dark/)
+  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await expect(html).not.toHaveClass(/dark/)
+  await page.locator('nav a[href="/now/"]').first().click()
+  await expect(page).toHaveURL(/\/now\/$/)
+  await expect(page.locator('.now-playing-widget')).toBeVisible()
   await expect(html).not.toHaveClass(/dark/)
 })
 

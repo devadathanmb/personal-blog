@@ -110,11 +110,11 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
     } catch {
       // Visitors can block site data; their choice then lasts until they leave.
     }
-    storedTheme ||= window.pickedTheme
     const prefersDark = window.matchMedia(
       '(prefers-color-scheme: dark)'
     ).matches
-    const theme = storedTheme || (prefersDark ? 'dark' : 'light')
+    const theme =
+      window.pickedTheme || storedTheme || (prefersDark ? 'dark' : 'light')
     const themeColor = theme === 'dark' ? '#050505' : '#fff'
 
     if (theme === 'dark') {

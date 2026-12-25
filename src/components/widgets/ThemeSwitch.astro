@@ -102,8 +102,10 @@
       const toggle = () => {
         isDark = !document.documentElement.classList.contains('dark')
         syncTheme(isDark, currentTarget)
-        window.pickedTheme = isDark ? 'dark' : 'light'
-        local.set('theme', window.pickedTheme)
+        const picked = isDark ? 'dark' : 'light'
+        local.set('theme', picked)
+        // Only when it wasn't stored, so that other tabs can still change it.
+        window.pickedTheme = local.get('theme') === picked ? undefined : picked
       }
 
       const isAppearanceTransition =
