@@ -279,24 +279,38 @@ a:focus-visible .post-link-title {
   font-weight: 500;
 }
 
-@keyframes sheet-rise {
+/* In and out need keyframes of their own: swapping between two animations with
+   the same name doesn't restart it, so `animationend` would never fire. */
+@keyframes sheet-bottom-in {
   from {
     translate: 0 100%;
   }
 }
 
-@keyframes sheet-drop {
+@keyframes sheet-bottom-out {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-top-in {
   from {
     translate: 0 -100%;
   }
 }
 
+@keyframes sheet-top-out {
+  to {
+    translate: 0 -100%;
+  }
+}
+
 .sheet-bottom.fade-in {
-  animation: sheet-rise 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  animation: sheet-bottom-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .sheet-bottom.fade-out {
-  animation: sheet-rise 0.24s cubic-bezier(0.32, 0, 0.67, 0) reverse forwards;
+  animation: sheet-bottom-out 0.24s cubic-bezier(0.32, 0, 0.67, 0) forwards;
 }
 
 @media (max-width: 1127.9px) {
@@ -313,11 +327,11 @@ a:focus-visible .post-link-title {
   }
 
   #search-panel.fade-in {
-    animation: sheet-drop 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: sheet-top-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   #search-panel.fade-out {
-    animation: sheet-drop 0.24s cubic-bezier(0.32, 0, 0.67, 0) reverse forwards;
+    animation: sheet-top-out 0.24s cubic-bezier(0.32, 0, 0.67, 0) forwards;
   }
 
   .search-tabs button {

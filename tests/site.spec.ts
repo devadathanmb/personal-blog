@@ -59,6 +59,8 @@ test('floating buttons keep out of the way and give focus back', async ({
   const scrollTo = (top: number) =>
     page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top)
   await scrollTo(1500)
+  // Two scrolls in one frame would count as a single scroll down.
+  await expect(page.locator('html')).toHaveAttribute('data-reading')
   await expect(floating).toBeHidden()
   await scrollTo(1400)
   await floating.click()
@@ -69,6 +71,51 @@ test('floating buttons keep out of the way and give focus back', async ({
   await expect(floating).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBe(1400)
 })
+
+for (const { panel, opener, path, outside } of [
+  { panel: '#nav-panel', opener: 'Navigation', path: '/blog/', outside: 2 },
+  { panel: '#tag-panel', opener: 'Filter by tag', path: '/blog/', outside: 2 },
+  {
+    panel: '#toc-panel',
+    opener: /contents/i,
+    path: '/blog/2025/homelab-printer/',
+    outside: 2,
+  },
+  { panel: '#search-panel', opener: 'Search', path: '/blog/', outside: 840 },
+]) {
+  test(`${panel} opens again after a tap outside closes it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(path)
+    const button = page.getByRole('button', { name: opener }).first()
+    const sheet = page.locator(panel)
+    // Let each slide finish: closing one that had was what used to break.
+    const settle = () =>
+      sheet.evaluate((el) =>
+        Promise.all(el.getAnimations().map((slide) => slide.finished))
+      )
+    for (let round = 0; round < 3; round++) {
+      await button.click()
+      await settle()
+      await expect(sheet).toBeInViewport({ ratio: 0.9 })
+      await page.mouse.click(2, outside)
+      await expect(sheet).toBeHidden()
+      await expect(page.locator('#backdrop')).toBeHidden()
+    }
+    // Opened again while still sliding away.
+    await button.click()
+    await settle()
+    await page.evaluate(() => {
+      document.getElementById('backdrop')?.click()
+    })
+    await button.evaluate((el: HTMLElement) => el.click())
+    await settle()
+    await page.waitForTimeout(500)
+    await expect(sheet).toBeInViewport({ ratio: 0.9 })
+    await expect(page.locator('#backdrop')).toBeVisible()
+  })
+}
 
 test('search uses the production index and keeps links named', async ({
   page,

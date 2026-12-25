@@ -36,7 +36,7 @@ export function toggleFadeEffect(
     button.setAttribute('aria-expanded', String(visible))
 
   if (visible) {
-    element.classList.remove(hiddenClass)
+    element.classList.remove(hiddenClass, 'fade-out')
     if (elementId === 'backdrop') lockScroll()
     if (window.matchMedia('(prefers-reduced-motion)').matches) return
     element.classList.add('fade-in')
@@ -46,15 +46,18 @@ export function toggleFadeEffect(
       if (elementId === 'backdrop') unlockScroll()
       return
     }
+    element.classList.remove('fade-in')
     element.classList.add('fade-out')
-    element.addEventListener(
-      'animationend',
-      () => {
-        element.classList.remove('fade-in', 'fade-out')
-        element.classList.add(hiddenClass)
-        if (elementId === 'backdrop') unlockScroll()
-      },
-      { once: true }
-    )
+    const finish = (event: AnimationEvent) => {
+      // Animations inside the element bubble up here too.
+      if (event.target !== element) return
+      element.removeEventListener('animationend', finish)
+      // Opened again before it had finished closing.
+      if (!element.classList.contains('fade-out')) return
+      element.classList.remove('fade-out')
+      element.classList.add(hiddenClass)
+      if (elementId === 'backdrop') unlockScroll()
+    }
+    element.addEventListener('animationend', finish)
   }
 }
