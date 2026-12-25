@@ -12,12 +12,12 @@ const { unique, relations } = buildTagRelations(tags)
 ---
 
 <!-- less than 1128px -->
-<div id="tag-panel" class="hidden! mobile-panel" {style}>
-  <div class="pb-1 b-b b-[var(--c-text)] op-85">Tags</div>
+<div id="tag-panel" class="hidden! sheet sheet-bottom" {style}>
+  <div class="sheet-title">Tags</div>
   <div
     role="listbox"
     class="flex flex-wrap justify-start items-start content-start
-      gap-y-3 gap-x-2.5 overflow-y-auto mt-3
+      gap-2 overflow-y-auto
       op-90 op-transition-700 text-sm color-[var(--c-text)]"
     aria-multiselectable="true"
   >

@@ -21,7 +21,7 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
 <button
   type="button"
   id="search-switch"
-  class="op-85 hover:op-100 op-transition"
+  class="tap op-85 hover:op-100 op-transition"
   title="Search"
   aria-label="Search"
 >
@@ -32,10 +32,9 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
 <search-panel
   role="dialog"
   id="search-panel"
-  class={`hidden z-200 fixed top-15% lt-lgp:(top-10%) left-50% translate-x--50%
+  class="sheet hidden z-200 fixed top-15% left-50% translate-x--50%
     grid grid-rows-[auto_1fr_auto]
-    w-42rem lt-lgp:(w-90%) max-h-70vh lt-lgp:(max-h-80vh) p-3 lt-lgp:(pb-1) rounded-lg
-    text-[var(--c-text)] bg-[var(--c-bg)] shadow-custom_0_0_10_0`}
+    w-42rem max-h-70vh p-3 rounded-lg"
   aria-modal="true"
   aria-labelledby="search-label"
   aria-keyshortcuts="ArrowUp,ArrowDown,Enter,Esc"

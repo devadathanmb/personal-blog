@@ -83,26 +83,21 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
     font-size: 1.375rem;
   }
 
-  /* Three readouts on one line don't fit a phone-width pill at the default
-     spacing; tighten it so nothing wraps or overflows. */
+  /* Phones: place and weather on the left, the clock on the right. */
   @media (max-width: 639.9px) {
-    :global(.pill.lw-pill) {
-      gap: 0.375rem;
-      padding-inline: 0.75rem;
+    :global(.pill-group .lw-pill) {
+      gap: 0.75rem;
     }
-    .lw-sep {
-      margin-inline: 0 !important;
+    /* As wide as the icons on the rows below. */
+    .lw-location-icon {
+      margin-inline: 0.225rem 0.35rem;
     }
-    .lw-weather-icon-sized {
-      font-size: 1.25rem;
-    }
-  }
-
-  @media (max-width: 359.9px) {
     .lw-sep,
-    .lw-location-icon,
     .lw-time-icon {
       display: none;
+    }
+    .live-time-widget {
+      margin-left: auto;
     }
   }
 </style>

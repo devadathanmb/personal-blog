@@ -1,42 +1,77 @@
 ---
 ---
 
-<button
-  id="to-top-button"
-  hidden
-  class="z-50 fixed right-5 bottom-6
-    w-10 h-10 rounded-full
-    op-transition
-    lt-lgp:(bg-#8883 dark:bg-#8886)
-    hover:(op-100! bg-#8883) print:hidden"
-  title="Scroll to top"
->
+<button id="to-top-button" class="floating" hidden title="Scroll to top">
   <div u-i-ri-arrow-up-line></div>
 </button>
 
-<script>
-  document.addEventListener('astro:page-load', () => {
-    const handleClick = () => {
-      window.scrollTo({ top: 0 })
+<style>
+  button {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.5rem;
+    z-index: 50;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    opacity: 0.85;
+  }
+  @media (min-width: 1128px) {
+    button {
+      opacity: 0.6;
     }
-    const toTopButton = document.getElementById('to-top-button')
-    toTopButton?.addEventListener('click', handleClick)
-    handleScroll()
-  })
-
-  // Hidden near the top of the page at every width. Below `lgp` there's no
-  // hover state to reveal it, so it rests at a higher opacity there.
-  function handleScroll() {
-    const scrollThreshold = 300
-    const toTopButton = document.getElementById('to-top-button')
-    if (!toTopButton) return
-
-    const scrollY = window.scrollY || document.documentElement.scrollTop
-    toTopButton.hidden = scrollY <= scrollThreshold
-    if (!toTopButton.hidden) {
-      const isWide = window.matchMedia('(min-width: 1128px)').matches
-      toTopButton.style.opacity = isWide ? '0.6' : '0.85'
+    button:hover {
+      background: #8883;
+      opacity: 1;
     }
   }
+  @media print {
+    button {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Solid enough to read over whatever is underneath. */
+  @media (max-width: 1127.9px) {
+    .floating {
+      border: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+      background: color-mix(in srgb, var(--accent) 14%, var(--c-bg));
+    }
+  }
+</style>
+
+<script>
+  // Floating buttons (this one, and the contents button on posts) stay away near
+  // the top of the page. On small screens they would cover the text, so they also
+  // hide while someone scrolls down: see `.floating` in main.css.
+  const START = 300
+  /** Ignore the jitter of a resting finger. */
+  const MIN_SCROLL = 8
+  /** Close enough to the end that there is nothing left to read. */
+  const END = 160
+
+  let last = 0
+
+  function handleScroll() {
+    const { scrollY, innerHeight } = window
+    for (const button of document.querySelectorAll<HTMLElement>('.floating'))
+      button.hidden = scrollY <= START
+
+    const root = document.documentElement
+    const atEnd = scrollY + innerHeight >= root.scrollHeight - END
+    if (!atEnd && Math.abs(scrollY - last) < MIN_SCROLL) return
+    root.toggleAttribute('data-reading', !atEnd && scrollY > last)
+    last = scrollY
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.getElementById('to-top-button')?.addEventListener('click', () => {
+      window.scrollTo({ top: 0 })
+    })
+    last = window.scrollY
+    handleScroll()
+  })
   window.addEventListener('scroll', handleScroll, { passive: true })
 </script>

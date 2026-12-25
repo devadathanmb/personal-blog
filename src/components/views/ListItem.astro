@@ -74,41 +74,40 @@ const {
         {description}
       </span>
     )}
-    <span
-      slot="end"
-      u-flex="~ gap-2 items-baseline"
-      class="list-item-meta max-w-full"
-    >
+    <span slot="end" class="list-item-meta meta-row">
       {video && (
-        <span
-          u-i-ri-film-line
-          class="flex-none align-middle"
-          title="Provided in video"
-          aria-label="Provided in video"
-        />
+        <span>
+          <span
+            u-i-ri-film-line
+            class="align-middle"
+            title="Provided in video"
+            aria-label="Provided in video"
+          />
+        </span>
       )}
       {radio && (
-        <span
-          u-i-ri-radio-line
-          class="flex-none align-middle"
-          title="Provided in radio"
-          aria-label="Provided in radio"
-        />
+        <span>
+          <span
+            u-i-ri-radio-line
+            class="align-middle"
+            title="Provided in radio"
+            aria-label="Provided in radio"
+          />
+        </span>
       )}
       <time class="text-sm ws-nowrap" datetime={new Date(date).toISOString()}>
         {formatDate(date, false)}
       </time>
       {!!minutesRead && (
-        <span class="text-sm ws-nowrap">· {minutesRead} min</span>
+        <span class="text-sm ws-nowrap">{minutesRead} min</span>
       )}
-      {platform && <span class="text-sm ws-nowrap">· {platform}</span>}
+      {platform && <span class="text-sm ws-nowrap">{platform}</span>}
       {tags && tags.length > 0 && (
         <>
           <span class="text-sm">
             {tags.map((tag, i) => (
               <>
                 <span class="ws-nowrap">
-                  {i === 0 && '· '}
                   {i < tags.length - 1 ? `${tag} /` : tag}
                 </span>{' '}
               </>
@@ -149,8 +148,6 @@ const {
   }
 
   .list-item-meta {
-    flex-wrap: wrap;
-    row-gap: 0.125rem;
     opacity: 0.75;
   }
 

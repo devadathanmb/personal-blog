@@ -1,12 +1,14 @@
 ---
 interface Props {
-  buttonId: string
   panelId: string
-  bottom: string
   label: string
+  /** Set on the one button that takes focus back when the panel closes. */
+  buttonId?: string
+  /** Float over the page's corner instead of sitting in the text. */
+  floating?: boolean
 }
 
-const { buttonId, panelId, bottom, label } = Astro.props
+const { buttonId, panelId, label, floating = false } = Astro.props
 ---
 
 <button
@@ -14,15 +16,52 @@ const { buttonId, panelId, bottom, label } = Astro.props
   data-panel-id={panelId}
   aria-controls={panelId}
   aria-expanded="false"
-  style={{ bottom }}
-  class="z-50 fixed right-5 w-10 h-10 rounded-full
-    hidden bg-#8883 dark:bg-#8886 op-85 op-transition
-    lt-lgp:block
-    hover:op-100 print:hidden"
+  aria-label={label}
+  class:list={[
+    'panel-open',
+    floating ? 'panel-open-floating floating' : 'panel-open-inline',
+  ]}
+  hidden={floating}
   title={label}
 >
   <slot />
 </button>
+
+<style>
+  .panel-open {
+    transition: color 0.3s ease;
+  }
+  .panel-open:hover {
+    color: var(--accent);
+  }
+  .panel-open-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin: -1rem 0 -0.5rem;
+    font-size: 0.875rem;
+  }
+  .panel-open-floating {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 4.75rem;
+    z-index: 50;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+  }
+  @media (min-width: 1128px) {
+    .panel-open {
+      display: none;
+    }
+  }
+  @media print {
+    .panel-open {
+      display: none;
+    }
+  }
+</style>
 
 <script>
   import { toggleFadeEffect } from '~/utils/misc'

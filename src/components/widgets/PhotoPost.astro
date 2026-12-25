@@ -50,6 +50,17 @@ const { post } = Astro.props
     object-fit: cover;
     object-position: 50% 30%;
   }
+  /* Phones: from edge to edge, and tall enough to stand in. */
+  @media (max-width: 39.99rem) {
+    :global(.prose) .photo-post img {
+      width: 100vw;
+      max-width: none;
+      margin-inline: -1.75rem;
+      aspect-ratio: 4 / 3;
+      border-radius: 0;
+      object-position: 50% 50%;
+    }
+  }
   .photo-post-title {
     display: inline-block;
   }

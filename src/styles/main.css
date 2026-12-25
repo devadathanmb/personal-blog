@@ -60,6 +60,28 @@ a:focus-visible .post-link-title {
   text-decoration-color: var(--accent);
 }
 
+/* Facts about a post, with a dot between them. Each dot sits in its item's left
+   padding and the row clips that much off its left edge, so an item that wraps
+   never brings its dot to the start of a line. */
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+  margin-left: -1rem;
+  clip-path: inset(0 0 0 1rem);
+}
+
+.meta-row > * {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.meta-row > *::before {
+  content: '·';
+  position: absolute;
+  left: 0.375rem;
+}
+
 /* Animated weather icons (weather.ts): crop the margins built into the set. */
 .weather-animated {
   margin-inline: 0.25rem;
@@ -219,6 +241,147 @@ a:focus-visible .post-link-title {
   animation: fade-out var(--fade-out-duration, 0.3s) forwards;
 }
 
+/* Sheets: the menu, tags and contents rise from the bottom of the screen, near
+   the thumb. Search comes down from the top instead, or the phone's keyboard
+   would cover it. All of them are tinted by the sky. */
+.sheet {
+  --sheet-tint: var(--sky-top-light, transparent);
+  color: var(--c-text);
+  background:
+    linear-gradient(to bottom, var(--sheet-tint), transparent 16rem) no-repeat,
+    color-mix(in srgb, var(--accent) 5%, var(--c-bg));
+  border: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
+  box-shadow: 0 0.5rem 3rem rgb(0 0 0 / 0.25);
+}
+
+.dark .sheet {
+  --sheet-tint: var(--sky-top-dark, transparent);
+}
+
+.sheet-bottom {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  max-width: 40rem;
+  max-height: 80svh;
+  margin-inline: auto;
+  padding: 1.25rem 1.75rem calc(1.25rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-width: 1px 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+}
+
+.sheet-title {
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+@keyframes sheet-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-drop {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+.sheet-bottom.fade-in {
+  animation: sheet-rise 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sheet-bottom.fade-out {
+  animation: sheet-rise 0.24s cubic-bezier(0.32, 0, 0.67, 0) reverse forwards;
+}
+
+@media (max-width: 1127.9px) {
+  #search-panel {
+    inset: 0 0 auto;
+    width: 100%;
+    max-width: 40rem;
+    max-height: 80svh;
+    margin-inline: auto;
+    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
+    border-width: 0 0 1px;
+    border-radius: 0 0 1.25rem 1.25rem;
+    transform: none;
+  }
+
+  #search-panel.fade-in {
+    animation: sheet-drop 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  #search-panel.fade-out {
+    animation: sheet-drop 0.24s cubic-bezier(0.32, 0, 0.67, 0) reverse forwards;
+  }
+
+  .search-tabs button {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  #tag-panel button {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+}
+
+#nav-panel li {
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
+}
+
+#nav-panel li a {
+  display: block;
+  padding-block: 0.875rem;
+  font-size: 1.125rem;
+}
+
+#nav-panel .nav-icons {
+  display: flex;
+  margin: 0.75rem 0 0 -0.75rem;
+}
+
+#nav-panel .nav-icons a {
+  padding: 0.75rem;
+  font-size: 1.25rem;
+}
+
+/* A finger-sized target around a small icon, without moving anything. */
+@media (max-width: 767.9px) {
+  .tap {
+    position: relative;
+  }
+
+  .tap::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem -0.8rem;
+  }
+}
+
+/* Buttons that float over the page get out of the way while someone reads on,
+   and return when they scroll back or reach the end. */
+.floating {
+  transition:
+    opacity 0.25s ease,
+    translate 0.25s ease,
+    visibility 0.25s;
+}
+
+@media (max-width: 1127.9px) {
+  [data-reading] .floating:not(:focus-visible) {
+    visibility: hidden;
+    opacity: 0 !important;
+    translate: 0 0.75rem;
+  }
+}
+
 /* Search */
 #search-input:focus {
   outline: none;
@@ -357,9 +520,17 @@ html.dark .search-kbd-key {
   transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+#toc-panel ul > li {
+  margin-block: 0;
+}
+
+/* Room for a finger, and for the whole heading. */
 #toc-panel ul > li > a {
+  padding-block: 0.5rem;
   color: inherit;
-  opacity: 0.5;
+  line-height: 1.4;
+  white-space: normal;
+  opacity: 0.75;
 }
 
 #toc-sidebar ul > li > a:hover,
