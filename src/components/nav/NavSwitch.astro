@@ -3,7 +3,7 @@
 
 <button
   id="nav-open-button"
-  class="hidden lt-md:block op-85 hover:op-100 op-transition"
+  class="tap hidden lt-md:block op-85 hover:op-100 op-transition"
   title="Navigation"
   aria-label="Navigation"
   aria-expanded="false"
@@ -12,11 +12,11 @@
   <div u-i-ri-menu-line></div>
 </button>
 
-<div id="nav-panel" class="hidden! mobile-panel gap-5">
+<div id="nav-panel" class="hidden! sheet sheet-bottom">
   <ul>
     <slot name="text" />
   </ul>
-  <div class="flex justify-center items-center gap-4">
+  <div class="nav-icons">
     <slot name="icon" />
   </div>
 </div>

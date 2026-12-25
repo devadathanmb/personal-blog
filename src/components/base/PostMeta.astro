@@ -15,13 +15,13 @@ const isMinimal = UI.postView.postMetaStyle === 'minimal'
 ---
 
 {isMinimal ? (
-  <div class="mt--6! op-85 lt-md:text-sm">
+  <div class="meta-row mt--6! op-85 lt-md:text-sm">
     <time datetime={pubDate}>{formatDate(pubDate)}</time>
     {lastModDate && (
-      <time datetime={lastModDate}> · Updated {formatDate(lastModDate)}</time>
+      <time datetime={lastModDate}>Updated {formatDate(lastModDate)}</time>
     )}
-    {minutesRead > 0 && <span> · {minutesRead} min</span>}
-    {tags.length > 0 && <span> · {tags.join(' / ')}</span>}
+    {minutesRead > 0 && <span>{minutesRead} min</span>}
+    {tags.length > 0 && <span>{tags.join(' / ')}</span>}
   </div>
 ) : (
   <div

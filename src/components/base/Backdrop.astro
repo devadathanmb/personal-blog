@@ -3,7 +3,7 @@
 
 <div
   id="backdrop"
-  class="hidden z-150 fixed inset-0 bg-[#ffffffcc] dark:bg-[#000000cc]"
+  class="hidden z-150 fixed inset-0 bg-[#00000040] dark:bg-[#00000099]"
   aria-hidden="true"
 ></div>
 
@@ -41,7 +41,15 @@
     const focusEl = document.activeElement
     PANELS.forEach(({ id, button, hiddenClass }) => {
       const panel = document.getElementById(id)
-      const isFocusOutside = !panel?.contains(focusEl) && focusEl?.id !== button
+      // Contents has two buttons on a post: at its top, and floating over it.
+      const openers = [
+        ...document.querySelectorAll<HTMLElement>(
+          `#${button}, button[aria-controls="${id}"]`
+        ),
+      ]
+      const isFocusOutside =
+        !panel?.contains(focusEl) &&
+        !openers.some((opener) => opener === focusEl)
 
       if (
         panel &&
@@ -51,7 +59,7 @@
         toggleFadeEffect(id, false, hiddenClass)
         toggleFadeEffect('backdrop', false, 'hidden')
         if (panel.contains(focusEl)) {
-          document.getElementById(button)?.focus()
+          openers.findLast((opener) => opener.checkVisibility())?.focus()
         }
       }
     })

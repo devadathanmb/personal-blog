@@ -38,6 +38,44 @@ const { class: extraClass, ...attrs } = Astro.props
     background-color: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
+  /* Phones: pills of four different widths look scattered, so they share one
+     box, each on a full row with its text on the same left edge. */
+  @media (max-width: 639.9px) {
+    .pill-group {
+      gap: 0 !important;
+      border: 1px solid color-mix(in srgb, var(--c-text) 13%, transparent);
+      border-radius: 1.25rem;
+      background-color: color-mix(in srgb, var(--c-bg) 45%, transparent);
+    }
+    .pill-group > div {
+      gap: 0 !important;
+      width: 100%;
+    }
+    .pill-group .pill {
+      gap: 0.875rem;
+      width: 100%;
+      min-height: 3.5rem;
+      padding: 0.5rem 1rem;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .pill-group .pill ~ .pill,
+    .pill-group > div + div > .pill:first-child {
+      border-top: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+    }
+    .pill-group .pill-stack {
+      flex: 1;
+      max-width: none;
+    }
+    .pill-group .pill-primary {
+      font-size: 0.875rem;
+    }
+    .pill-group .pill-secondary {
+      font-size: 0.75rem;
+    }
+  }
+
   /* Two-line text block: title over meta with a little air between them. */
   .pill-stack {
     display: flex;

@@ -78,18 +78,9 @@ export default defineConfig({
   // combine multiple rules as utility classes
   shortcuts: [
     [
-      'mobile-panel',
-      'z-200 fixed top-10% left-50% translate-x--50% overflow-y-auto flex flex-col w-90% max-h-80vh py-4 px-6 rounded-lg bg-[var(--c-bg)] shadow-custom_0_0_10_0 text-[var(--c-text)]',
-    ],
-    [
       /^(\w+)-transition(?:-(\d+))?$/,
       (match) =>
         `transition-${match[1] === 'op' ? 'opacity' : match[1]} duration-${match[2] ? match[2] : '300'} ease-in-out`,
-    ],
-    [
-      /^shadow-custom_(-?\d+)_(-?\d+)_(-?\d+)_(-?\d+)$/,
-      ([_, x, y, blur, spread]) =>
-        `shadow-[${x}px_${y}px_${blur}px_${spread}px_rgba(0,0,0,0.2)] dark:shadow-[${x}px_${y}px_${blur}px_${spread}px_rgba(255,255,255,0.25)]`,
     ],
     [
       /^card-(\w+)$/,

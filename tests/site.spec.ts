@@ -44,6 +44,32 @@ test('mobile list fits and navigation state matches visibility', async ({
   await expect(page.locator('#tag-open-button')).toBeHidden()
 })
 
+test('times in posts stay text', async ({ page }) => {
+  await page.goto('/blog/2024/fyle-offsite/')
+  await expect(page.locator('article')).toContainText('at 12:45 PM')
+})
+
+test('floating buttons keep out of the way and give focus back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/blog/2025/homelab-printer/')
+  const floating = page.getByRole('button', { name: 'Open contents' })
+  await expect(floating).toBeHidden()
+  const scrollTo = (top: number) =>
+    page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top)
+  await scrollTo(1500)
+  await expect(floating).toBeHidden()
+  await scrollTo(1400)
+  await floating.click()
+  await expect(page.locator('#toc-panel')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#toc-panel')).toBeHidden()
+  await expect(floating).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(1400)
+})
+
 test('search uses the production index and keeps links named', async ({
   page,
 }) => {

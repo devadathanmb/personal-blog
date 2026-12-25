@@ -39,9 +39,9 @@ const ariaCurrent =
     mobileItemType === 'text' ? (
       (item.displayMode === 'alwaysText' ||
         item.displayMode === 'iconToTextOnMobile') && (
-        <li class="block py-3 border-b b-[var(--c-scrollbar)] leading-6">
+        <li>
           <Link
-            class={`block op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-85!'}`}
+            class={`op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-90!'}`}
             {href}
             title={item.title}
             {rel}
@@ -56,7 +56,7 @@ const ariaCurrent =
       (item.displayMode === 'alwaysIcon' ||
         item.displayMode === 'textToIconOnMobile') && (
         <Link
-          class={`block op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-85!'}`}
+          class={`block op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-90!'}`}
           {href}
           title={item.title}
           {rel}
@@ -69,7 +69,7 @@ const ariaCurrent =
     )
   ) : (
     <Link
-      class={`lt-md:hidden op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-85!'}`}
+      class={`lt-md:hidden op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-90!'}`}
       {href}
       title={item.title}
       {rel}
@@ -91,7 +91,7 @@ const ariaCurrent =
       item.displayMode === 'textHiddenOnMobile'
         ? 'lt-md:hidden'
         : ''
-    } op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-85!'}`}
+    } op-transition ${ariaCurrent === 'page' ? 'op-100!' : 'op-90!'}`}
     {href}
     title={item.title}
     {rel}

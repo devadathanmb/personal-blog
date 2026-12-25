@@ -27,8 +27,6 @@ const {
   tocStyle,
   tagFilterMode,
 } = Astro.props
-
-const stacked = (anchors.length > 0 || headings.length > 0) && tags.length > 0
 ---
 
 {(anchors.length > 0 || headings.length > 0 || tags.length > 0) && (
@@ -44,7 +42,7 @@ const stacked = (anchors.length > 0 || headings.length > 0) && tags.length > 0
     )}
     {tags.length > 0 && (
       <>
-        <TagButton {stacked} />
+        <TagButton />
         <TagFilter filterMode={tagFilterMode}>
           <TagPanel {tags} style={tagStyle} />
         </TagFilter>

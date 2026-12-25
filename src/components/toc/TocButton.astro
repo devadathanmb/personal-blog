@@ -5,11 +5,11 @@ import PanelOpenButton from '~/components/base/PanelOpenButton.astro'
 <PanelOpenButton
   buttonId="toc-open-button"
   panelId="toc-panel"
-  bottom="4.5rem"
-  label="Open table of contents"
+  label="Contents"
 >
-  <div
-    u-i-lucide-table-of-contents
-    class="text-gray-700 dark:text-gray-200"
-  ></div>
+  <span u-i-lucide-table-of-contents aria-hidden="true"></span>
+  Contents
+</PanelOpenButton>
+<PanelOpenButton panelId="toc-panel" label="Open contents" floating>
+  <div u-i-lucide-table-of-contents></div>
 </PanelOpenButton>
