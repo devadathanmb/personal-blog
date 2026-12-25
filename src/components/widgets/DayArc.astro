@@ -1,6 +1,6 @@
 ---
 // Today, drawn: the sun's real path over home from midnight to midnight, with
-// the sun where it is now. Dragging it takes the page's sky along (Sky.astro
+// the sun where it is now, or the moon in its real phase after dark. Dragging it takes the page's sky along (Sky.astro
 // listens for `sky:scrub`); letting go returns to the present.
 import { FEATURES } from '~/config'
 
@@ -26,7 +26,11 @@ const username =
       </svg>
       <span class="arc-label" data-part="sunrise" />
       <span class="arc-label" data-part="sunset" />
-      <span class="arc-sun" />
+      <span class="arc-sun">
+        <svg viewBox="-1 -1 2 2" aria-hidden="true">
+          <path data-part="moonlight" />
+        </svg>
+      </span>
       <input
         type="range"
         min="0"
@@ -90,7 +94,7 @@ const username =
     position: relative;
     height: 6rem;
   }
-  .arc svg {
+  .arc > svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -156,12 +160,22 @@ const username =
       0 0 1.75rem 0.5rem color-mix(in srgb, var(--sun) 50%, transparent);
     transition: scale 0.2s ease;
   }
-  /* After dark the sun is out of sight: a hollow ring marks where it is. */
+  .arc-sun svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: #fbf3dc;
+    opacity: 0;
+  }
+  /* After dark the moon stands in for the sun, lit as much as it is tonight. */
   .arc-sun[data-down] {
-    background: var(--c-bg);
+    background: color-mix(in oklab, var(--accent) 45%, var(--c-bg));
     box-shadow:
-      inset 0 0 0 1.5px var(--accent),
-      0 0 1.25rem 0.125rem color-mix(in srgb, var(--accent) 30%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+      0 0 1.5rem 0.25rem color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .arc-sun[data-down] svg {
+    opacity: 1;
   }
   .arc input:hover ~ .arc-hint {
     opacity: 0.9;
@@ -194,8 +208,9 @@ const username =
     height: 6rem;
   }
 
+  /* Under the hill, apart from the two times on the ground. */
   .arc-hint {
-    margin-top: 0.75rem;
+    margin-top: -1.375rem;
     opacity: 0;
     transform: translateX(-50%);
     transition: opacity 0.3s ease;
@@ -242,7 +257,8 @@ const username =
     white-space: nowrap;
   }
   /* The weather icons carry this margin; match it so the text lines up. */
-  .readout-icon {
+  .readout-icon,
+  [data-part='weather-icon']:not(:global(.weather-animated)) {
     margin-inline: 0.25rem;
   }
   .readout-icon,
@@ -254,11 +270,6 @@ const username =
   /* No weather to show: don't leave a gap where the icon would be. */
   [data-part='weather-icon']:not([class*='i-']) {
     display: none;
-  }
-  @container (max-width: 18rem) {
-    .arc-hint {
-      display: none;
-    }
   }
   @container (min-width: 38rem) {
     .readout {
@@ -340,7 +351,7 @@ const username =
 <script>
   import { getRelativeTime } from '~/utils/datetime'
   import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
-  import { describeSun, getHomeCoords, getSun } from '~/utils/sky'
+  import { describeSun, getHomeCoords, getMoonPhase, getSun } from '~/utils/sky'
   import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
 
   import type { Track } from '~/utils/listenbrainz'
@@ -362,6 +373,18 @@ const username =
   /** Night is squeezed: how deep the sun goes matters less than that it's down. */
   const squeeze = (altitude: number) =>
     altitude >= 0 ? altitude : -25 * (1 - Math.exp(altitude / 25))
+
+  /** Outline of the moon's lit part on a disc of radius 1. */
+  function drawMoonlight(phase: number) {
+    const waxing = phase < 0.5
+    const age = waxing ? phase : 1 - phase
+    const shadowEdge = Math.abs(Math.cos(2 * Math.PI * age)).toFixed(3)
+    // The right side fills first, then the left side is the last to go.
+    const limb = waxing ? 1 : 0
+    const gibbous = age > 0.25
+    const back = gibbous === waxing ? 1 : 0
+    return `M0 -1A1 1 0 0 ${limb} 0 1A${shadowEdge} 1 0 0 ${back} 0 -1Z`
+  }
 
   class DayArc extends HTMLElement {
     private timer: number | undefined
@@ -464,6 +487,7 @@ const username =
       const sunset = altitudes.findLastIndex((altitude) => altitude > HORIZON)
       this.sunrise = sunrise
       this.sunset = sunset
+      this.find('moonlight').setAttribute('d', drawMoonlight(getMoonPhase(now)))
       this.label('sunrise', sunrise, horizon)
       this.label('sunset', sunset, horizon)
 

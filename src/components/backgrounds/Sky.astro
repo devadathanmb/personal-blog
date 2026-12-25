@@ -1,10 +1,12 @@
 ---
 // The sky over home: a tint at the top of the page that follows the sun's real
-// height over Kerala, muted by cloud, with rain at the page edges when it is
-// raining there. Colours live in `~/utils/sky`.
+// height over Kerala. It has as much cloud as Kerala has, rain when it is raining
+// there, and after dark the stars that are really up. The color comes back
+// faintly at the foot of the page. Colours live in `~/utils/sky`.
 //
 // In dev, preview any state with ?sky=dawn|morning|noon|golden|dusk|night (or a
-// Kerala clock time like ?sky=18:20) and ?weather=clear|cloudy|rain|downpour.
+// Kerala clock time like ?sky=18:20) and
+// ?weather=clear|partly|cloudy|rain|downpour.
 ---
 
 {/* Persisted by attribute, not `transition:persist`: the directive also gives
@@ -12,8 +14,11 @@
 <home-sky data-astro-transition-persist="sky" aria-hidden="true">
   <div class="sky-layer sky-light"></div>
   <div class="sky-layer sky-dark"></div>
-  <canvas></canvas>
+  <canvas class="sky-stars"></canvas>
+  <canvas class="sky-clouds"></canvas>
+  <canvas class="sky-rain"></canvas>
 </home-sky>
+<div class="sky-ground" aria-hidden="true"></div>
 
 <style is:global>
   @property --sky-top {
@@ -39,6 +44,10 @@
   }
 
   home-sky {
+    /* The glow is measured in rem on wide screens and in screen widths on
+       narrow ones, so a phone sees both ends of a sunset too. */
+    --sky-reach: min(76rem, 120vw);
+    --sky-depth: min(72%, 33rem);
     position: absolute;
     inset: 0 0 auto;
     z-index: -1;
@@ -48,11 +57,17 @@
     pointer-events: none;
   }
 
+  @media (max-width: 48rem) {
+    home-sky {
+      --sky-depth: min(80%, 38rem);
+    }
+  }
+
   /* One layer per theme, so switching themes never cross-fades the wrong one. */
   .sky-layer {
     position: absolute;
     inset: 0 0 auto;
-    height: min(72%, 33rem);
+    height: var(--sky-depth);
     opacity: 0;
     /* A bell-curve fade: no lower edge to notice. */
     mask-image: linear-gradient(
@@ -86,7 +101,7 @@
   .sky-layer::before {
     background: var(--sky-top);
     mask-image: radial-gradient(
-      80rem 34rem at var(--sky-x) 3rem,
+      calc(var(--sky-reach) * 1.05) 34rem at var(--sky-x) 3rem,
       rgb(0 0 0 / calc(1 - var(--sky-clearing))),
       rgb(0 0 0 / calc(1 - var(--sky-clearing) * 0.8)) 25%,
       rgb(0 0 0 / calc(1 - var(--sky-clearing) * 0.42)) 50%,
@@ -96,7 +111,7 @@
   }
   .sky-layer::after {
     background: radial-gradient(
-      76rem 30rem at var(--sky-x) 3rem,
+      var(--sky-reach) 30rem at var(--sky-x) 3rem,
       var(--sky-glow),
       color-mix(in srgb, var(--sky-glow) 80%, transparent) 25%,
       color-mix(in srgb, var(--sky-glow) 42%, transparent) 50%,
@@ -110,7 +125,7 @@
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: min(72%, 33rem);
+    height: var(--sky-depth);
     opacity: 0.035;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 1.6 0 0 -1.1'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
     mask-image: linear-gradient(to bottom, #000 70%, transparent);
@@ -142,12 +157,64 @@
     transition-duration: 0.15s;
   }
 
-  /* Rain stays beside the column, never behind the words. */
   home-sky canvas {
-    --clear: calc(50% - 25rem);
     position: absolute;
     inset: 0;
     width: 100%;
+  }
+  /* Stars and clouds are gone before the first paragraph. */
+  .sky-stars {
+    height: var(--sky-depth);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent 78%);
+  }
+  .sky-clouds {
+    height: 20rem;
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      rgb(0 0 0 / 0.86) 30%,
+      rgb(0 0 0 / 0.5) 58%,
+      rgb(0 0 0 / 0.15) 82%,
+      transparent 100%
+    );
+  }
+
+  /* The same sky, low and faint, where the page ends. */
+  .sky-ground {
+    --ground-top: var(--sky-top-light, transparent);
+    --ground-glow: var(--sky-glow-light, transparent);
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: 22rem;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        min(76rem, 130vw) 18rem at var(--sky-x) 100%,
+        var(--ground-glow),
+        transparent 75%
+      ),
+      linear-gradient(to top, var(--ground-top), transparent);
+    mask-image: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.9) 0%,
+      rgb(0 0 0 / 0.66) 25%,
+      rgb(0 0 0 / 0.34) 50%,
+      rgb(0 0 0 / 0.1) 75%,
+      transparent 100%
+    );
+  }
+  :root:not(.dark) .sky-ground {
+    opacity: 0.75;
+  }
+  .dark .sky-ground {
+    --ground-top: var(--sky-top-dark, transparent);
+    --ground-glow: var(--sky-glow-dark, transparent);
+  }
+
+  /* Rain stays beside the column, never behind the words. */
+  .sky-rain {
+    --clear: calc(50% - 25rem);
     height: 100%;
     opacity: 0;
     transition: opacity 1.6s ease;
@@ -164,8 +231,11 @@
   }
   /* No margins to rain in on small screens: keep it above the title. */
   @media (max-width: 60rem) {
-    home-sky canvas {
-      height: 9rem;
+    .sky-clouds {
+      height: 18rem;
+    }
+    .sky-rain {
+      height: 14rem;
       mask-image: linear-gradient(to bottom, #000, transparent);
     }
   }
@@ -174,28 +244,33 @@
     .sky-layer {
       transition: none;
     }
-    home-sky canvas {
+    .sky-rain {
       display: none;
     }
   }
   @media print {
-    home-sky {
+    home-sky,
+    .sky-ground {
       display: none;
     }
   }
 </style>
 
 <script>
+  import { CLOUD_HEIGHT, CLOUD_WIDTH, paintClouds } from '~/utils/clouds'
   import {
     getClearing,
+    getCloudLight,
+    getDarkness,
     getHomeCoords,
     getRain,
     getSkyVars,
     getSun,
   } from '~/utils/sky'
+  import { loadStars, projectStars } from '~/utils/stars'
   import { fetchWeather } from '~/utils/weather'
 
-  import type { Sun } from '~/utils/sky'
+  import type { Sun, Theme } from '~/utils/sky'
   import type { CurrentWeather } from '~/utils/weather'
 
   interface Drop {
@@ -211,6 +286,17 @@
   const RAIN_COLORS = { dark: 'rgb(180 212 238)', light: 'rgb(45 62 92)' }
   const DROPS_PER_LAYER = 55
 
+  /** Clouds move too slowly to need every frame. */
+  const CLOUD_FRAME_MS = 40
+  /** Far to near: nearer clouds are bigger, higher in the view and faster.
+      `top` is a share of the layer's own height. */
+  const CLOUD_LAYERS = [
+    { scale: 0.62, top: 0.3, speed: 2.5, alpha: 0.65, offset: 0.45 },
+    { scale: 1.1, top: -0.3, speed: 5, alpha: 1, offset: 0 },
+  ]
+  /** A dragged sun shows another hour, whose weather nobody knows. */
+  const SCRUB_COVER = 0.35
+
   const root = document.documentElement
   const home = getHomeCoords()
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -225,6 +311,7 @@
   }
   const PREVIEW_WEATHER: Record<string, CurrentWeather> = {
     clear: { temp: 28, code: 0, isDay: true, cloudCover: 0 },
+    partly: { temp: 28, code: 2, isDay: true, cloudCover: 45 },
     cloudy: { temp: 26, code: 3, isDay: true, cloudCover: 100 },
     rain: { temp: 24, code: 63, isDay: true, cloudCover: 90 },
     downpour: { temp: 23, code: 82, isDay: true, cloudCover: 100 },
@@ -233,18 +320,34 @@
     ? new URLSearchParams(location.search)
     : null
 
+  const previewSky = preview?.get('sky') ?? ''
+
+  function readTime(): Date {
+    const clock = previewSky === 'night' ? '22:00' : previewSky
+    if (!/^\d{1,2}:\d{2}$/.test(clock)) return new Date()
+    const day = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    })
+    return new Date(`${day}T${clock.padStart(5, '0')}:00+05:30`)
+  }
+
   function readSun(at: Date): Sun {
-    const value = preview?.get('sky')
     const preset =
-      value && Object.hasOwn(PREVIEW_SUNS, value) && PREVIEW_SUNS[value]
-    if (preset) return preset
-    if (value && /^\d{1,2}:\d{2}$/.test(value)) {
-      const day = new Date().toLocaleDateString('en-CA', {
-        timeZone: 'Asia/Kolkata',
-      })
-      at = new Date(`${day}T${value.padStart(5, '0')}:00+05:30`)
-    }
-    return getSun(at, home!.lat, home!.lon)
+      Object.hasOwn(PREVIEW_SUNS, previewSky) && PREVIEW_SUNS[previewSky]
+    return preset || getSun(at, home!.lat, home!.lon)
+  }
+
+  const readTheme = (): Theme =>
+    root.classList.contains('dark') ? 'dark' : 'light'
+
+  /** Match a canvas to its box, in CSS pixels at the given sharpness. */
+  function fit(canvas: HTMLCanvasElement, ratio: number) {
+    const { clientWidth: width, clientHeight: height } = canvas
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
+    const context = canvas.getContext('2d')
+    context?.setTransform(ratio, 0, 0, ratio, 0, 0)
+    return { context, width, height }
   }
 
   class HomeSky extends HTMLElement {
@@ -259,6 +362,17 @@
     private width = 0
     private height = 0
 
+    private sun: Sun = { altitude: 0, arc: 0 }
+    private at = new Date()
+    /** Share of the sky covered, easing towards what the weather says. */
+    private cover = 0
+    private targetCover = 0
+    private cloudStrip = document.createElement('canvas')
+    private cloudKey = ''
+    private lastCloudFrame = 0
+    private stars: number[] = []
+    private themeWatcher = new MutationObserver(() => this.paint())
+
     connectedCallback() {
       if (!home) return
       this.paint()
@@ -269,12 +383,14 @@
       document.addEventListener('sky:scrub', this.scrub)
       document.addEventListener('visibilitychange', this.tick)
       window.addEventListener('resize', this.resize)
+      this.themeWatcher.observe(root, { attributeFilter: ['class'] })
     }
 
     // Also runs when a navigation moves the element into the next page.
     disconnectedCallback() {
       window.clearInterval(this.timer)
-      this.stopRain()
+      this.stop()
+      this.themeWatcher.disconnect()
       document.removeEventListener('astro:after-swap', this.paint)
       document.removeEventListener('sky:scrub', this.scrub)
       document.removeEventListener('visibilitychange', this.tick)
@@ -283,7 +399,7 @@
 
     private tick = () => {
       if (document.hidden) {
-        this.stopRain()
+        this.stop()
         return
       }
       this.paint()
@@ -307,10 +423,11 @@
       // Some posts keep the sky they were published under. We know where the
       // sun was then, but not the weather, so those skies are clear.
       const { skyTime } = document.body.dataset
-      const sun = this.scrubbed
-        ? getSun(this.scrubbed, home!.lat, home!.lon)
-        : readSun(skyTime ? new Date(skyTime) : new Date())
+      const at = this.scrubbed ?? (skyTime ? new Date(skyTime) : readTime())
+      const sun = this.scrubbed ? getSun(at, home!.lat, home!.lon) : readSun(at)
       const weather = skyTime ? null : this.weather
+      this.at = at
+      this.sun = sun
 
       const vars = {
         ...getSkyVars(sun, 'light', weather),
@@ -321,30 +438,144 @@
       for (const [name, value] of Object.entries(vars))
         root.style.setProperty(name, value)
 
+      const raining = this.rain > 0
       this.rain = weather ? getRain(weather.code) : 0
-      this.canvas.style.opacity = this.rain ? '1' : '0'
-      if (this.rain && !document.hidden && !reduceMotion.matches)
-        this.startRain()
-      else this.stopRain()
+      this.find('rain').style.opacity = this.rain ? '1' : '0'
+      if (this.rain && !raining) this.fillRain()
+
+      const cover = weather ? weather.cloudCover / 100 : 0
+      this.targetCover = this.scrubbed ? Math.min(cover, SCRUB_COVER) : cover
+      this.drawStars()
+      if (reduceMotion.matches) {
+        this.cover = this.targetCover
+        this.drawClouds(0)
+      } else if (
+        !document.hidden &&
+        (this.rain || this.targetCover || this.cover)
+      )
+        this.start()
+      else this.stop()
     }
 
-    private get canvas() {
-      return this.querySelector('canvas')!
+    private find(name: 'stars' | 'clouds' | 'rain') {
+      return this.querySelector<HTMLCanvasElement>(`.sky-${name}`)!
     }
 
     private resize = () => {
-      const { canvas } = this
-      const ratio = Math.min(window.devicePixelRatio || 1, 2)
-      this.width = canvas.clientWidth
-      this.height = canvas.clientHeight
-      canvas.width = Math.round(this.width * ratio)
-      canvas.height = Math.round(this.height * ratio)
-      canvas.getContext('2d')?.setTransform(ratio, 0, 0, ratio, 0, 0)
+      this.fillRain()
+      this.drawStars()
+      this.drawClouds(performance.now())
     }
 
-    private startRain() {
+    private start() {
       if (this.frame !== null) return
-      this.resize()
+      this.lastFrame = performance.now()
+      this.frame = requestAnimationFrame(this.draw)
+    }
+
+    private stop() {
+      if (this.frame !== null) cancelAnimationFrame(this.frame)
+      this.frame = null
+    }
+
+    private draw = (now: number) => {
+      this.frame = requestAnimationFrame(this.draw)
+      // Scrolled past the sky: nothing to see, nothing to draw.
+      if (window.scrollY > this.clientHeight) return
+
+      if (now - this.lastCloudFrame >= CLOUD_FRAME_MS) {
+        this.lastCloudFrame = now
+        const missing = this.targetCover - this.cover
+        this.cover =
+          Math.abs(missing) < 0.01
+            ? this.targetCover
+            : this.cover + missing * 0.07
+        this.drawClouds(now)
+      }
+      if (this.rain) this.drawRain(now)
+    }
+
+    // ── Stars and clouds ───────────────────────────────────────────────────
+
+    private async drawStars() {
+      const canvas = this.find('stars')
+      const darkness = getDarkness(this.sun) * (1 - this.targetCover * 0.9)
+      canvas.hidden = darkness === 0
+      if (canvas.hidden) return
+      if (!this.stars.length) {
+        this.stars = await loadStars().catch(() => [])
+        // The sun may have come up, or been dragged up, in the meantime.
+        if (this.stars.length && this.isConnected) this.drawStars()
+        return
+      }
+
+      const ratio = Math.min(window.devicePixelRatio || 1, 2)
+      const { context, width, height } = fit(canvas, ratio)
+      if (!context) return
+      context.fillStyle = '#fff'
+      const scale = 230 + width * 0.27
+      for (const { x, y, magnitude } of projectStars(
+        this.stars,
+        this.at,
+        home!.lat,
+        home!.lon,
+        scale
+      )) {
+        const brightness = Math.max(0, 4.6 - magnitude)
+        context.globalAlpha = Math.min(1, 0.22 + brightness * 0.2) * darkness
+        context.beginPath()
+        context.arc(
+          width / 2 + x,
+          height * 0.36 + y,
+          0.5 + brightness * 0.22,
+          0,
+          Math.PI * 2
+        )
+        context.fill()
+      }
+    }
+
+    private drawClouds(now: number) {
+      const canvas = this.find('clouds')
+      const { cover, sun } = this
+      canvas.hidden = cover < 0.03
+      if (canvas.hidden) return
+
+      const theme = readTheme()
+      const key = `${theme} ${cover.toFixed(2)} ${sun.altitude.toFixed(1)}`
+      if (key !== this.cloudKey) {
+        this.cloudKey = key
+        paintClouds(this.cloudStrip, cover, getCloudLight(sun, theme))
+      }
+
+      // Soft shapes: one canvas pixel per CSS pixel is plenty.
+      const { context, width } = fit(canvas, 1)
+      if (!context) return
+      const nearWidth = Math.max(820, width * 1.05)
+      for (const { scale, top, speed, alpha, offset } of CLOUD_LAYERS) {
+        const tile = nearWidth * scale
+        const tall = (tile * CLOUD_HEIGHT) / CLOUD_WIDTH
+        const drift = ((now / 1000) * speed + offset * tile) % tile
+        const y = top * tall
+        // A pattern rather than repeated images, which show a seam.
+        const pattern = context.createPattern(this.cloudStrip, 'repeat')!
+        pattern.setTransform(
+          new DOMMatrix().translate(drift, y).scale(tile / CLOUD_WIDTH)
+        )
+        context.globalAlpha = alpha
+        context.fillStyle = pattern
+        context.fillRect(0, y, width, tall)
+      }
+    }
+
+    // ── Rain ───────────────────────────────────────────────────────────────
+
+    private fillRain() {
+      if (!this.rain) return
+      const ratio = Math.min(window.devicePixelRatio || 1, 2)
+      const { width, height } = fit(this.find('rain'), ratio)
+      this.width = width
+      this.height = height
       this.layers = RAIN_ALPHAS.dark.map((_, layer) =>
         Array.from({ length: DROPS_PER_LAYER }, () => ({
           x: Math.random() * this.width,
@@ -353,25 +584,14 @@
           length: 9 + layer * 7 + Math.random() * 5,
         }))
       )
-      this.lastFrame = performance.now()
-      this.frame = requestAnimationFrame(this.draw)
     }
 
-    private stopRain() {
-      if (this.frame !== null) cancelAnimationFrame(this.frame)
-      this.frame = null
-    }
-
-    private draw = (now: number) => {
-      this.frame = requestAnimationFrame(this.draw)
+    private drawRain(now: number) {
       const seconds = Math.min((now - this.lastFrame) / 1000, 0.05)
       this.lastFrame = now
-      // Scrolled past the sky: nothing to see, nothing to draw.
-      if (window.scrollY > this.height) return
-
-      const context = this.canvas.getContext('2d')
+      const context = this.find('rain').getContext('2d')
       if (!context) return
-      const theme = root.classList.contains('dark') ? 'dark' : 'light'
+      const theme = readTheme()
       const wind = Math.sin(now * 0.00018) * 26 + Math.sin(now * 0.00005) * 14
       // Same density of rain on a phone as on a wide screen.
       const density = Math.min(1, Math.max(0.35, this.width / 1200))
