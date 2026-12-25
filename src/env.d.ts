@@ -8,6 +8,6 @@ declare namespace astroHTML.JSX {
 }
 
 interface Window {
-  /** The theme picked with the button, for when it can't be stored. */
+  /** The theme picked with the button, set only when it couldn't be stored. */
   pickedTheme?: 'dark' | 'light'
 }
