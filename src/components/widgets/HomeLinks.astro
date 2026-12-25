@@ -7,14 +7,18 @@ import { withBasePath } from '~/utils/path'
   <a href={withBasePath('/colophon/')}>How this site is made</a>
   <span class="webring">
     <a
+      class="webring-arrow"
       href="https://xn--sr8hvo.ws/previous"
       title="Previous · IndieWeb Webring"
       aria-label="Previous site in the IndieWeb Webring"
     >
       ←
     </a>
-    <a href="https://xn--sr8hvo.ws">IndieWeb Webring</a>
+    <a href="https://xn--sr8hvo.ws" aria-label="IndieWeb Webring">
+      <span class="webring-full">IndieWeb </span>Webring
+    </a>
     <a
+      class="webring-arrow"
       href="https://xn--sr8hvo.ws/next"
       title="Next · IndieWeb Webring"
       aria-label="Next site in the IndieWeb Webring"
@@ -35,15 +39,29 @@ import { withBasePath } from '~/utils/path'
     opacity: 0.85;
   }
   /* Arrows are controls, not words: no underline. */
-  :global(.prose) .webring a[aria-label] {
+  :global(.prose) .webring-arrow {
     border-bottom: none;
     transition: color 0.3s ease;
   }
-  .webring a[aria-label]:hover {
+  .webring-arrow:hover {
     color: var(--accent);
+  }
+  /* A bigger tap area without moving anything. */
+  .webring-arrow {
+    margin: -0.5rem;
+    padding: 0.5rem;
   }
   .webring {
     display: flex;
     gap: 0.6rem;
+  }
+  /* Keep both links on one line on phones. */
+  @media (max-width: 26rem) {
+    .home-links {
+      column-gap: 1rem;
+    }
+    .webring-full {
+      display: none;
+    }
   }
 </style>
