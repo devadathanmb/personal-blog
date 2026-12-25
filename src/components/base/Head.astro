@@ -1,8 +1,9 @@
 ---
 import { ClientRouter } from 'astro:transitions'
-import { basename } from 'node:path'
+import { version as katexVersion } from 'katex/package.json'
 
 import { checkFileExistsInDir } from '~/utils/fs'
+import { getOgImageName } from '~/utils/og'
 import { withBasePath } from '~/utils/path'
 import { SITE } from '~/config'
 
@@ -27,11 +28,10 @@ const pageDescription = description || SITE.description
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site)
 
-const generatedOgImage = checkFileExistsInDir(
-  'public/og-images',
-  `${basename(Astro.url.pathname)}.png`
-)
-  ? withBasePath('og-images', `${basename(Astro.url.pathname)}.png`)
+const pagePath = Astro.url.pathname.slice(withBasePath('/').length)
+const ogImageFile = `${getOgImageName(pagePath)}.png`
+const generatedOgImage = checkFileExistsInDir('public/og-images', ogImageFile)
+  ? withBasePath('og-images', ogImageFile)
   : undefined
 
 const assignedOgImage =
@@ -52,7 +52,7 @@ const ogImageURL = new URL(
 const blogPostingData = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
-  'headline': pageTitle,
+  'headline': title || pageTitle,
   'image': ogImageURL,
   'url': canonicalURL,
   'datePublished': pubDate,
@@ -77,6 +77,12 @@ const webPageData = {
     'url': SITE.website,
   },
 }
+
+// Escaped so that no title can close the <script> it is printed in.
+const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
+  /</g,
+  '\\u003c'
+)
 ---
 
 <!-- Global Metadata -->
@@ -98,11 +104,17 @@ const webPageData = {
 <!-- Initialize as inline scripts for faster response, avoiding FOUC  -->
 <script is:inline data-astro-rerun>
   ;(() => {
-    const storedTheme = localStorage.getItem('theme')
+    let storedTheme = null
+    try {
+      storedTheme = localStorage.getItem('theme')
+    } catch {
+      // Visitors can block site data; their choice then lasts until they leave.
+    }
     const prefersDark = window.matchMedia(
       '(prefers-color-scheme: dark)'
     ).matches
-    const theme = storedTheme || (prefersDark ? 'dark' : 'light')
+    const theme =
+      window.pickedTheme || storedTheme || (prefersDark ? 'dark' : 'light')
     const themeColor = theme === 'dark' ? '#050505' : '#fff'
 
     if (theme === 'dark') {
@@ -110,7 +122,6 @@ const webPageData = {
     } else {
       document.documentElement.classList.remove('dark')
     }
-    window.localStorage.setItem('theme', theme)
 
     const colorScheme = document.querySelector("meta[name='color-scheme']")
     colorScheme?.setAttribute(
@@ -179,30 +190,17 @@ const webPageData = {
   rel="alternate"
   type="application/rss+xml"
   title={`${SITE.title} Feed`}
-  href="/rss.xml"
+  href={withBasePath('/rss.xml')}
 />
 
 <!-- KaTeX (only on pages that render math) -->
 {hasMath && (
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/katex@0.18.10/dist/katex.min.css"
+    href={`https://cdn.jsdelivr.net/npm/katex@${katexVersion}/dist/katex.min.css`}
   />
 )}
 
 <!-- Google JSON-LD Structured Data -->
-{pubDate ? (
-  <script
-    is:inline
-    type="application/ld+json"
-    set:html={JSON.stringify(blogPostingData)}
-  />
-) : (
-  <script
-    is:inline
-    type="application/ld+json"
-    set:html={JSON.stringify(webPageData)}
-  />
-)}
-
+<script is:inline type="application/ld+json" set:html={jsonLd} />
 <ClientRouter />

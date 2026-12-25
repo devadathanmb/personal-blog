@@ -64,13 +64,18 @@ jobs:
       - name: 🎨 Check formatting
         run: pnpm format
 
+      - name: 🧪 Test functions, the Worker and preview cards
+        run: pnpm test:unit
+
       - name: 🚀 Build the project
         run: pnpm build
 
-      - name: Check committed OG images
+      # Preview cards and fonts are generated once and committed.
+      - name: Check that the build left no changes
         run: |
-          if [ -n "$(git status --porcelain --untracked-files=all -- public/og-images)" ]; then
-            git status --short -- public/og-images
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Run 'pnpm build' and commit the files it generates."
+            git status --short --untracked-files=all
             exit 1
           fi
 
@@ -78,7 +83,7 @@ jobs:
         run: pnpm exec playwright install --with-deps --no-shell chromium
 
       - name: Test production UI and playback
-        run: pnpm test
+        run: pnpm test:e2e
 
       - name: Upload test report
         if: ${{ failure() }}

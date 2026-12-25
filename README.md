@@ -11,12 +11,19 @@ pnpm install
 pnpm dev
 ```
 
-Build:
+Build, and serve the result with the Worker:
 
 ```bash
-pnpm build
 pnpm preview
 ```
+
+Check everything CI checks (install Chromium once with `pnpm exec playwright install --no-shell chromium`):
+
+```bash
+pnpm verify
+```
+
+[AGENTS.md](./AGENTS.md) explains how the code is laid out and what to watch out for.
 
 ## Local playback
 

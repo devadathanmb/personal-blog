@@ -2,14 +2,13 @@
 import PillWidget from './PillWidget.astro'
 import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
-const { nowPlaying } = FEATURES
-const enabled = Array.isArray(nowPlaying) && nowPlaying[0]
-const { username = '' } = enabled ? nowPlaying[1] : {}
+const username = getFeature(FEATURES.nowPlaying)?.username
 const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 ---
 
-{enabled && username && (
+{username && (
   <PillWidget class="now-playing-widget" data-username={username}>
     <div slot="icon" id="np-icon" class="relative w-7 h-7 shrink-0">
       <div
@@ -201,9 +200,17 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     const textEl = wrapper.firstElementChild as HTMLElement | null
     if (!textEl) return
 
+    // Asked again every 30 seconds, mostly with the same answer: starting over
+    // would make a scrolling title jump back to its beginning. The text's own
+    // width counts too, as it changes when a font arrives late.
+    const describe = () =>
+      `${wrapper.offsetWidth} ${textEl.scrollWidth} ${reducedMotion.matches} ${text}`
+    if (wrapper.dataset.shown === describe()) return
+
     // Reset any previous marquee state
     wrapper.querySelectorAll('.np-dup').forEach((el) => el.remove())
     wrapper.classList.remove('is-scrolling')
+    delete wrapper.dataset.shown
     wrapper.style.removeProperty('--np-shift')
     wrapper.style.removeProperty('--np-duration')
 
@@ -213,13 +220,12 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     // Double rAF: let browser commit layout before measuring
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const containerW = wrapper.offsetWidth
+        // Gone, replaced by a newer text, or already measured.
+        if (!wrapper.isConnected || textEl.textContent !== text) return
+        if (wrapper.dataset.shown === describe()) return
+
         const textW = textEl.scrollWidth
-        if (
-          wrapper.isConnected &&
-          !reducedMotion.matches &&
-          textW > containerW
-        ) {
+        if (!reducedMotion.matches && textW > wrapper.offsetWidth) {
           const GAP = 28
           const SPEED = 40
           const dup = document.createElement('span')
@@ -233,6 +239,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
           wrapper.style.setProperty('--np-duration', `${shift / SPEED}s`)
           wrapper.classList.add('is-scrolling')
         }
+        // Last, because scrolling lets the text take its full width.
+        wrapper.dataset.shown = describe()
       })
     )
   }

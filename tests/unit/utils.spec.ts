@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test'
+import type { CollectionEntry } from 'astro:content'
+
+import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
+import { getOgImageName } from '~/utils/og'
+import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
+import { getMoonPhase, getSun } from '~/utils/sky'
+import { local } from '~/utils/storage'
+import { buildTagRelations } from '~/utils/tags'
+import { generateToc } from '~/utils/toc'
+
+type Post = CollectionEntry<'blog'>
+
+const createPost = (
+  id: string,
+  day: number,
+  data: Partial<Post['data']> = {}
+) =>
+  ({
+    id,
+    collection: 'blog',
+    data: { pubDate: new Date(Date.UTC(2026, 0, day)), series: '', ...data },
+  }) as Post
+
+test('dates are the day it was for the author, wherever the build runs', () => {
+  // Half past one at night in Kerala, still the year before in UTC.
+  const newYear = new Date('2026-01-01T01:30:00+05:30')
+  expect(formatDate(newYear)).toBe('Jan 1, 2026')
+  expect(getYear(newYear)).toBe('2026')
+})
+
+test('a clock that runs behind does not put things in the future', () => {
+  expect(getRelativeTime(Date.now() / 1000 + 90)).toBe('0s ago')
+})
+
+test('preview cards of numbered series posts do not share a file', () => {
+  expect(getOgImageName('/blog/')).toBe('blog')
+  expect(getOgImageName('/blog/2024/cs50/')).toBe('cs50')
+  expect(getOgImageName('/blog/2025/postgres/1/')).toBe('2025-postgres-1')
+  expect(getOgImageName('/blog/2025/linux/1/')).toBe('2025-linux-1')
+})
+
+test('a series is ordered by `order`, then by date, within its directory', () => {
+  const posts = [
+    createPost('2025/intro-to-go/b', 2),
+    createPost('2025/intro-to-go/a', 1),
+    createPost('2025/intro-to-go/first', 9, { order: 1 }),
+    createPost('2025/other/a', 1),
+    createPost('2025/single', 1),
+  ]
+  const nav = getSeriesNavigation(posts[1]!, posts)
+  expect(nav).toMatchObject({
+    seriesName: 'Intro To Go',
+    position: 2,
+    total: 3,
+    prevPost: { id: '2025/intro-to-go/first' },
+    nextPost: { id: '2025/intro-to-go/b' },
+  })
+  expect(getSeriesNavigation(posts[4]!, posts)).toBeNull()
+})
+
+test('neighbouring posts skip the ones that live elsewhere', () => {
+  const posts = [
+    createPost('old', 1),
+    createPost('elsewhere', 2, { redirect: 'https://example.com' }),
+    createPost('new', 3),
+  ]
+  expect(getAdjacentPosts(posts[0]!, posts)).toMatchObject({
+    newerPost: { id: 'new' },
+    olderPost: null,
+  })
+})
+
+test('tags know which others they appear with', () => {
+  expect(
+    buildTagRelations([
+      ['linux', 'life', ' linux '],
+      ['life', 'cs'],
+      ['', 'go'],
+    ])
+  ).toEqual({
+    unique: ['cs', 'go', 'life', 'linux'],
+    relations: {
+      cs: ['life'],
+      go: [],
+      life: ['linux', 'cs'],
+      linux: ['life'],
+    },
+  })
+})
+
+test('contents nest by level and leave out levels that are not listed', () => {
+  const heading = (depth: number, text: string) => ({ depth, text, slug: text })
+  const toc = generateToc(
+    [heading(1, 'title'), heading(2, 'a'), heading(3, 'b'), heading(2, 'c')],
+    2,
+    3
+  )
+  expect(toc).toMatchObject([
+    { text: 'a', children: [{ text: 'b' }] },
+    { text: 'c', children: [] },
+  ])
+})
+
+test('the sun and moon are where they should be', () => {
+  const kerala = [10.306808, 76.334108] as const
+  const noon = getSun(new Date('2026-03-20T12:30:00+05:30'), ...kerala)
+  expect(noon.altitude).toBeGreaterThan(75)
+  expect(Math.abs(noon.arc)).toBeLessThan(0.1)
+  expect(
+    getSun(new Date('2026-03-20T00:30:00+05:30'), ...kerala).altitude
+  ).toBeLessThan(-60)
+  // A full moon, 3 January 2026.
+  expect(getMoonPhase(new Date('2026-01-03T10:03:00Z'))).toBeCloseTo(0.5, 1)
+})
+
+test('storage that is blocked reads as empty', () => {
+  // Node has no localStorage here, which fails the way a blocked one does.
+  expect(local.get('theme')).toBeNull()
+  expect(() => local.set('theme', 'dark')).not.toThrow()
+  expect(() => local.remove('theme')).not.toThrow()
+})

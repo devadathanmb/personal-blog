@@ -15,13 +15,6 @@ import colophonData from './src/data/colophon.json'
 import { PILL_WIDGET_ICON_SAFE_LIST } from './src/components/widgets/pillIcons'
 import { WEATHER_ICON_CLASSES } from './src/utils/weather'
 
-import type {
-  IconNavItem,
-  ResponsiveNavItem,
-  IconSocialItem,
-  ResponsiveSocialItem,
-} from './src/types'
-
 const { internalNavs, socialLinks } = UI
 
 interface CardSection {
@@ -36,20 +29,9 @@ const cardClasses = (data: CardSection[]) =>
       c.items.map((i) => `card-${i.btnClass.replace('btn-', '')}`)
     )
   )
-const navIcons = internalNavs
-  .filter(
-    (item) =>
-      item.displayMode !== 'alwaysText' &&
-      item.displayMode !== 'textHiddenOnMobile'
-  )
-  .map((item) => (item as IconNavItem | ResponsiveNavItem).icon)
-const socialIcons = socialLinks
-  .filter(
-    (item) =>
-      item.displayMode !== 'alwaysText' &&
-      item.displayMode !== 'textHiddenOnMobile'
-  )
-  .map((item) => (item as IconSocialItem | ResponsiveSocialItem).icon)
+const navIcons = [...internalNavs, ...socialLinks].flatMap((item) =>
+  'icon' in item ? [item.icon] : []
+)
 
 export default defineConfig({
   // Pre-scan all source files at startup so __uno.css is populated before the first page request
@@ -129,9 +111,11 @@ export default defineConfig({
         mono: 'DM Mono:400,600',
         condensed: 'Roboto Condensed',
       },
-      // Self-host: font files are downloaded at build time into
-      // public/assets/fonts (committed) and served from our own origin.
-      processors: createLocalFontProcessor(),
+      // Self-hosted, and both halves are committed: the font files in
+      // public/assets/fonts and Google's stylesheet in plugins/fonts, so builds
+      // need no network. After changing `fonts` above, build once to download the
+      // new ones, delete the stylesheet and files no longer used, and commit.
+      processors: createLocalFontProcessor({ cacheDir: 'plugins/fonts' }),
     }),
   ],
 
@@ -142,7 +126,6 @@ export default defineConfig({
   // https://unocss.dev/guide/extracting#limitations
   safelist: [
     ...navIcons,
-    ...socialIcons,
 
     /* UsesSection cards — derived from data files, auto-update when data changes */
     ...cardIcons(usesData),

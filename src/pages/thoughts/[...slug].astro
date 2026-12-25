@@ -1,6 +1,7 @@
 ---
 import RenderPost from '~/components/views/RenderPost.astro'
-import { getAdjacentPosts, getFilteredPosts } from '~/utils/data'
+import { getFilteredPosts } from '~/utils/data'
+import { getAdjacentPosts } from '~/utils/post-nav'
 
 export async function getStaticPaths() {
   const posts = await getFilteredPosts('thoughts')

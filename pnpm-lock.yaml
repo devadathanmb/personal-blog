@@ -95,6 +95,9 @@ importers:
       html-entities:
         specifier: ^2.6.1
         version: 2.6.1
+      katex:
+        specifier: ^0.18.2
+        version: 0.18.10
       lint-staged:
         specifier: ^17.7.1
         version: 17.7.1

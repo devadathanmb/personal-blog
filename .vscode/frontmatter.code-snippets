@@ -1,0 +1,33 @@
+// Every field is described in src/schema.ts.
+{
+  "Add frontmatter to a page": {
+    "scope": "markdown,mdx",
+    "prefix": "pageFrontmatter",
+    "body": [
+      "---",
+      "title: ${1:${TM_FILENAME_BASE/([^-]+)(-|$)/${1:/capitalize}${2:+ }/g}}",
+      "subtitle: \"${2}\"",
+      "description: \"${3}\"",
+      "bgType: ${4|sky,false|}",
+      "ogImage: ${5|true,false|}",
+      "---",
+      "$0",
+    ],
+    "description": "Add the frontmatter block for a new page",
+  },
+  "Add frontmatter to a post": {
+    "scope": "markdown,mdx",
+    "prefix": "postFrontmatter",
+    "body": [
+      "---",
+      "title: ${1:${TM_FILENAME_BASE/([^-]+)(-|$)/${1:/capitalize}${2:+ }/g}}",
+      "description: \"${2}\"",
+      "tags: [${3}]",
+      "pubDate: $CURRENT_YEAR-$CURRENT_MONTH-${CURRENT_DATE}T$CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND$CURRENT_TIMEZONE_OFFSET",
+      "draft: ${4|true,false|}",
+      "---",
+      "$0",
+    ],
+    "description": "Add the frontmatter block for a new blog post or thought",
+  },
+}

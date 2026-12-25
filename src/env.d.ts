@@ -6,3 +6,8 @@ declare namespace astroHTML.JSX {
     Record<`u-${string}`, string | boolean>
   > {}
 }
+
+interface Window {
+  /** The theme picked with the button, set only when it couldn't be stored. */
+  pickedTheme?: 'dark' | 'light'
+}

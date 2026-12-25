@@ -2,31 +2,17 @@
 import PillWidget from './PillWidget.astro'
 import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
-interface Props {
-  location?: string
-  timezone?: string
-  lat?: number
-  lon?: number
-}
-
-const { location: locationFeature } = FEATURES
-const enabled = Array.isArray(locationFeature) && locationFeature[0]
-const featureConfig = enabled ? locationFeature[1] : null
-
-const {
-  location = featureConfig?.label ?? 'Unknown',
-  timezone = featureConfig?.timezone ?? 'UTC',
-  lat = featureConfig?.lat,
-  lon = featureConfig?.lon,
-} = Astro.props
+const home = getFeature(FEATURES.location)
+if (!home) return
+const { label, timezone, lat, lon } = home
 
 const LOCATION_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.location
 const TIME_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.time
 
-const showWeather = lat !== undefined && lon !== undefined
 const mapsUrl = 'https://maps.app.goo.gl/2rykg2HR5Mb4gmzF9'
-const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
+const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
 ---
 
 <PillWidget class="lw-pill text-sm font-medium">
@@ -37,26 +23,22 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
     rel="noopener noreferrer"
     class="pill-primary text-xs whitespace-nowrap"
   >
-    {location}
+    {label}
   </a>
 
-  {showWeather && (
-    <>
-      <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
-      {/* pill-widget-link: hovering the anchor tints only the pill-primary temp, not the icon */}
-      <a
-        href={weatherUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="pill-widget-link inline-flex items-center gap-1"
-      >
-        <span class="lw-weather-icon shrink-0" data-lat={lat} data-lon={lon} />
-        <span class="lw-weather-temp pill-primary font-mono text-xs tabular-nums pill-loading">
-          --°
-        </span>
-      </a>
-    </>
-  )}
+  <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
+  {/* pill-widget-link: hovering the anchor tints only the pill-primary temp, not the icon */}
+  <a
+    href={weatherUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="pill-widget-link inline-flex items-center gap-1"
+  >
+    <span class="lw-weather-icon shrink-0" data-lat={lat} data-lon={lon}></span>
+    <span class="lw-weather-temp pill-primary font-mono text-xs tabular-nums pill-loading">
+      --°
+    </span>
+  </a>
 
   <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
 

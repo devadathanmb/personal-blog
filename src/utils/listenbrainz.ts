@@ -1,3 +1,5 @@
+import { local } from '~/utils/storage'
+
 interface Listen {
   listened_at?: number
   track_metadata: {
@@ -44,7 +46,7 @@ const cacheKey = (username: string) => `track:${username}`
 /** The last track seen in this browser, to show while a fresh one loads. */
 export function getCachedTrack(username: string): Track | null {
   try {
-    const cached = localStorage.getItem(cacheKey(username))
+    const cached = local.get(cacheKey(username))
     if (!cached) return null
     const { at, track } = JSON.parse(cached) as { at: number; track: Track }
     if (Date.now() - at > CACHE_MS || !track.url) return null
@@ -56,14 +58,7 @@ export function getCachedTrack(username: string): Track | null {
 }
 
 function cacheTrack(username: string, track: Track) {
-  try {
-    localStorage.setItem(
-      cacheKey(username),
-      JSON.stringify({ at: Date.now(), track })
-    )
-  } catch {
-    // Storage can be blocked; the track still shows, just not instantly.
-  }
+  local.set(cacheKey(username), JSON.stringify({ at: Date.now(), track }))
 }
 
 async function fetchFirstListen(path: string): Promise<Listen | null> {

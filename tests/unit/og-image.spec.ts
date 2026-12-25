@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
 
-import { generateOgImage } from '../plugins/remark-generate-og-image'
+import { generateOgImage } from '../../plugins/remark-generate-og-image'
 
 /** Share of pixels bright enough to be the logo or title, not the background. */
 async function brightShare(

@@ -4,6 +4,7 @@ import { getEntry, render } from 'astro:content'
 import DesktopAside from '~/components/base/DesktopAside.astro'
 import MobileControl from '~/components/base/MobileControl.astro'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
 import type { CollectionKey } from 'astro:content'
 
@@ -21,9 +22,7 @@ if (!content) throw new Error(`Entry not found: ${collectionType}/${id}`)
 const { Content, headings } = await render(content)
 
 /* Toc */
-const { toc } = FEATURES
-const tocEnabled = Array.isArray(toc) && toc[0] && pageToc
-const haveHeadings = tocEnabled && headings.length > 0
+const haveHeadings = pageToc && getFeature(FEATURES.toc) && headings.length > 0
 ---
 
 {haveHeadings && (

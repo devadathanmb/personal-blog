@@ -17,10 +17,11 @@ import ReadingProgress from '~/components/widgets/ReadingProgress.astro'
 
 import { getMinutesRead } from '~/utils/data'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 import { postTitleTransitionName } from '~/utils/path'
 
 import type { CollectionEntry } from 'astro:content'
-import type { SeriesNavData, AdjacentPosts } from '~/utils/data'
+import type { SeriesNavData, AdjacentPosts } from '~/utils/post-nav'
 
 interface Props {
   post: CollectionEntry<'blog' | 'thoughts'>
@@ -38,7 +39,7 @@ const {
   isCommentable = false,
   pageToc = true,
 } = Astro.props
-const { toc, share, giscus, search } = FEATURES
+const search = getFeature(FEATURES.search)
 
 const { data: frontmatter } = post
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
@@ -61,20 +62,17 @@ const isDraft = frontmatter.draft
 const cover = frontmatter.cover
 const coverAlt = frontmatter.coverAlt
 
-const tocEnabled = Array.isArray(toc) && toc[0] && frontmatter.toc && pageToc
+const tocEnabled = getFeature(FEATURES.toc) && frontmatter.toc && pageToc
 const haveHeadings = tocEnabled && headings.length > 0
-const shareEnabled = Array.isArray(share) && share[0] && frontmatter.share
+const shareConfig = frontmatter.share && getFeature(FEATURES.share)
 const giscusEnabled =
-  isCommentable && Array.isArray(giscus) && giscus[0] && frontmatter.giscus
+  isCommentable && getFeature(FEATURES.giscus) && frontmatter.giscus
 
 const collectionType = post.collection
 const isSearchable =
-  Array.isArray(search) &&
-  search[0] &&
-  search[1].includes.includes(collectionType) &&
-  frontmatter.search
+  frontmatter.search && search?.includes.includes(collectionType)
 const searchFilter =
-  isSearchable && search[1].filter ? `collection:${collectionType}` : undefined
+  isSearchable && search?.filter ? `collection:${collectionType}` : undefined
 
 const WARNING = `This is a draft post that will not be published
 in production. Set the post's <code>draft</code> property in
@@ -115,7 +113,7 @@ frontmatter to <code>false</code> or remove it to publish the post.`
     </Fragment>
   </StandardLayout>
   <Fragment slot="share">
-    {shareEnabled && <ShareLink config={share[1]} />}
+    {shareConfig && <ShareLink config={shareConfig} />}
   </Fragment>
   {seriesNav && (
     <Fragment slot="series-nav">

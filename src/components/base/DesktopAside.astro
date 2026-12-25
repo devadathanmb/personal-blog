@@ -4,6 +4,7 @@ import TocSidebar from '~/components/toc/TocSidebar.astro'
 import TagFilter from '~/components/tags/TagFilter.astro'
 import TagSidebar from '~/components/tags/TagSidebar.astro'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
 import type { MarkdownHeading } from 'astro'
 
@@ -31,13 +32,13 @@ const {
   tagFilterMode,
 } = Astro.props
 
-const { toc } = FEATURES
-const tocPosition = Array.isArray(toc) && toc[0] && toc[1].displayPosition
-const tocDisplayMode = Array.isArray(toc) && toc[0] && toc[1].displayMode
+const toc = getFeature(FEATURES.toc)
+const tocPosition = toc?.displayPosition
+const tocDisplayMode = toc?.displayMode
 
-const { tag } = FEATURES
-const tagPosition = Array.isArray(tag) && tag[0] && tag[1].displayPosition
-const tagDisplayMode = Array.isArray(tag) && tag[0] && tag[1].displayMode
+const tag = getFeature(FEATURES.tag)
+const tagPosition = tag?.displayPosition
+const tagDisplayMode = tag?.displayMode
 
 let asidePosition: 'left' | 'right' | 'both' = 'both'
 if (tocPosition === 'left' && tagPosition === 'left') asidePosition = 'left'
@@ -186,6 +187,8 @@ asidePosition !== 'both' ? (
 )}
 
 <script>
+  import { session } from '~/utils/storage'
+
   const STORAGE_KEY_PREFIX = 'desktop-aside:active'
 
   document.addEventListener('astro:page-load', () => {
@@ -210,22 +213,12 @@ asidePosition !== 'both' ? (
         if (tag instanceof HTMLElement) tag.style.display = 'flex'
       }
 
-      try {
-        sessionStorage.setItem(storageKey, panel)
-      } catch {
-        // ignore storage errors
-      }
+      session.set(storageKey, panel)
     }
 
     if (!(tocButton && tagButton)) return
-    let initialPanel: 'toc' | 'tag' = 'toc'
-    try {
-      const stored = sessionStorage.getItem(storageKey)
-      if (stored === 'toc' || stored === 'tag') initialPanel = stored
-    } catch {
-      initialPanel = 'toc'
-    }
-    if (toc || tag) setActivePanel(initialPanel)
+    if (toc || tag)
+      setActivePanel(session.get(storageKey) === 'tag' ? 'tag' : 'toc')
 
     tocButton?.addEventListener('click', () => {
       setActivePanel('toc')
