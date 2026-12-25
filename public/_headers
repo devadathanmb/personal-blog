@@ -1,0 +1,15 @@
+# Response headers for static files. The Worker sets its own for /api/*.
+
+/*
+  X-Content-Type-Options: nosniff
+
+# These names change whenever the contents do, so browsers can keep them.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The comments iframe loads its theme from here, across origins.
+/giscus/*
+  Access-Control-Allow-Origin: https://giscus.app
