@@ -18,6 +18,7 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeWrapAll from 'rehype-wrap-all'
 
 import { UI, FEATURES } from '../src/config'
+import { getFeature } from '../src/utils/features'
 
 import type { RemarkPlugins, RehypePlugins } from 'astro'
 import type { PropertiesFromTextDirective } from 'remark-directive-sugar'
@@ -61,9 +62,7 @@ export const remarkPlugins: RemarkPlugins = [
   remarkMath,
   remarkHasMath,
   remarkReadingTime,
-  ...(Array.isArray(FEATURES.ogImage) && FEATURES.ogImage[0]
-    ? [remarkGenerateOgImage]
-    : []),
+  ...(getFeature(FEATURES.ogImage) ? [remarkGenerateOgImage] : []),
 ]
 
 function elHasImage(el: Parameters<CreateProperties>[0]): boolean {

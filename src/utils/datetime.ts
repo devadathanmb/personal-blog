@@ -1,27 +1,31 @@
 import { SITE } from '../config'
 
 /**
- * Formats a given date into a human-readable string.
+ * Formats a given date into a human-readable string, as the day it was for the
+ * author: builds run in UTC, where a late evening is still the day before.
  */
-export function formatDate(d: Date | string, showYear = true, useUTC = false) {
+export function formatDate(d: Date | string, showYear = true) {
   const date = typeof d === 'string' ? new Date(d) : d
   if (isNaN(date.getTime())) throw new Error('Invalid Date')
 
   const options: Intl.DateTimeFormatOptions = {
     month: 'short',
     day: 'numeric',
+    timeZone: SITE.timezone,
     ...(showYear && { year: 'numeric' }),
-    ...(useUTC && { timeZone: 'UTC' }),
   }
 
   return date.toLocaleDateString(SITE.lang, options)
 }
 
 /**
- * Gets the year from a given date.
+ * Gets the year of a given date, for the author.
  */
-export function getYear(a: Date | string | number) {
-  return new Date(a).getFullYear()
+export function getYear(date: Date): string {
+  return date.toLocaleDateString('en', {
+    year: 'numeric',
+    timeZone: SITE.timezone,
+  })
 }
 
 /**
@@ -41,7 +45,8 @@ export function getCurrentFormattedTime() {
  * Returns a human-readable relative time string from a Unix timestamp (seconds).
  */
 export function getRelativeTime(uts: number): string {
-  const diffSeconds = Math.floor(Date.now() / 1000 - uts)
+  // A visitor's clock can run behind the server's.
+  const diffSeconds = Math.max(0, Math.floor(Date.now() / 1000 - uts))
   if (diffSeconds < 60) return `${diffSeconds}s ago`
   const diffMinutes = Math.floor(diffSeconds / 60)
   if (diffMinutes < 60) return `${diffMinutes}m ago`

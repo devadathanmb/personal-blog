@@ -254,3 +254,115 @@ for (const [name, origin_url, href] of [
     await expect(page.locator('#np-track')).toHaveAttribute('href', href)
   })
 }
+
+test('the watching pill loads after coming back mid-request', async ({
+  page,
+}) => {
+  const gate = Promise.withResolvers<void>()
+  let requests = 0
+  await page.route('**/api/watching', async (route) => {
+    const title = `Film ${++requests}`
+    if (requests === 1) await gate.promise
+    await route.fulfill({
+      json: {
+        latest: { title, subtitle: 'Movie', watchedAt: 1_700_000_000 },
+        current: null,
+      },
+    })
+  })
+  const firstRequest = page.waitForRequest('**/api/watching')
+  await page.goto('/now/', { waitUntil: 'domcontentloaded' })
+  await firstRequest
+  await page.locator('nav a[href="/blog/"]').first().click()
+  await expect(page).toHaveURL(/\/blog\/$/)
+  await page.goBack()
+  const title = page.locator('#simkl-title')
+  await expect(title).toHaveText('Film 2')
+  gate.resolve()
+  await expect(title).toHaveText('Film 2')
+})
+
+test('a scrolling song title keeps its place when the same song is reported', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: [
+            {
+              track_metadata: {
+                track_name: 'A long playing track '.repeat(8),
+                artist_name: 'Artist',
+              },
+            },
+          ],
+        },
+      },
+    })
+  )
+  await page.goto('/now/')
+  await page.clock.runFor(1000)
+  const copy = page.locator('#np-track-wrapper .np-dup')
+  await expect(copy).toHaveCount(1)
+  await copy.evaluate((el) => el.setAttribute('data-first', ''))
+  const refresh = page.waitForResponse('**/playing-now')
+  await page.clock.runFor(30_000)
+  await (await refresh).finished()
+  await page.clock.runFor(1000)
+  await expect(copy).toHaveCount(1)
+  await expect(copy).toHaveAttribute('data-first', '')
+})
+
+test('only a theme picked with the button is remembered', async ({ page }) => {
+  const html = page.locator('html')
+  const stored = () => page.evaluate(() => localStorage.getItem('theme'))
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/blog/')
+  await expect(html).not.toHaveClass(/dark/)
+  expect(await stored()).toBeNull()
+
+  // Changed while the site was closed.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expect(html).toHaveClass(/dark/)
+
+  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await expect(html).not.toHaveClass(/dark/)
+  expect(await stored()).toBe('light')
+  await page.reload()
+  await expect(html).not.toHaveClass(/dark/)
+  await page.locator('nav a[href="/now/"]').first().click()
+  await expect(page).toHaveURL(/\/now\/$/)
+  await expect(html).not.toHaveClass(/dark/)
+})
+
+test('everything works with site data blocked', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException('Access is denied', 'SecurityError')
+        },
+      })
+  })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  const html = page.locator('html')
+  await expect(html).toHaveClass(/dark/)
+  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await expect(html).not.toHaveClass(/dark/)
+  // The sun still answers to being dragged.
+  await page.locator('day-arc input').fill('720')
+  await expect(page.locator('day-arc [data-part="time"]')).toHaveText(
+    '12:00 pm'
+  )
+  await page.goto('/blog/')
+  await page.locator('#search-switch').click()
+  await page.locator('#search-input').fill('linux')
+  await expect(page.locator('#search-content a').first()).toBeVisible()
+  expect(errors).toEqual([])
+})

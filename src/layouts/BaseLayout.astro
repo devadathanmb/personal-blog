@@ -14,6 +14,7 @@ import Backdrop from '~/components/base/Backdrop.astro'
 import HCard from '~/components/base/HCard.astro'
 
 import { SITE, UI, FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 import { withBasePath } from '~/utils/path'
 
 import type { BgType } from '~/types'
@@ -43,10 +44,8 @@ const {
 
 let style: Record<string, string> = {}
 
-const { slideEnterAnim } = FEATURES
-const enableSlideEnterAnim = Array.isArray(slideEnterAnim) && slideEnterAnim[0]
-if (enableSlideEnterAnim)
-  style['--enter-step'] = `${slideEnterAnim[1].enterStep}ms`
+const slideEnterAnim = getFeature(FEATURES.slideEnterAnim)
+if (slideEnterAnim) style['--enter-step'] = `${slideEnterAnim.enterStep}ms`
 
 const {
   externalLink: { newTab, cursorType },
@@ -66,7 +65,7 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
     class="relative flex flex-col min-h-screen
       font-sans text-gray-700 dark:text-gray-200"
     style={Object.keys(style).length !== 0 ? style : undefined}
-    data-no-sliding={enableSlideEnterAnim ? undefined : ''}
+    data-no-sliding={slideEnterAnim ? undefined : ''}
     data-sky-time={skyTime}
   >
     <!-- Background -->

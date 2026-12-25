@@ -18,7 +18,13 @@ let catalogue: Promise<number[]> | undefined
 
 /** Fetched on the first dark sky; daytime visitors never download it. */
 export function loadStars(): Promise<number[]> {
-  catalogue ??= import('~/data/stars.json').then((module) => module.default)
+  catalogue ??= import('~/data/stars.json')
+    .then((module) => module.default)
+    .catch((error: unknown) => {
+      // Try again on the next dark sky rather than staying empty.
+      catalogue = undefined
+      throw error
+    })
   return catalogue
 }
 
