@@ -315,6 +315,41 @@ test('a scrolling song title keeps its place when the same song is reported', as
   await expect(copy).toHaveAttribute('data-first', '')
 })
 
+test('a song title that grows after it was measured starts to scroll', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: [
+            {
+              track_metadata: {
+                track_name: 'A short title',
+                // Keeps the pill at its full width throughout.
+                artist_name: 'A long artist name '.repeat(8),
+              },
+            },
+          ],
+        },
+      },
+    })
+  )
+  await page.goto('/now/')
+  await page.clock.runFor(1000)
+  await expect(page.locator('#np-artist-time-wrapper .np-dup')).toHaveCount(1)
+  const copy = page.locator('#np-track-wrapper .np-dup')
+  await expect(copy).toHaveCount(0)
+  // As when a wider font arrives late.
+  await page.addStyleTag({ content: '#np-track { letter-spacing: 1em }' })
+  const refresh = page.waitForResponse('**/playing-now')
+  await page.clock.runFor(30_000)
+  await (await refresh).finished()
+  await page.clock.runFor(1000)
+  await expect(copy).toHaveCount(1)
+})
+
 test('only a theme picked with the button is remembered', async ({ page }) => {
   const html = page.locator('html')
   const stored = () => page.evaluate(() => localStorage.getItem('theme'))
@@ -355,6 +390,11 @@ test('everything works with site data blocked', async ({ page }) => {
   await expect(html).toHaveClass(/dark/)
   await page.getByRole('switch', { name: 'Dark mode' }).click()
   await expect(html).not.toHaveClass(/dark/)
+  await page.locator('nav a[href="/now/"]').first().click()
+  await expect(page).toHaveURL(/\/now\/$/)
+  await expect(page.locator('.now-playing-widget')).toBeVisible()
+  await expect(html).not.toHaveClass(/dark/)
+  await page.goto('/')
   // The sun still answers to being dragged.
   await page.locator('day-arc input').fill('720')
   await expect(page.locator('day-arc [data-part="time"]')).toHaveText(

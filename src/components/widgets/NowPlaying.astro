@@ -201,9 +201,10 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     if (!textEl) return
 
     // Asked again every 30 seconds, mostly with the same answer: starting over
-    // would make a scrolling title jump back to its beginning.
+    // would make a scrolling title jump back to its beginning. The text's own
+    // width counts too, as it changes when a font arrives late.
     const describe = () =>
-      `${wrapper.offsetWidth} ${reducedMotion.matches} ${text}`
+      `${wrapper.offsetWidth} ${textEl.scrollWidth} ${reducedMotion.matches} ${text}`
     if (wrapper.dataset.shown === describe()) return
 
     // Reset any previous marquee state
@@ -222,7 +223,6 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
         // Gone, replaced by a newer text, or already measured.
         if (!wrapper.isConnected || textEl.textContent !== text) return
         if (wrapper.dataset.shown === describe()) return
-        wrapper.dataset.shown = describe()
 
         const textW = textEl.scrollWidth
         if (!reducedMotion.matches && textW > wrapper.offsetWidth) {
@@ -239,6 +239,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
           wrapper.style.setProperty('--np-duration', `${shift / SPEED}s`)
           wrapper.classList.add('is-scrolling')
         }
+        // Last, because scrolling lets the text take its full width.
+        wrapper.dataset.shown = describe()
       })
     )
   }

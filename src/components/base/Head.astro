@@ -108,8 +108,9 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
     try {
       storedTheme = localStorage.getItem('theme')
     } catch {
-      // Visitors can block site data; they get their system's theme.
+      // Visitors can block site data; their choice then lasts until they leave.
     }
+    storedTheme ||= window.pickedTheme
     const prefersDark = window.matchMedia(
       '(prefers-color-scheme: dark)'
     ).matches

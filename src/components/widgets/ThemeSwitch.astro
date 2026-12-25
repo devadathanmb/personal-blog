@@ -88,6 +88,7 @@
   window
     .matchMedia('(prefers-color-scheme: dark)')
     .addEventListener('change', ({ matches }) => {
+      window.pickedTheme = undefined
       local.remove('theme')
       syncTheme(matches)
     })
@@ -101,7 +102,8 @@
       const toggle = () => {
         isDark = !document.documentElement.classList.contains('dark')
         syncTheme(isDark, currentTarget)
-        local.set('theme', isDark ? 'dark' : 'light')
+        window.pickedTheme = isDark ? 'dark' : 'light'
+        local.set('theme', window.pickedTheme)
       }
 
       const isAppearanceTransition =
