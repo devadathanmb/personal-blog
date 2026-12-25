@@ -79,8 +79,13 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(location)}`
   .lw-time-icon {
     font-size: 1.25rem;
   }
+  /* Sized by eye to the pin and clock beside it: the animated icons fill far
+     more of their box, so they need a smaller size. */
   .lw-weather-icon-sized {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
+  }
+  .lw-weather-icon-sized.weather-animated {
+    font-size: 1rem;
   }
 
   /* Phones: place and weather on the left, the clock on the right. */
