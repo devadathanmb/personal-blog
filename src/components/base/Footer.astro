@@ -25,31 +25,33 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
 
 <footer class="slide-enter animate-delay-1600! px-7 mt-auto mb-8">
   <div class="prose mx-auto op-85 footer-inner">
-    <div class="flex flex-col sm:flex-row sm:justify-between items-center text-sm whitespace-nowrap">
-      <div class="flex lt-sm:flex-col items-center gap-1">
-        <span>{copyrightText}</span>
-        <span class="lt-sm:hidden">&nbsp;|&nbsp;</span>
-        <span class="flex items-center gap-1">
-          Built with
-          <div class="i-ri-heart-fill heart-icon" aria-hidden="true"></div>
-          using
-          <a
-            href="https://astro.build"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="astro-link inline-flex items-center gap-1"
-            title="Built with Astro"
-          >
-            <div
-              class="i-simple-icons-astro astro-icon"
-              aria-hidden="true"
-            ></div>
-          </a>
-        </span>
-      </div>
+    <div class="footer-grid">
+      <span class="footer-copyright">{copyrightText}</span>
+      <span class="footer-built">
+        Built with
+        <span class="i-ri-heart-fill heart-icon" aria-hidden="true"></span>
+        using
+        <a
+          href="https://astro.build"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="astro-link"
+          title="Built with Astro"
+          aria-label="Astro"
+        >
+          <span
+            class="i-simple-icons-astro astro-icon"
+            aria-hidden="true"
+          ></span>
+        </a>
+      </span>
       {commitHash !== 'unknown' && (
-        <div class="mt-2 sm:mt-0 flex items-center gap-1">
-          <span>Deployed commit:</span>
+        <div class="footer-commit">
+          <span class="footer-commit-label">Deployed commit:</span>
+          <span
+            class="i-ri-git-commit-line footer-commit-icon"
+            aria-hidden="true"
+          />
           <a
             class="font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
             href={`${githubRepo}/commit/${commitHash}`}
@@ -71,6 +73,61 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     padding-top: 1.5rem;
   }
 
+  /* Phones: two lines on the same left edge as the page. The right end stays
+     empty because the back-to-top button rests there. From 50rem: one line,
+     where the column is clear of the button. */
+  .footer-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .footer-built,
+  .footer-commit {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .footer-copyright {
+    grid-column: 1 / -1;
+  }
+  .footer-commit-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  @media (max-width: 49.99rem) {
+    /* The icon stands in for the label; screen readers still get the words. */
+    .footer-commit-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  @media (min-width: 50rem) {
+    .footer-grid {
+      grid-template-columns: auto 1fr auto;
+      gap: 0;
+    }
+    .footer-copyright {
+      grid-column: auto;
+    }
+    .footer-built::before {
+      content: '|';
+      margin-inline: 0.5rem 0.25rem;
+    }
+    .footer-commit {
+      justify-self: end;
+    }
+    .footer-commit-icon {
+      display: none;
+    }
+  }
+
   /* ── Heart icon ── */
   .heart-icon {
     color: #ef4444;
@@ -81,6 +138,10 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
 
   /* ── Astro icon & text ── */
   .astro-link {
+    display: inline-flex;
+    /* A bigger tap area without moving anything. */
+    margin: -0.5rem;
+    padding: 0.5rem;
     text-decoration: none !important;
     border-bottom: none !important;
   }
