@@ -1,9 +1,11 @@
 import { FEATURES } from '~/config'
 
+import type { CloudLight } from '~/utils/clouds'
 import type { CurrentWeather } from '~/utils/weather'
 
 type Rgba = [r: number, g: number, b: number, a: number]
-type Theme = 'light' | 'dark'
+type Rgb = CloudLight['lit']
+export type Theme = 'light' | 'dark'
 
 interface SkyColors {
   /** Tint at the very top of the page. */
@@ -31,9 +33,19 @@ export interface Sun {
 const DAY_MS = 86_400_000
 const RAD = Math.PI / 180
 
+/** Days since noon UTC on 1 January 2000. */
+const daysSince2000 = (date: Date) =>
+  date.getTime() / DAY_MS + 2440587.5 - 2451545
+
+/** Which part of the turning sky is due south at a longitude. */
+export function getSiderealDegrees(date: Date, lon: number): number {
+  const hours = 18.697374558 + 24.06570982441908 * daysSince2000(date)
+  return (hours % 24) * 15 + lon
+}
+
 /** Low-precision solar position, good to a fraction of a degree. */
 export function getSun(date: Date, lat: number, lon: number): Sun {
-  const days = date.getTime() / DAY_MS + 2440587.5 - 2451545
+  const days = daysSince2000(date)
   const meanLongitude = 280.46 + 0.9856474 * days
   const meanAnomaly = (357.528 + 0.9856003 * days) * RAD
   const longitude =
@@ -47,8 +59,7 @@ export function getSun(date: Date, lat: number, lon: number): Sun {
     Math.cos(longitude)
   )
   const declination = Math.asin(Math.sin(obliquity) * Math.sin(longitude))
-  const siderealDegrees = (18.697374558 + 24.06570982441908 * days) * 15 + lon
-  const hourAngle = siderealDegrees * RAD - rightAscension
+  const hourAngle = getSiderealDegrees(date, lon) * RAD - rightAscension
 
   const altitude = Math.asin(
     Math.sin(lat * RAD) * Math.sin(declination) +
@@ -204,6 +215,58 @@ export function getSkyVars(
 /** How far the blue thins out around the sun: most when it sits on the horizon. */
 export function getClearing({ altitude }: Sun): number {
   return 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))
+}
+
+/** How dark it is: 0 while the sky has light, 1 once the faint stars are out. */
+export function getDarkness({ altitude }: Sun): number {
+  return Math.max(0, Math.min(1, (-altitude - 5) / 9))
+}
+
+/** The moon's age as a share of its cycle: 0 new, 0.25 half and growing, 0.5 full. */
+export function getMoonPhase(date: Date): number {
+  const days = daysSince2000(date)
+  const elongation = (297.8502 + 12.19074912 * days) * RAD
+  const moonAnomaly = (134.9634 + 13.06499295 * days) * RAD
+  const sunAnomaly = (357.5291 + 0.98560028 * days) * RAD
+  const angle =
+    elongation / RAD +
+    6.289 * Math.sin(moonAnomaly) -
+    2.1 * Math.sin(sunAnomaly) +
+    1.274 * Math.sin(2 * elongation - moonAnomaly) +
+    0.658 * Math.sin(2 * elongation)
+  return (((angle % 360) + 360) % 360) / 360
+}
+
+const CLOUD_LIGHT: Record<
+  Theme,
+  Record<'day' | 'low' | 'night', CloudLight>
+> = {
+  light: {
+    day: { lit: [255, 255, 255], shade: [170, 187, 210], alpha: 0.7 },
+    low: { lit: [255, 226, 204], shade: [188, 160, 184], alpha: 0.6 },
+    night: { lit: [206, 210, 230], shade: [184, 189, 214], alpha: 0.45 },
+  },
+  dark: {
+    day: { lit: [186, 206, 228], shade: [58, 78, 106], alpha: 0.32 },
+    low: { lit: [244, 158, 126], shade: [82, 62, 98], alpha: 0.38 },
+    night: { lit: [74, 84, 124], shade: [26, 32, 58], alpha: 0.4 },
+  },
+}
+
+/** What the clouds look like in this light: white, then lit from below, then dim. */
+export function getCloudLight(sun: Sun, theme: Theme): CloudLight {
+  const { day, low, night } = CLOUD_LIGHT[theme]
+  const { altitude } = sun
+  const [from, to, t] =
+    altitude > 3
+      ? [low, day, Math.min(1, (altitude - 3) / 14)]
+      : [night, low, Math.max(0, (altitude + 9) / 12)]
+  const blend = (a: number, b: number) => a + (b - a) * t
+  return {
+    lit: [0, 1, 2].map((i) => blend(from.lit[i]!, to.lit[i]!)) as Rgb,
+    shade: [0, 1, 2].map((i) => blend(from.shade[i]!, to.shade[i]!)) as Rgb,
+    alpha: blend(from.alpha, to.alpha),
+  }
 }
 
 /** What you'd call this part of the day, looking up. */

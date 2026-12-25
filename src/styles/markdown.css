@@ -7,7 +7,7 @@
 /* Prose Complement */
 .prose {
   --fg-light: #888;
-  --fg: #555;
+  --fg: #474747;
   --fg-deep: #222;
   --fg-deeper: var(--c-text);
 
