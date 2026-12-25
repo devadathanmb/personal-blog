@@ -4,6 +4,7 @@ import remarkDirective from 'remark-directive'
 import remarkDirectiveSugar from 'remark-directive-sugar'
 import remarkImgattr from 'remark-imgattr'
 import remarkMath from 'remark-math'
+import remarkKeepTimes from './remark-keep-times'
 import remarkReadingTime from './remark-reading-time'
 import remarkHasMath from './remark-has-math'
 import remarkGenerateOgImage from './remark-generate-og-image'
@@ -25,6 +26,7 @@ import type { CreateProperties } from 'rehype-external-links'
 export const remarkPlugins: RemarkPlugins = [
   // https://github.com/remarkjs/remark-directive
   remarkDirective,
+  remarkKeepTimes,
   // https://github.com/lin-stephanie/remark-directive-sugar
   [
     remarkDirectiveSugar,
