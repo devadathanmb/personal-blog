@@ -6,7 +6,10 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "playwright test",
+    "test": "pnpm run test:unit && pnpm run test:e2e",
+    "test:unit": "playwright test --config playwright.unit.config.ts",
+    "test:e2e": "playwright test",
+    "verify": "pnpm run \"/^(check|lint|format|test:unit)$/\" && pnpm run test:e2e",
     "astro": "astro",
     "sync": "astro sync",
     "dev": "astro dev",
@@ -53,6 +56,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "globals": "^17.15.1",
     "html-entities": "^2.6.1",
+    "katex": "^0.18.2",
     "lint-staged": "^17.7.1",
     "mdast-util-to-string": "^4.0.0",
     "nprogress": "^0.2.0",
@@ -96,7 +100,7 @@
     ],
     "overrides": {
       "css-what": "^8.1.0",
-      "katex": "^0.18.2"
+      "katex": "$katex"
     },
     "patchedDependencies": {
       "remark-imgattr@1.1.1": "patches/remark-imgattr@1.1.1.patch"

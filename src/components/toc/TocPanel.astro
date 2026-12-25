@@ -2,6 +2,7 @@
 import TocItem from '~/components/toc/TocItem.astro'
 import { generateToc } from '~/utils/toc'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
 import type { MarkdownHeading } from 'astro'
 
@@ -19,9 +20,9 @@ type Props =
 
 const { headings = [], anchors = [], style } = Astro.props
 
-const { toc } = FEATURES
-if (!toc || (Array.isArray(toc) && !toc[0])) return
-const { minHeadingLevel, maxHeadingLevel } = toc[1]
+const toc = getFeature(FEATURES.toc)
+if (!toc) return
+const { minHeadingLevel, maxHeadingLevel } = toc
 const specHeadings = generateToc(headings, minHeadingLevel, maxHeadingLevel)
 ---
 

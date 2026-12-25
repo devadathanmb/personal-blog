@@ -1,3 +1,6 @@
+// Relative: unocss.config.ts loads this file, outside Vite and its `~/` alias.
+import { session } from './storage'
+
 export interface CurrentWeather {
   temp: number
   code: number
@@ -68,7 +71,7 @@ const pending = new Map<string, Promise<CurrentWeather | null>>()
 
 function readCache(key: string): CurrentWeather | null {
   try {
-    const { at, weather } = JSON.parse(sessionStorage.getItem(key) ?? '')
+    const { at, weather } = JSON.parse(session.get(key) ?? '')
     return Date.now() - at < CACHE_MS ? weather : null
   } catch {
     return null
@@ -89,7 +92,7 @@ async function requestWeather(
       timezone: 'auto',
     }).toString()
 
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
     if (!res.ok) return null
     const { current } = await res.json()
     const weather: CurrentWeather = {
@@ -98,11 +101,7 @@ async function requestWeather(
       isDay: current.is_day === 1,
       cloudCover: current.cloud_cover,
     }
-    try {
-      sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), weather }))
-    } catch {
-      // Storage can be blocked; the reading still works, just uncached.
-    }
+    session.set(key, JSON.stringify({ at: Date.now(), weather }))
     return weather
   } catch {
     return null

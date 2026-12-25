@@ -28,7 +28,7 @@ export default defineConfig(
   astro.configs['jsx-a11y-recommended'],
   prettier,
   {
-    files: ['src/**/*.ts', 'worker/**/*.ts', 'plugins/**/*.ts'],
+    files: ['{src,worker,plugins,tests}/**/*.ts'],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',

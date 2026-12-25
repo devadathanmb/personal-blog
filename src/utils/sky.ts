@@ -1,4 +1,5 @@
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
 import type { CloudLight } from '~/utils/clouds'
 import type { CurrentWeather } from '~/utils/weather'
@@ -290,8 +291,6 @@ export function getRain(code: number): number {
 }
 
 export function getHomeCoords(): { lat: number; lon: number } | null {
-  const { location } = FEATURES
-  if (!Array.isArray(location) || !location[0]) return null
-  const { lat, lon } = location[1]
-  return lat === undefined || lon === undefined ? null : { lat, lon }
+  const home = getFeature(FEATURES.location)
+  return home && { lat: home.lat, lon: home.lon }
 }

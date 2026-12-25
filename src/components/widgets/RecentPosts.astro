@@ -2,7 +2,7 @@
 import { getFilteredPosts, getSortedPosts } from '~/utils/data'
 import type { CollectionEntry } from 'astro:content'
 import { formatDate } from '~/utils/datetime'
-import { withBasePath, postTitleTransitionName } from '~/utils/path'
+import { getPostPath, postTitleTransitionName } from '~/utils/path'
 
 interface Props {
   /** How many of the newest blog posts and thoughts (combined) to list. */
@@ -34,7 +34,7 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
     <ul>
       {posts.map((post) => (
         <li>
-          <a href={withBasePath(`/${post.collection}/${post.id}/`)}>
+          <a href={getPostPath(post)}>
             <span
               class="recent-posts-title post-link-title"
               transition:name={postTitleTransitionName(

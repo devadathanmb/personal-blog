@@ -2,14 +2,13 @@
 import PillWidget from './PillWidget.astro'
 import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
-const { github } = FEATURES
-const enabled = Array.isArray(github) && github[0]
-const { username = '' } = enabled ? github[1] : {}
+const username = getFeature(FEATURES.github)?.username
 const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
 ---
 
-{enabled && username && (
+{username && (
   <PillWidget class="github-widget" data-username={username}>
     <div slot="icon" class:list={[ICON_CLASS, 'github-icon']} />
     <a
@@ -133,7 +132,10 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
       //    so the newest activity can take a few minutes to appear.
       const res = await fetch(
         `https://api.github.com/users/${username}/events/public?per_page=30`,
-        { headers: { Accept: 'application/vnd.github+json' } }
+        {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: AbortSignal.timeout(10_000),
+        }
       )
       if (!res.ok) return null
       const events: GitHubEvent[] = await res.json()
@@ -167,6 +169,7 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
     const metaEl = widget.querySelector<HTMLElement>('#gh-meta')
 
     const result = await fetchLatestActivity(username)
+    if (!widget.isConnected) return
 
     if (linkEl && result) linkEl.href = result.url
     if (messageEl) {

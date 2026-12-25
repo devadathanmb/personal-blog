@@ -1,13 +1,13 @@
 ---
 // Today, drawn: the sun's real path over home from midnight to midnight, with
-// the sun where it is now, or the moon in its real phase after dark. Dragging it takes the page's sky along (Sky.astro
-// listens for `sky:scrub`); letting go returns to the present.
+// the sun where it is now, or the moon in its real phase after dark. Dragging it
+// takes the page's sky along (Sky.astro listens for `sky:scrub`); letting go
+// returns to the present.
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
-const { location, nowPlaying } = FEATURES
-const home = Array.isArray(location) && location[0] ? location[1] : null
-const username =
-  Array.isArray(nowPlaying) && nowPlaying[0] ? nowPlaying[1].username : ''
+const home = getFeature(FEATURES.location)
+const username = getFeature(FEATURES.nowPlaying)?.username
 ---
 
 {home && (
@@ -352,6 +352,7 @@ const username =
   import { getRelativeTime } from '~/utils/datetime'
   import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
   import { describeSun, getHomeCoords, getMoonPhase, getSun } from '~/utils/sky'
+  import { local } from '~/utils/storage'
   import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
 
   import type { Track } from '~/utils/listenbrainz'
@@ -403,7 +404,7 @@ const username =
       if (!home) return
       this.drawDay()
       this.dataset.ready = ''
-      if (!localStorage.getItem(HINT_KEY)) this.dataset.hint = ''
+      if (!local.get(HINT_KEY)) this.dataset.hint = ''
 
       const arrive = this.now()
       if (reduceMotion.matches) this.show(arrive)
@@ -543,7 +544,7 @@ const username =
       window.clearTimeout(this.returning)
       this.dragging = true
       delete this.dataset.hint
-      localStorage.setItem(HINT_KEY, '1')
+      local.set(HINT_KEY, '1')
       const from = this.shown
       this.show(Number(this.slider.value))
       this.tick(from, this.shown)

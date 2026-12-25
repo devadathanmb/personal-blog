@@ -5,11 +5,12 @@
 
 <script>
   import { FEATURES } from '~/config'
+  import { getFeature } from '~/utils/features'
 
   const giscusThemeLight = `${location.origin}/giscus/light.css`
   const giscusThemeDark = `${location.origin}/giscus/dark.css`
 
-  const giscusConfig = Array.isArray(FEATURES.giscus) && FEATURES.giscus[1]
+  const giscusConfig = getFeature(FEATURES.giscus)
   const giscusTemplateScript = document.createElement('script')
 
   Object.entries({

@@ -1,9 +1,9 @@
 # exclude formatting
 pnpm-lock.yaml
+plugins/fonts/
 *.md
 
-# avoid error due to incorrect processing
-SearchSwitch.astro
+# local output
 /agent-workspace/
 /test-results/
 

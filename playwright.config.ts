@@ -7,7 +7,8 @@ const serve =
   'pnpm exec astro preview --host 127.0.0.1 --port 4329 --ignore-lock'
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests/e2e',
+  outputDir: './test-results/e2e',
   fullyParallel: true,
   forbidOnly: isCI,
   // A retry records a trace; a test that only passes on retry is reported flaky.

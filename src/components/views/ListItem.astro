@@ -3,7 +3,7 @@ import { Image } from 'astro:assets'
 
 import Link from '~/components/base/Link.astro'
 
-import { withBasePath, postTitleTransitionName } from '~/utils/path'
+import { getPostPath, postTitleTransitionName } from '~/utils/path'
 import { formatDate } from '~/utils/datetime'
 
 import type { ImageMetadata } from 'astro'
@@ -11,7 +11,7 @@ import type { ImageMetadata } from 'astro'
 interface Props {
   collectionType: string
   idx: number
-  postSlug?: string
+  postSlug: string
   title: string
   description?: string
   tags?: string[]
@@ -53,12 +53,12 @@ const {
         : '~ items-center lt-md:(col items-start) gap-2'
     }
     class="list-item border-b-none! op-100! mb-6 mt-2"
-    href={redirect ? redirect : withBasePath(`/${collectionType}/${postSlug}/`)}
+    href={redirect || getPostPath({ collection: collectionType, id: postSlug })}
     external={redirect ? true : false}
     enableNewTabWarning={redirect ? true : false}
   >
     <Fragment slot="title">
-      {postSlug && !redirect ? (
+      {!redirect ? (
         <span
           class="post-title-vt post-link-title"
           transition:name={postTitleTransitionName(collectionType, postSlug)}

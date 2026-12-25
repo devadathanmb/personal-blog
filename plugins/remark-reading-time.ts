@@ -1,16 +1,17 @@
 import getReadingTime from 'reading-time'
 import { toString } from 'mdast-util-to-string'
 
+import type { RemarkPlugin } from '@astrojs/markdown-remark'
+
 /**
  * Used to add a reading time property to the frontmatter of your Markdown or MDX files.
  *
  * @see https://docs.astro.build/en/recipes/reading-time/
  */
-function remarkReadingTime() {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error
+const remarkReadingTime: RemarkPlugin = () => {
   return (tree, file) => {
-    const { frontmatter } = file.data.astro
+    const frontmatter = file.data.astro?.frontmatter
+    if (!frontmatter) return
     if (frontmatter.minutesRead || frontmatter.minutesRead === 0) return
 
     const textOnPage = toString(tree)
