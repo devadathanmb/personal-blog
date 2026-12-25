@@ -1,7 +1,7 @@
 ---
 import Link from '~/components/base/Link.astro'
-import { withBasePath } from '~/utils/path'
-import type { SeriesNavData } from '~/utils/data'
+import { getPostPath } from '~/utils/path'
+import type { SeriesNavData } from '~/utils/post-nav'
 
 interface Props {
   seriesNav: SeriesNavData
@@ -17,7 +17,7 @@ const { seriesName, position, total, prevPost, nextPost } = seriesNav
   </span>
   {prevPost ? (
     <Link
-      href={withBasePath(`/blog/${prevPost.id}`)}
+      href={getPostPath(prevPost)}
       class="op-85! hover:op-100! transition-opacity no-underline! block"
     >
       ← {prevPost.data.title}
@@ -27,7 +27,7 @@ const { seriesName, position, total, prevPost, nextPost } = seriesNav
   )}
   {nextPost ? (
     <Link
-      href={withBasePath(`/blog/${nextPost.id}`)}
+      href={getPostPath(nextPost)}
       class="op-85! hover:op-100! transition-opacity no-underline! block"
     >
       {nextPost.data.title} →

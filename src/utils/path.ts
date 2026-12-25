@@ -23,6 +23,11 @@ export function resolvePath(pathname: string): string {
   return withBasePath(ensureTrailingSlash(pathname))
 }
 
+/** The page of a post. */
+export function getPostPath(post: { collection: string; id: string }): string {
+  return resolvePath(`/${post.collection}/${post.id}`)
+}
+
 /**
  * View-transition name shared by a post's title in lists and its page heading,
  * so the title glides between the two on navigation. Must be a valid CSS ident.

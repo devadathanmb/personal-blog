@@ -9,6 +9,7 @@ export const SITE: Site = {
   author: 'Devadathan M B',
   lang: 'en',
   ogLocale: 'en_US',
+  timezone: 'Asia/Kolkata',
   imageDomains: [],
 }
 
@@ -164,7 +165,7 @@ export const FEATURES: Features = {
     true,
     {
       label: 'Kerala, India',
-      timezone: 'Asia/Kolkata',
+      timezone: SITE.timezone,
       lat: 10.306808,
       lon: 76.334108,
     },

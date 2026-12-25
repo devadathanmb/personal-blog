@@ -1,4 +1,4 @@
-import { basename, dirname } from 'node:path'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 
@@ -8,11 +8,14 @@ import sharp from 'sharp'
 import chalk from 'chalk'
 
 import { formatDate, getCurrentFormattedTime } from '../src/utils/datetime'
+import { getFeature } from '../src/utils/features'
 import { checkFileExistsInDir } from '../src/utils/fs'
+import { getOgImageName } from '../src/utils/og'
 import { ogImageMarkup } from './og-template/markup'
 import backgroundBase64 from './og-template/base64'
 import { FEATURES, SITE } from '../src/config'
 
+import type { RemarkPlugin } from '@astrojs/markdown-remark'
 import type { SatoriOptions } from 'satori'
 import type { html } from 'satori-html'
 import type { OgBgType } from '../src/types'
@@ -100,19 +103,28 @@ export async function generateOgImage(
 }
 
 /**
+ * The path a source file is served at: `src/content/blog/2024/cs50.md` and
+ * `src/pages/blog/index.mdx` become `blog/2024/cs50` and `blog`.
+ */
+function getPagePath(file: string): string {
+  return relative(resolve('src'), resolve(file))
+    .replaceAll('\\', '/')
+    .replace(/^(content|pages)\//, '')
+    .replace(/(\/index)?\.mdx?$/, '')
+}
+
+/**
  * Used to generate {@link https://ogp.me/ Open Graph} images.
  *
  * @see https://github.com/vfile/vfile
  */
-function remarkGenerateOgImage() {
+const remarkGenerateOgImage: RemarkPlugin = () => {
   // get config
-  const ogImage = FEATURES.ogImage
-  if (!(Array.isArray(ogImage) && ogImage[0])) return
+  const config = getFeature(FEATURES.ogImage)
+  if (!config) return
 
-  const { authorOrBrand, fallbackTitle, fallbackBgType } = ogImage[1]
+  const { authorOrBrand, fallbackTitle, fallbackBgType } = config
 
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error
   return async (_tree, file) => {
     // regenerate fallback
     if (!checkFileExistsInDir('public/og-images', 'og-image.png')) {
@@ -125,26 +137,21 @@ function remarkGenerateOgImage() {
     }
 
     // check filename
-    const filename = file.basename
-    if (!filename || !(filename.endsWith('.md') || filename.endsWith('.mdx')))
-      return
+    if (!/\.mdx?$/.test(file.path ?? '')) return
+
+    const frontmatter = file.data.astro?.frontmatter
+    if (!frontmatter) return
 
     // check draft & redirect
-    const draft = file.data.astro.frontmatter.draft
-    const redirect = file.data.astro.frontmatter.redirect
-    if (draft || redirect) return
+    if (frontmatter.draft || frontmatter.redirect) return
 
     // check if it need to be skipped
-    const title = file.data.astro.frontmatter.title
-    if (!title || !title.trim().length) return
-    const ogImage = file.data.astro.frontmatter.ogImage
+    const { title, ogImage } = frontmatter
+    if (!title?.trim()) return
     if (ogImage === false) return
 
     // check if it has been generated
-    const extname = file.extname
-    const dirpath = file.dirname
-    let nameWithoutExt = basename(filename, extname)
-    if (nameWithoutExt === 'index') nameWithoutExt = basename(dirpath)
+    const nameWithoutExt = getOgImageName(getPagePath(file.path))
     if (checkFileExistsInDir('public/og-images', `${nameWithoutExt}.png`))
       return
 
@@ -158,14 +165,14 @@ function remarkGenerateOgImage() {
     }
 
     // get bgType — fall back if the resolved type has no static background image
-    const pageOgBgType = file.data.astro.frontmatter.bgType
+    const pageOgBgType = frontmatter.bgType
     const bgType =
       pageOgBgType && backgroundBase64[pageOgBgType as OgBgType]
         ? (pageOgBgType as OgBgType)
         : fallbackBgType
 
     // meta line: domain · date · reading time (posts only)
-    const { pubDate, minutesRead } = file.data.astro.frontmatter
+    const { pubDate, minutesRead } = frontmatter
     const meta = [
       new URL(SITE.website).hostname,
       pubDate && formatDate(new Date(pubDate)),

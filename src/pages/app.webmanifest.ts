@@ -1,6 +1,6 @@
 import { withBasePath } from '~/utils/path'
 
-export async function GET() {
+export function GET() {
   // https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest
   const manifest = {
     id: withBasePath('/'),

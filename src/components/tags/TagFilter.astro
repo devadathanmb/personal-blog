@@ -1,5 +1,6 @@
 ---
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
 interface Props {
   itemSelector?: string
@@ -9,9 +10,9 @@ interface Props {
 const { itemSelector = '[data-tags]', filterMode: filterModeOverride } =
   Astro.props
 
-const { tag } = FEATURES
-if (!tag || (Array.isArray(tag) && !tag[0])) return
-const filterMode = filterModeOverride ?? tag[1].filterMode
+const tag = getFeature(FEATURES.tag)
+if (!tag) return
+const filterMode = filterModeOverride ?? tag.filterMode
 ---
 
 <tag-filter data-filter-mode={filterMode} data-item-selector={itemSelector}>
@@ -19,6 +20,8 @@ const filterMode = filterModeOverride ?? tag[1].filterMode
 </tag-filter>
 
 <script>
+  import { session } from '~/utils/storage'
+
   const STORAGE_KEY_PREFIX = 'tag-filter:selected'
   const SYNC_EVENT = 'tag-filter:sync'
 
@@ -55,6 +58,9 @@ const filterMode = filterModeOverride ?? tag[1].filterMode
     }
 
     #init = () => {
+      // Left the page before the browser was idle.
+      if (!this.isConnected) return
+
       this.#items = Array.from(document.querySelectorAll(this.#selector))
       this.#buttons = Array.from(this.querySelectorAll('button[data-tag]'))
       this.#yearSections = Array.from(
@@ -180,11 +186,7 @@ const filterMode = filterModeOverride ?? tag[1].filterMode
     #broadcastSelection() {
       const selected = Array.from(this.#selected)
 
-      try {
-        sessionStorage.setItem(this.#storageKey, JSON.stringify(selected))
-      } catch {
-        // ignore storage errors
-      }
+      session.set(this.#storageKey, JSON.stringify(selected))
 
       document.dispatchEvent(
         new CustomEvent(SYNC_EVENT, {
@@ -197,12 +199,7 @@ const filterMode = filterModeOverride ?? tag[1].filterMode
     }
 
     #restoreFromStorage() {
-      let raw: string | null = null
-      try {
-        raw = sessionStorage.getItem(this.#storageKey)
-      } catch {
-        raw = null
-      }
+      const raw = session.get(this.#storageKey)
       if (!raw) return
 
       let parsed: unknown = null

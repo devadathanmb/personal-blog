@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { LiveWatching } from '../worker/live-watching'
-import worker from '../worker'
+import { LiveWatching } from '../../worker/live-watching'
+import worker from '../../worker'
 
 test('playback ignores outdated events, prefers playing and expires to history', async () => {
   const store = new Map<string, unknown>()

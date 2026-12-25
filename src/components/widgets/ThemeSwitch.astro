@@ -13,6 +13,8 @@
 </button>
 
 <script>
+  import { local } from '~/utils/storage'
+
   // related to #45
   const chooseFill = (): FillMode => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,10 +68,6 @@
     themeColor?.setAttribute('content', bgColor)
   }
 
-  const saveTheme = (isDark: boolean) => {
-    window.localStorage.setItem('theme', isDark ? 'dark' : 'light')
-  }
-
   const getThemeSwitchButton = () => {
     return document.getElementById('theme-switch')
   }
@@ -83,13 +81,14 @@
     updateAria(isDark, buttonElement)
     setColorScheme(isDark)
     setThemeColor()
-    saveTheme(isDark)
   }
 
-  /* Listening system changes */
+  /* Follow the system when it changes, and from then on: only a theme picked with
+     the button is remembered. */
   window
     .matchMedia('(prefers-color-scheme: dark)')
     .addEventListener('change', ({ matches }) => {
+      local.remove('theme')
       syncTheme(matches)
     })
 
@@ -102,6 +101,7 @@
       const toggle = () => {
         isDark = !document.documentElement.classList.contains('dark')
         syncTheme(isDark, currentTarget)
+        local.set('theme', isDark ? 'dark' : 'light')
       }
 
       const isAppearanceTransition =
@@ -123,7 +123,7 @@
 
       const transition = document.startViewTransition(() => toggle())
 
-      transition.ready.then(() => {
+      const reveal = () => {
         const clipPath = [
           `circle(0px at ${x}px ${y}px)`,
           `circle(${endRadius}px at ${x}px ${y}px)`,
@@ -142,7 +142,10 @@
               : '::view-transition-new(root)',
           }
         )
-      })
+      }
+      // Rejects when the animation is skipped, such as on a quick second press.
+      // The theme has changed all the same.
+      transition.ready.then(reveal, () => undefined)
     }
 
     const toggleThemeButton = getThemeSwitchButton()

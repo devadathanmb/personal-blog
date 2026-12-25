@@ -15,7 +15,7 @@ export interface Site {
   /**
    * Specifies the base path for your site, which must start with `/`.
    *
-   * It wiil be passed to the
+   * It will be passed to the
    * {@link https://docs.astro.build/en/reference/configuration-reference/#base `base`}
    * config in Astro, used when deploying to a subdirectory.
    *
@@ -70,10 +70,16 @@ export interface Site {
   ogLocale: string
 
   /**
+   * IANA time zone the author writes in. Dates show the day it was there, whatever
+   * time zone the site is built in.
+   */
+  timezone: string
+
+  /**
    * Specifies the allowed domains for optimizing remote images,
    * including those used with `![]()` and the `<Image />` or `<Picture />` components.
    *
-   * It wiil be passed to the
+   * It will be passed to the
    * {@link https://docs.astro.build/en/reference/configuration-reference/#imagedomains `image.domains`}
    * config in Astro.
    *
@@ -94,7 +100,26 @@ export interface Site {
 export type Icon = `i-${string}-${string}` | `i-${string}:${string}`
 export type RepoWithOwner = `${string}/${string}`
 
-interface BaseNavItem {
+/**
+ * How a navigation item is displayed. `mobile` is any viewport below 768px.
+ *  - `'alwaysText'`, `'alwaysIcon'`: the same at every size.
+ *  - `'textHiddenOnMobile'`, `'iconHiddenOnMobile'`: not shown on mobile.
+ *  - `'textToIconOnMobile'`, `'iconToTextOnMobile'`: switches on mobile.
+ *
+ * Icons are in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`, such
+ * as `i-ri-twitter-x-fill`. See {@link https://unocss.dev/presets/icons UnoCSS} and
+ * {@link https://icon-sets.iconify.design/ all available icons}.
+ */
+type NavDisplay =
+  | { displayMode: 'alwaysText' | 'textHiddenOnMobile'; text: string }
+  | { displayMode: 'alwaysIcon' | 'iconHiddenOnMobile'; icon: Icon }
+  | {
+      displayMode: 'textToIconOnMobile' | 'iconToTextOnMobile'
+      text: string
+      icon: Icon
+    }
+
+export type InternalNav = NavDisplay & {
   /**
    * Specifies the navigation path. It must start with `/`.
    *
@@ -109,111 +134,7 @@ interface BaseNavItem {
   title: string
 }
 
-interface TextNavItem extends BaseNavItem {
-  /**
-   * Defines how the navigation item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'alwaysText' | 'textHiddenOnMobile'
-
-  /**
-   * Sets the text displayed for the navigation item.
-   *
-   * Required for `displayMode` values `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  text: string
-}
-
-export interface IconNavItem extends BaseNavItem {
-  /**
-   * Defines how the navigation item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'alwaysIcon' | 'iconHiddenOnMobile'
-
-  /**
-   * Sets the icon displayed for the navigation item.
-   *
-   * Icon must be in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`
-   * as per {@link https://unocss.dev/presets/icons UnoCSS} specs.
-   *
-   * Required for `displayMode` values `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   *
-   * @example
-   * "i-ri:twitter-x-fill", "i-ri-twitter-x-fill", "i-mdi:github", "i-mdi-github"
-   *
-   * @see {@link https://icon-sets.iconify.design/ Check all available icons}
-   */
-  icon: Icon
-}
-
-export interface ResponsiveNavItem extends BaseNavItem {
-  /**
-   * Defines how the navigation item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'textToIconOnMobile' | 'iconToTextOnMobile'
-
-  /**
-   * Sets the text displayed for the navigation item.
-   *
-   * Required for `displayMode` values `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  text: string
-
-  /**
-   * Sets the icon displayed for the navigation item.
-   *
-   * Icon must be in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`
-   * as per {@link https://unocss.dev/presets/icons UnoCSS} specs.
-   *
-   * Required for `displayMode` values `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   *
-   * @example
-   * "i-ri:twitter-x-fill", "i-ri-twitter-x-fill", "i-mdi:github", "i-mdi-github"
-   *
-   * @see {@link https://icon-sets.iconify.design/ Check all available icons}
-   */
-  icon: Icon
-}
-
-export type InternalNav = TextNavItem | IconNavItem | ResponsiveNavItem
-
-interface BaseSocialItem {
+export type SocialLink = NavDisplay & {
   /**
    * Set the URL to the social platform.
    */
@@ -229,111 +150,6 @@ interface BaseSocialItem {
    */
   title: string
 }
-
-interface TextSocialItem extends BaseSocialItem {
-  /**
-   * Defines how the social item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'alwaysText' | 'textHiddenOnMobile'
-
-  /**
-   * Sets the text displayed for the social item.
-   *
-   * Required for `displayMode` values `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  text: string
-}
-
-export interface IconSocialItem extends BaseSocialItem {
-  /**
-   * Defines how the social item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'alwaysIcon' | 'iconHiddenOnMobile'
-
-  /**
-   * Sets the icon displayed the social platform.
-   *
-   * Icon must be in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`
-   * as per {@link https://unocss.dev/presets/icons UnoCSS} specs.
-   *
-   * Required for `displayMode` values `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   *
-   * @example
-   * "i-ri:twitter-x-fill", "i-ri-twitter-x-fill", "i-mdi:github", "i-mdi-github"
-   *
-   * @see {@link https://icon-sets.iconify.design/ Check all available icons}
-   */
-  icon: Icon
-}
-
-export interface ResponsiveSocialItem extends BaseSocialItem {
-  /**
-   * Defines how the social item is displayed responsively. Allowed values:
-   *  - `'alwaysText'`: Always display text, regardless of screen size.
-   *  - `'alwaysIcon'`: Always display as a chart, regardless of screen size.
-   *  - `'textHiddenOnMobile'`: Display text when viewport is ≥768px, hide text when <768px.
-   *  - `'iconHiddenOnMobile'`: Display icon when viewport is ≥768px, hide icon when <768px.
-   *  - `'textToIconOnMobile'`: Display text when viewport is ≥768px, switch to icon when <768px.
-   *  - `'iconToTextOnMobile'`: Display icon when viewport is ≥768px, switch to text when <768px.
-   *
-   * @remark
-   * The `text` property is required for `'alwaysText'`, `'textHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   * The `icon` property is required for `'alwaysIcon'`, `'iconHiddenOnMobile'`,
-   * `'iconToTextOnMobile'` or `'textToIconOnMobile'`.
-   */
-  displayMode: 'textToIconOnMobile' | 'iconToTextOnMobile'
-
-  /**
-   * Sets the text displayed for the social item.
-   *
-   * Required for `displayMode` values `'alwaysText'`, `'textHiddenOnMobile'`, `'iconToTextOnMobile'`
-   * or `'textToIconOnMobile'`.
-   */
-  text: string
-
-  /**
-   * Sets the icon displayed the social platform.
-   *
-   * Icon must be in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`
-   * as per {@link https://unocss.dev/presets/icons UnoCSS} specs.
-   *
-   * Required for `displayMode` values `'alwaysIcon'`, `'iconHiddenOnMobile'`, `'iconToTextOnMobile'`
-   * or `'textToIconOnMobile'`.
-   *
-   * @example
-   * "i-ri:twitter-x-fill", "i-ri-twitter-x-fill", "i-mdi:github", "i-mdi-github"
-   *
-   * @see {@link https://icon-sets.iconify.design/ Check all available icons}
-   */
-  icon: Icon
-}
-
-export type SocialLink = TextSocialItem | IconSocialItem | ResponsiveSocialItem
 
 type NavBarComponentType =
   | 'internalNavs'
@@ -463,9 +279,9 @@ export type BgType = 'sky'
 export type OgBgType = 'plum' | 'dot' | 'rose' | 'particle'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 type Mentioned = `@${string}` | `@${string}@${string}` | ''
-type FeatureConfig<T> = false | [boolean, T]
+export type FeatureConfig<T> = false | [boolean, T]
 
-interface slideEnterAnimConfig {
+interface SlideEnterAnimConfig {
   /**
    * Adjusts the animation speed (ms). Smaller values speed up; larger values slow down.
    */
@@ -762,7 +578,7 @@ export interface Features {
   /**
    * Whether to enable slide-in animation on page transitions.
    */
-  slideEnterAnim: FeatureConfig<slideEnterAnimConfig>
+  slideEnterAnim: FeatureConfig<SlideEnterAnimConfig>
 
   /**
    * Whether to enable OG image auto-generation.

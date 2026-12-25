@@ -1,5 +1,5 @@
 ---
-import { withBasePath } from '~/utils/path'
+import { getPostPath } from '~/utils/path'
 import type { CollectionEntry } from 'astro:content'
 
 interface Props {
@@ -8,15 +8,12 @@ interface Props {
 }
 
 const { newerPost, olderPost } = Astro.props
-
-const href = (post: CollectionEntry<'blog' | 'thoughts'>) =>
-  withBasePath(`/${post.collection}/${post.id}/`)
 ---
 
 {(newerPost || olderPost) && (
   <nav class="post-nav" aria-label="More posts">
     {olderPost ? (
-      <a class="post-nav-link" href={href(olderPost)} rel="prev">
+      <a class="post-nav-link" href={getPostPath(olderPost)} rel="prev">
         <span class="post-nav-label">← Older</span>
         <span class="post-nav-title post-link-title">
           {olderPost.data.title}
@@ -26,7 +23,11 @@ const href = (post: CollectionEntry<'blog' | 'thoughts'>) =>
       <span />
     )}
     {newerPost && (
-      <a class="post-nav-link post-nav-next" href={href(newerPost)} rel="next">
+      <a
+        class="post-nav-link post-nav-next"
+        href={getPostPath(newerPost)}
+        rel="next"
+      >
         <span class="post-nav-label">Newer →</span>
         <span class="post-nav-title post-link-title">
           {newerPost.data.title}

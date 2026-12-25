@@ -1,19 +1,22 @@
 import { visit } from 'unist-util-visit'
 
+import type { RemarkPlugin } from '@astrojs/markdown-remark'
+
 /**
  * Flags documents that contain `remark-math` nodes, so the KaTeX stylesheet
  * is only linked on pages that actually render math.
  */
-function remarkHasMath() {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error
+const remarkHasMath: RemarkPlugin = () => {
   return (tree, file) => {
+    const frontmatter = file.data.astro?.frontmatter
+    if (!frontmatter) return
+
     let hasMath = false
     visit(tree, ['math', 'inlineMath'], () => {
       hasMath = true
       return false
     })
-    file.data.astro.frontmatter.hasMath = hasMath
+    frontmatter.hasMath = hasMath
   }
 }
 

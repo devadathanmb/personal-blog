@@ -2,14 +2,13 @@
 import PillWidget from './PillWidget.astro'
 import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
+import { getFeature } from '~/utils/features'
 
-const { simkl } = FEATURES
-const enabled = Array.isArray(simkl) && simkl[0]
-const { profileUrl = '' } = enabled ? simkl[1] : {}
+const profileUrl = getFeature(FEATURES.simkl)?.profileUrl
 const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.simkl
 ---
 
-{enabled && profileUrl && (
+{profileUrl && (
   <PillWidget class="simkl-widget">
     <div slot="icon" id="simkl-icon" class="simkl-icon shrink-0">
       <div class={ICON_CLASS} />
@@ -69,17 +68,17 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.simkl
   import { fetchWatching } from '~/utils/simkl'
   import { getRelativeTime } from '~/utils/datetime'
   let pollTimer: ReturnType<typeof setInterval> | undefined
-  let loading = false
+  const loading = new WeakSet<HTMLElement>()
 
   async function initSimklWidget() {
     const widget = document.querySelector<HTMLElement>('.simkl-widget')
-    if (!widget || loading || document.hidden) return
-    loading = true
+    if (!widget || loading.has(widget) || document.hidden) return
+    loading.add(widget)
 
     const titleEl = widget.querySelector<HTMLElement>('#simkl-title')
     const metaEl = widget.querySelector<HTMLElement>('#simkl-meta')
     const result = await fetchWatching()
-    loading = false
+    loading.delete(widget)
     if (!widget.isConnected) return
     widget
       .querySelector('#simkl-icon')
