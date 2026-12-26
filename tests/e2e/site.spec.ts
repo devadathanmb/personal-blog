@@ -428,3 +428,128 @@ test('everything works with site data blocked', async ({ page }) => {
   await expect(page.locator('#search-content a').first()).toBeVisible()
   expect(errors).toEqual([])
 })
+
+for (const width of [320, 390, 768])
+  test(`the footer is centred and clear of the button at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: 'instant',
+      })
+    })
+    const button = page.locator('#to-top-button')
+    await expect(button).toBeVisible()
+    const corner = (await button.boundingBox())!
+    const lines = new Map<number, { left: number; right: number }>()
+    for (const part of [
+      '.footer-copyright',
+      '.footer-built',
+      '.footer-commit',
+    ]) {
+      // The words themselves: a box can be wider than what it holds.
+      const { left, right, middle } = await page
+        .locator(part)
+        .evaluate((el) => {
+          const boxes = [...el.childNodes]
+            .filter(
+              (node) =>
+                node.textContent!.trim() ||
+                (node instanceof Element && node.clientWidth)
+            )
+            .filter(
+              (node) =>
+                !(node instanceof Element) ||
+                getComputedStyle(node).position !== 'absolute'
+            )
+            .map((node) => {
+              const range = document.createRange()
+              range.selectNode(node)
+              return range.getBoundingClientRect()
+            })
+          const { top, bottom } = el.getBoundingClientRect()
+          return {
+            left: Math.min(...boxes.map((box) => box.left)),
+            right: Math.max(...boxes.map((box) => box.right)),
+            middle: Math.round((top + bottom) / 2),
+          }
+        })
+      expect(right).toBeLessThan(corner.x)
+      const line = lines.get(middle)
+      lines.set(middle, {
+        left: Math.min(left, line?.left ?? left),
+        right: Math.max(right, line?.right ?? right),
+      })
+    }
+    for (const { left, right } of lines.values())
+      expect(Math.abs((left + right) / 2 - width / 2)).toBeLessThan(6)
+  })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test(`drizzle shows under a sky reported clear (motion: ${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 412, height: 800 })
+    await page.route('https://api.open-meteo.com/**', (route) =>
+      route.fulfill({
+        json: {
+          current: {
+            temperature_2m: 31,
+            weather_code: 51,
+            is_day: 1,
+            cloud_cover: 0,
+          },
+        },
+      })
+    )
+    await page.goto('/')
+    const rain = page.locator('.sky-rain')
+    await expect(page.locator('.sky-clouds')).toBeVisible()
+    await expect(rain).toBeVisible()
+    /** Share of the canvas with some rain on it, in percent. */
+    const wet = () =>
+      rain.evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(0, 0, canvas.width, canvas.height)
+        let drawn = 0
+        for (let i = 3; i < data.length; i += 4) if (data[i]) drawn++
+        return (drawn / (data.length / 4)) * 100
+      })
+    await expect.poll(wet).toBeGreaterThan(0.4)
+
+    // A phone's address bar sliding away must not scatter the drops afresh.
+    const resets = await rain.evaluate(async (canvas) => {
+      let count = 0
+      const watcher = new MutationObserver((changes) => {
+        count += changes.length
+      })
+      watcher.observe(canvas, { attributeFilter: ['width'] })
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(requestAnimationFrame)
+      watcher.disconnect()
+      return count
+    })
+    expect(resets).toBe(0)
+
+    // Nobody knows the weather at the hour the sun is dragged to.
+    const sun = page.locator('day-arc input')
+    await sun.evaluate((input: HTMLInputElement) => {
+      input.value = '720'
+      input.dispatchEvent(new Event('input'))
+    })
+    await expect(rain).toBeHidden()
+    await sun.dispatchEvent('change')
+    await expect(rain).toBeVisible()
+
+    // The same rain falls on the next page.
+    await page.getByRole('button', { name: 'Navigation', exact: true }).click()
+    await page.locator('#nav-panel a[href="/now/"]').click()
+    await expect(page).toHaveURL(/\/now\/$/)
+    await expect.poll(wet).toBeGreaterThan(0.4)
+  })

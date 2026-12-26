@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
-import { getMoonPhase, getSun } from '~/utils/sky'
+import { getCover, getMoonPhase, getSun } from '~/utils/sky'
 import { local } from '~/utils/storage'
 import { buildTagRelations } from '~/utils/tags'
 import { generateToc } from '~/utils/toc'
@@ -112,6 +112,14 @@ test('the sun and moon are where they should be', () => {
   ).toBeLessThan(-60)
   // A full moon, 3 January 2026.
   expect(getMoonPhase(new Date('2026-01-03T10:03:00Z'))).toBeCloseTo(0.5, 1)
+})
+
+test('rain never falls out of a clear sky', () => {
+  expect(getCover({ code: 51, cloudCover: 0 })).toBeGreaterThan(0.7)
+  expect(getCover({ code: 82, cloudCover: 10 })).toBe(1)
+  // Dry weather is taken at its word.
+  expect(getCover({ code: 0, cloudCover: 0 })).toBe(0)
+  expect(getCover({ code: 2, cloudCover: 45 })).toBe(0.45)
 })
 
 test('storage that is blocked reads as empty', () => {
