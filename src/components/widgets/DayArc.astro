@@ -148,7 +148,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   }
 
   .arc-sun {
-    --sun: color-mix(in oklab, #e8553a var(--low, 0%), #f7b733);
+    /* Paler and with less of a glow behind cloud (Sky.astro sets the cover). */
+    --cover: var(--sky-cover, 0);
+    --sun: color-mix(
+      in oklab,
+      #e9e2d0 calc(var(--cover) * 40%),
+      color-mix(in oklab, #e8553a var(--low, 0%), #f7b733)
+    );
     position: absolute;
     width: 1rem;
     height: 1rem;
@@ -157,7 +163,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     background: var(--sun);
     box-shadow:
       0 0 0 4px color-mix(in srgb, var(--sun) 25%, transparent),
-      0 0 1.75rem 0.5rem color-mix(in srgb, var(--sun) 50%, transparent);
+      0 0 1.75rem 0.5rem
+        color-mix(
+          in srgb,
+          var(--sun) calc(50% - var(--cover) * 34%),
+          transparent
+        );
     transition: scale 0.2s ease;
   }
   .arc-sun svg {

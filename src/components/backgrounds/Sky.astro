@@ -6,7 +6,7 @@
 //
 // In dev, preview any state with ?sky=dawn|morning|noon|golden|dusk|night (or a
 // Kerala clock time like ?sky=18:20) and
-// ?weather=clear|partly|cloudy|rain|downpour.
+// ?weather=clear|partly|cloudy|drizzle|rain|downpour.
 ---
 
 {/* Persisted by attribute, not `transition:persist`: the directive also gives
@@ -212,13 +212,13 @@
     --ground-glow: var(--sky-glow-dark, transparent);
   }
 
-  /* Rain stays beside the column, never behind the words. */
+  /* Rain falls right across the sky, then only beside the column: never behind
+     the paragraphs. */
   .sky-rain {
     --clear: calc(50% - 25rem);
     height: 100%;
-    opacity: 0;
-    transition: opacity 1.6s ease;
     mask-image:
+      linear-gradient(to bottom, #000 45%, transparent 95%),
       linear-gradient(
         to right,
         #000 0,
@@ -226,26 +226,24 @@
         transparent calc(100% - var(--clear)),
         #000 100%
       ),
-      linear-gradient(to bottom, #000 45%, transparent 95%);
-    mask-composite: intersect;
+      linear-gradient(to bottom, #000 5rem, transparent 17rem);
+    mask-composite: intersect, add;
   }
-  /* No margins to rain in on small screens: keep it above the title. */
+  /* No margins to rain in on small screens: it stops before the first
+     paragraph. */
   @media (max-width: 60rem) {
     .sky-clouds {
       height: 18rem;
     }
     .sky-rain {
-      height: 14rem;
-      mask-image: linear-gradient(to bottom, #000, transparent);
+      height: 18rem;
+      mask-image: linear-gradient(to bottom, #000 40%, transparent);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .sky-layer {
       transition: none;
-    }
-    .sky-rain {
-      display: none;
     }
   }
   @media print {
@@ -261,6 +259,7 @@
   import {
     getClearing,
     getCloudLight,
+    getCover,
     getDarkness,
     getHomeCoords,
     getRain,
@@ -276,15 +275,24 @@
   interface Drop {
     x: number
     y: number
-    speed: number
-    length: number
+    /** 0 to 1: how this drop differs from the rest of its layer. */
+    pace: number
   }
 
   const MINUTE_MS = 60_000
-  // Far to near: nearer rain is brighter, faster and longer.
-  const RAIN_ALPHAS = { dark: [0.09, 0.14, 0.2], light: [0.12, 0.18, 0.24] }
-  const RAIN_COLORS = { dark: 'rgb(180 212 238)', light: 'rgb(45 62 92)' }
-  const DROPS_PER_LAYER = 55
+  /** Far to near: nearer rain is brighter, thicker, faster and longer. */
+  const RAIN_LAYERS = [
+    { dark: 0.28, light: 0.24, thickness: 0.9, speed: 250, length: 12 },
+    { dark: 0.42, light: 0.34, thickness: 1.2, speed: 370, length: 21 },
+    { dark: 0.58, light: 0.44, thickness: 1.5, speed: 500, length: 32 },
+  ]
+  /** Each drop is drawn from these points to its tip, one stroke over another,
+      so it fades in from the tail. Far cheaper than a gradient per drop. */
+  const DROP_FADE = [0, 0.2, 0.4, 0.6, 0.8]
+  const RAIN_COLORS = { dark: 'rgb(190 218 244)', light: 'rgb(44 66 102)' }
+  /** CSS pixels of sky to each drop of a layer, in the heaviest rain. */
+  const SKY_PER_DROP = 2400
+  const MAX_DROPS_PER_LAYER = 320
 
   /** Clouds move too slowly to need every frame. */
   const CLOUD_FRAME_MS = 40
@@ -294,7 +302,8 @@
     { scale: 0.62, top: 0.3, speed: 2.5, alpha: 0.65, offset: 0.45 },
     { scale: 1.1, top: -0.3, speed: 5, alpha: 1, offset: 0 },
   ]
-  /** A dragged sun shows another hour, whose weather nobody knows. */
+  /** A dragged sun shows another hour, whose weather nobody knows: some cloud,
+      and no rain. */
   const SCRUB_COVER = 0.35
 
   const root = document.documentElement
@@ -313,6 +322,8 @@
     clear: { temp: 28, code: 0, isDay: true, cloudCover: 0 },
     partly: { temp: 28, code: 2, isDay: true, cloudCover: 45 },
     cloudy: { temp: 26, code: 3, isDay: true, cloudCover: 100 },
+    // As the forecast sometimes has it: raining, and hardly a cloud.
+    drizzle: { temp: 27, code: 51, isDay: true, cloudCover: 2 },
     rain: { temp: 24, code: 63, isDay: true, cloudCover: 90 },
     downpour: { temp: 23, code: 82, isDay: true, cloudCover: 100 },
   }
@@ -355,7 +366,9 @@
     /** Set while someone drags the sun on the homepage (DayArc.astro). */
     private scrubbed: Date | null = null
     private layers: Drop[][] = []
+    /** How hard it is raining, easing towards what the weather says. */
     private rain = 0
+    private targetRain = 0
     private frame: number | null = null
     private lastFrame = 0
     private timer: number | undefined
@@ -383,6 +396,7 @@
       document.addEventListener('sky:scrub', this.scrub)
       document.addEventListener('visibilitychange', this.tick)
       window.addEventListener('resize', this.resize)
+      reduceMotion.addEventListener('change', this.paint)
       this.themeWatcher.observe(root, { attributeFilter: ['class'] })
     }
 
@@ -395,6 +409,7 @@
       document.removeEventListener('sky:scrub', this.scrub)
       document.removeEventListener('visibilitychange', this.tick)
       window.removeEventListener('resize', this.resize)
+      reduceMotion.removeEventListener('change', this.paint)
     }
 
     private tick = () => {
@@ -425,7 +440,16 @@
       const { skyTime } = document.body.dataset
       const at = this.scrubbed ?? (skyTime ? new Date(skyTime) : readTime())
       const sun = this.scrubbed ? getSun(at, home!.lat, home!.lon) : readSun(at)
-      const weather = skyTime ? null : this.weather
+      const weather = skyTime
+        ? null
+        : this.scrubbed && this.weather
+          ? {
+              ...this.weather,
+              code: 0,
+              cloudCover: Math.min(this.weather.cloudCover, SCRUB_COVER * 100),
+            }
+          : this.weather
+      const cover = weather ? getCover(weather) : 0
       this.at = at
       this.sun = sun
 
@@ -434,24 +458,25 @@
         ...getSkyVars(sun, 'dark', weather),
         '--sky-x': `${50 + sun.arc * 38}%`,
         '--sky-clearing': getClearing(sun).toFixed(3),
+        '--sky-cover': cover.toFixed(2),
       }
       for (const [name, value] of Object.entries(vars))
         root.style.setProperty(name, value)
 
-      const raining = this.rain > 0
-      this.rain = weather ? getRain(weather.code) : 0
-      this.find('rain').style.opacity = this.rain ? '1' : '0'
-      if (this.rain && !raining) this.fillRain()
-
-      const cover = weather ? weather.cloudCover / 100 : 0
-      this.targetCover = this.scrubbed ? Math.min(cover, SCRUB_COVER) : cover
+      this.targetRain = weather ? getRain(weather.code) : 0
+      this.targetCover = cover
+      this.fitRain()
       this.drawStars()
       if (reduceMotion.matches) {
+        // One still picture of the same weather.
+        this.stop()
         this.cover = this.targetCover
+        this.rain = this.targetRain
         this.drawClouds(0)
+        this.drawRain(0)
       } else if (
         !document.hidden &&
-        (this.rain || this.targetCover || this.cover)
+        (this.targetRain || this.rain || this.targetCover || this.cover)
       )
         this.start()
       else this.stop()
@@ -462,9 +487,10 @@
     }
 
     private resize = () => {
-      this.fillRain()
+      this.fitRain()
       this.drawStars()
-      this.drawClouds(performance.now())
+      this.drawClouds(reduceMotion.matches ? 0 : performance.now())
+      if (reduceMotion.matches) this.drawRain(0)
     }
 
     private start() {
@@ -485,14 +511,16 @@
 
       if (now - this.lastCloudFrame >= CLOUD_FRAME_MS) {
         this.lastCloudFrame = now
-        const missing = this.targetCover - this.cover
-        this.cover =
-          Math.abs(missing) < 0.01
-            ? this.targetCover
-            : this.cover + missing * 0.07
+        this.cover = this.ease(this.cover, this.targetCover)
+        this.rain = this.ease(this.rain, this.targetRain)
         this.drawClouds(now)
       }
-      if (this.rain) this.drawRain(now)
+      this.drawRain(now)
+    }
+
+    private ease(value: number, target: number) {
+      const missing = target - value
+      return Math.abs(missing) < 0.01 ? target : value + missing * 0.07
     }
 
     // ── Stars and clouds ───────────────────────────────────────────────────
@@ -537,15 +565,15 @@
 
     private drawClouds(now: number) {
       const canvas = this.find('clouds')
-      const { cover, sun } = this
+      const { cover, rain, sun } = this
       canvas.hidden = cover < 0.03
       if (canvas.hidden) return
 
       const theme = readTheme()
-      const key = `${theme} ${cover.toFixed(2)} ${sun.altitude.toFixed(1)}`
+      const key = `${theme} ${cover.toFixed(2)} ${rain.toFixed(2)} ${sun.altitude.toFixed(1)}`
       if (key !== this.cloudKey) {
         this.cloudKey = key
-        paintClouds(this.cloudStrip, cover, getCloudLight(sun, theme))
+        paintClouds(this.cloudStrip, cover, getCloudLight(sun, theme, rain))
       }
 
       // Soft shapes: one canvas pixel per CSS pixel is plenty.
@@ -570,52 +598,83 @@
 
     // ── Rain ───────────────────────────────────────────────────────────────
 
-    private fillRain() {
-      if (!this.rain) return
-      const ratio = Math.min(window.devicePixelRatio || 1, 2)
-      const { width, height } = fit(this.find('rain'), ratio)
+    /** Size the rain to its box. A phone's address bar sliding away is a resize
+        too, but not of this box, and must not make every drop jump. */
+    private fitRain() {
+      const canvas = this.find('rain')
+      canvas.hidden = !this.targetRain && !this.rain
+      if (canvas.hidden) return
+      const { clientWidth, clientHeight } = canvas
+      if (
+        this.layers.length &&
+        clientWidth === this.width &&
+        clientHeight === this.height
+      )
+        return
+      const { width, height } = fit(
+        canvas,
+        Math.min(window.devicePixelRatio || 1, 2)
+      )
       this.width = width
       this.height = height
-      this.layers = RAIN_ALPHAS.dark.map((_, layer) =>
-        Array.from({ length: DROPS_PER_LAYER }, () => ({
-          x: Math.random() * this.width,
-          y: Math.random() * this.height,
-          speed: 150 + layer * 90 + Math.random() * 45,
-          length: 9 + layer * 7 + Math.random() * 5,
+      const count = Math.min(
+        MAX_DROPS_PER_LAYER,
+        Math.ceil((width * height) / SKY_PER_DROP)
+      )
+      this.layers = RAIN_LAYERS.map(() =>
+        Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          pace: Math.random(),
         }))
       )
     }
 
     private drawRain(now: number) {
-      const seconds = Math.min((now - this.lastFrame) / 1000, 0.05)
+      const seconds = Math.min(Math.max(0, now - this.lastFrame) / 1000, 0.05)
       this.lastFrame = now
-      const context = this.find('rain').getContext('2d')
-      if (!context) return
-      const theme = readTheme()
-      const wind = Math.sin(now * 0.00018) * 26 + Math.sin(now * 0.00005) * 14
-      // Same density of rain on a phone as on a wide screen.
-      const density = Math.min(1, Math.max(0.35, this.width / 1200))
-      const visible = Math.ceil(DROPS_PER_LAYER * this.rain * density)
-
+      const canvas = this.find('rain')
+      const context = canvas.getContext('2d')
+      if (canvas.hidden || !context) return
       context.clearRect(0, 0, this.width, this.height)
+      const { rain } = this
+      if (!rain) {
+        canvas.hidden = !this.targetRain
+        return
+      }
+
+      const theme = readTheme()
+      const gust = Math.sin(now * 0.00018) * 26 + Math.sin(now * 0.00005) * 14
+      // Never quite upright, and blown about more when it pours.
+      const wind = (gust - 22) * (0.7 + rain)
+      // Drizzle is slow, short and fine; a downpour is none of those.
+      const force = 0.65 + rain * 0.55
+
       context.strokeStyle = RAIN_COLORS[theme]
-      this.layers.forEach((drops, layer) => {
-        const alpha = RAIN_ALPHAS[theme][layer]
-        if (alpha === undefined) return
-        context.globalAlpha = alpha
-        context.beginPath()
-        for (const drop of drops.slice(0, visible)) {
-          drop.y += drop.speed * seconds
+      RAIN_LAYERS.forEach((layer, index) => {
+        const drops = this.layers[index] ?? []
+        const strokes = DROP_FADE.map(() => new Path2D())
+        for (const drop of drops.slice(0, Math.ceil(drops.length * rain))) {
+          const speed = layer.speed * force * (0.85 + drop.pace * 0.3)
+          const length = layer.length * force * (0.75 + drop.pace * 0.5)
+          drop.y += speed * seconds
           drop.x += wind * seconds
           if (drop.y > this.height) {
-            drop.y = -drop.length
+            drop.y = -length
             drop.x = Math.random() * this.width
           }
-          const lean = (wind / drop.speed) * drop.length
-          context.moveTo(drop.x, drop.y)
-          context.lineTo(drop.x + lean, drop.y + drop.length)
+          // Blown out of one side, back in at the other.
+          drop.x = (drop.x + this.width) % this.width
+          const lean = (wind / speed) * length
+          strokes.forEach((stroke, i) => {
+            const from = DROP_FADE[i]!
+            stroke.moveTo(drop.x + lean * from, drop.y + length * from)
+            stroke.lineTo(drop.x + lean, drop.y + length)
+          })
         }
-        context.stroke()
+        context.lineWidth = layer.thickness
+        context.globalAlpha = layer[theme] / DROP_FADE.length
+        for (const stroke of strokes) context.stroke(stroke)
       })
     }
   }
