@@ -599,5 +599,7 @@ for (const width of [320, 412, 1280])
     const box = (await photo.boundingBox())!
     expect(box.x).toBeCloseTo(text.x, 0)
     expect(box.width).toBeCloseTo(text.width, 0)
+    // Taller on phones, where the desktop strip would be too thin.
+    expect(box.width / box.height).toBeCloseTo(width < 640 ? 3 / 2 : 21 / 9, 1)
     await expect(photo).not.toHaveCSS('border-radius', '0px')
   })
