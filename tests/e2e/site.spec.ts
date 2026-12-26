@@ -553,3 +553,36 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     await expect(page).toHaveURL(/\/now\/$/)
     await expect.poll(wet).toBeGreaterThan(0.4)
   })
+
+test('rain stops moving as soon as reduced motion is turned on', async ({
+  page,
+}) => {
+  await page.route('https://api.open-meteo.com/**', (route) =>
+    route.fulfill({
+      json: {
+        current: {
+          temperature_2m: 24,
+          weather_code: 63,
+          is_day: 1,
+          cloud_cover: 90,
+        },
+      },
+    })
+  )
+  await page.goto('/')
+  const rain = page.locator('.sky-rain')
+  await expect(rain).toBeVisible()
+  /** Whether the drops are somewhere else a few frames later. */
+  const moves = () =>
+    rain.evaluate(async (canvas: HTMLCanvasElement) => {
+      const before = canvas.toDataURL()
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      return canvas.toDataURL() !== before
+    })
+  await expect.poll(moves).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(moves).toBe(false)
+  await expect(rain).toBeVisible()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(moves).toBe(true)
+})
