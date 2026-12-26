@@ -396,6 +396,7 @@
       document.addEventListener('sky:scrub', this.scrub)
       document.addEventListener('visibilitychange', this.tick)
       window.addEventListener('resize', this.resize)
+      reduceMotion.addEventListener('change', this.paint)
       this.themeWatcher.observe(root, { attributeFilter: ['class'] })
     }
 
@@ -408,6 +409,7 @@
       document.removeEventListener('sky:scrub', this.scrub)
       document.removeEventListener('visibilitychange', this.tick)
       window.removeEventListener('resize', this.resize)
+      reduceMotion.removeEventListener('change', this.paint)
     }
 
     private tick = () => {
