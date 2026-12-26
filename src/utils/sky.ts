@@ -163,6 +163,12 @@ const OVERCAST: Record<Theme, Rgba> = {
   dark: [58, 68, 84, 0.46],
 }
 
+/** Rain clouds are heavier than dry ones: a deeper, bluer grey. */
+const RAINY: Record<Theme, Rgba> = {
+  light: [112, 134, 164, 0.44],
+  dark: [46, 70, 98, 0.6],
+}
+
 function mix(a: Rgba, b: Rgba, t: number): Rgba {
   const channel = (i: 0 | 1 | 2 | 3) => a[i] + (b[i] - a[i]) * t
   return [channel(0), channel(1), channel(2), channel(3)]
@@ -200,22 +206,38 @@ export function getSkyVars(
   weather: CurrentWeather | null
 ): Record<string, string> {
   const { top, glow, accent } = getColors(sun, theme)
-  const cloud = weather ? weather.cloudCover / 100 : 0
+  const cloud = weather ? getCover(weather) : 0
+  const rain = weather ? getRain(weather.code) : 0
   // Clouds at night are dark, so they only grey the sky while it has light.
-  const daylight = Math.max(0, Math.min(1, (sun.altitude + 10) / 16))
-  const muted = mix(top, OVERCAST[theme], cloud * 0.7 * daylight)
-  const dimmed: Rgba = [glow[0], glow[1], glow[2], glow[3] * (1 - cloud * 0.6)]
+  const daylight = getDaylight(sun)
+  const overcast = mix(top, OVERCAST[theme], cloud * 0.7 * daylight)
+  const wetness = rain && (0.55 + rain * 0.35) * daylight
+  const muted = mix(overcast, RAINY[theme], wetness)
+  // On a white page the accent has to stand out from a greyer sky.
+  const ink = theme === 'light' ? 1 - wetness * 0.4 : 1
+  const legible: Rgba = [accent[0] * ink, accent[1] * ink, accent[2] * ink, 1]
+  const dimmed: Rgba = [
+    glow[0],
+    glow[1],
+    glow[2],
+    glow[3] * (1 - cloud * 0.6) * (1 - wetness * 0.6),
+  ]
 
   return {
     [`--sky-top-${theme}`]: toCss(muted),
     [`--sky-glow-${theme}`]: toCss(dimmed),
-    [`--sky-accent-${theme}`]: toCss(accent),
+    [`--sky-accent-${theme}`]: toCss(legible),
   }
 }
 
 /** How far the blue thins out around the sun: most when it sits on the horizon. */
 export function getClearing({ altitude }: Sun): number {
   return 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))
+}
+
+/** How much light the sky has: 0 at night, 1 from just after sunrise. */
+function getDaylight({ altitude }: Sun): number {
+  return Math.max(0, Math.min(1, (altitude + 10) / 16))
 }
 
 /** How dark it is: 0 while the sky has light, 1 once the faint stars are out. */
@@ -254,20 +276,31 @@ const CLOUD_LIGHT: Record<
   },
 }
 
-/** What the clouds look like in this light: white, then lit from below, then dim. */
-export function getCloudLight(sun: Sun, theme: Theme): CloudLight {
-  const { day, low, night } = CLOUD_LIGHT[theme]
-  const { altitude } = sun
-  const [from, to, t] =
-    altitude > 3
-      ? [low, day, Math.min(1, (altitude - 3) / 14)]
-      : [night, low, Math.max(0, (altitude + 9) / 12)]
+const RAIN_CLOUD: Record<Theme, CloudLight> = {
+  light: { lit: [230, 236, 244], shade: [148, 165, 190], alpha: 0.7 },
+  dark: { lit: [124, 148, 178], shade: [28, 42, 62], alpha: 0.38 },
+}
+
+function mixLight(from: CloudLight, to: CloudLight, t: number): CloudLight {
   const blend = (a: number, b: number) => a + (b - a) * t
   return {
     lit: [0, 1, 2].map((i) => blend(from.lit[i]!, to.lit[i]!)) as Rgb,
     shade: [0, 1, 2].map((i) => blend(from.shade[i]!, to.shade[i]!)) as Rgb,
     alpha: blend(from.alpha, to.alpha),
   }
+}
+
+/** What the clouds look like in this light: white, then lit from below, then
+    dim. Rain (0 to 1) makes them heavier. */
+export function getCloudLight(sun: Sun, theme: Theme, rain = 0): CloudLight {
+  const { day, low, night } = CLOUD_LIGHT[theme]
+  const { altitude } = sun
+  const [from, to, t] =
+    altitude > 3
+      ? [low, day, Math.min(1, (altitude - 3) / 14)]
+      : [night, low, Math.max(0, (altitude + 9) / 12)]
+  const wetness = rain && (0.5 + rain * 0.4) * getDaylight(sun)
+  return mixLight(mixLight(from, to, t), RAIN_CLOUD[theme], wetness)
 }
 
 /** What you'd call this part of the day, looking up. */
@@ -288,6 +321,17 @@ export function getRain(code: number): number {
   if (code >= 61 && code <= 67) return code >= 65 ? 1 : code >= 63 ? 0.75 : 0.5
   if (code >= 51 && code <= 57) return 0.3
   return 0
+}
+
+/** Share of the sky covered, from 0 to 1. The forecast sometimes reports rain
+    and next to no cloud, but rain never falls out of a clear sky. */
+export function getCover({
+  code,
+  cloudCover,
+}: Pick<CurrentWeather, 'code' | 'cloudCover'>): number {
+  const rain = getRain(code)
+  const least = rain && 0.7 + rain * 0.3
+  return Math.max(least, cloudCover / 100)
 }
 
 export function getHomeCoords(): { lat: number; lon: number } | null {
