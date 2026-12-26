@@ -50,14 +50,10 @@ const { post } = Astro.props
     object-fit: cover;
     object-position: 50% 30%;
   }
-  /* Phones: from edge to edge, and tall enough to stand in. */
+  /* Phones: taller, as the desktop strip would be too thin at this width. */
   @media (max-width: 39.99rem) {
     :global(.prose) .photo-post img {
-      width: 100vw;
-      max-width: none;
-      margin-inline: -1.75rem;
-      aspect-ratio: 4 / 3;
-      border-radius: 0;
+      aspect-ratio: 3 / 2;
       object-position: 50% 50%;
     }
   }
