@@ -586,3 +586,18 @@ test('rain stops moving as soon as reduced motion is turned on', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect.poll(moves).toBe(true)
 })
+
+for (const width of [320, 412, 1280])
+  test(`the homepage photo lines up with the text at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const photo = page.locator('.photo-post img')
+    await expect(photo).toBeVisible()
+    const text = (await page.locator('.recent-posts').boundingBox())!
+    const box = (await photo.boundingBox())!
+    expect(box.x).toBeCloseTo(text.x, 0)
+    expect(box.width).toBeCloseTo(text.width, 0)
+    await expect(photo).not.toHaveCSS('border-radius', '0px')
+  })
