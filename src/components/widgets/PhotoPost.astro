@@ -18,8 +18,8 @@ const { post } = Astro.props
       src={post.data.photo}
       alt={post.data.photoAlt}
       width={1400}
-      widths={[400, 700, 1400]}
-      sizes="(max-width: 700px) 100vw, 656px"
+      widths={[400, 700, 1050, 1400]}
+      sizes="(max-width: 711px) calc(100vw - 3.5rem), 656px"
     />
     <span
       class="photo-post-title post-link-title"
