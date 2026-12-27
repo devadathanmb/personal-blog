@@ -64,10 +64,18 @@ export default defineConfig({
       (match) =>
         `transition-${match[1] === 'op' ? 'opacity' : match[1]} duration-${match[2] ? match[2] : '300'} ease-in-out`,
     ],
+    // The item's own color, which UsesSection.astro shows on hover. Grey ones
+    // have none, so they stay with the sky's.
     [
       /^card-(\w+)$/,
-      ([_, color]) =>
-        `flex items-start gap-3 px-4 py-3.5 border border-[#8884]! rounded-xl no-underline! transition-all duration-200 ease-out hover:(border-${color}/35! bg-${color}/10)`,
+      ([_, color], { theme }) => {
+        const shades = theme.colors?.[color!]
+        const own =
+          typeof shades === 'object' && color !== 'slate' && color !== 'zinc'
+            ? `[--own:${shades[600]}] dark:[--own:${shades[400]}]`
+            : ''
+        return `flex items-start gap-3 px-4 py-3.5 border border-[#8884]! rounded-xl no-underline! ${own}`
+      },
     ],
   ],
 

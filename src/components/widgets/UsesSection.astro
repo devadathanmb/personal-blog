@@ -51,11 +51,9 @@ const id = section.title
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              class={`card-${getColor(item.btnClass)}`}
+              class={`uses-card card-${getColor(item.btnClass)}`}
             >
-              <div
-                class={`uses-icon ${item.icon} text-2xl mt-1 shrink-0 op-75`}
-              />
+              <div class={`uses-icon ${item.icon} text-2xl mt-1 shrink-0`} />
               <div class="flex flex-col min-w-0">
                 <span class="text-sm font-medium leading-snug">
                   {item.name}
@@ -73,6 +71,25 @@ const id = section.title
 </div>
 
 <style>
+  /* Icons wear the sky's color, like the homepage's, and their own on hover. */
+  .uses-card {
+    --card: var(--own, var(--accent));
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .uses-icon {
+    color: var(--accent);
+    transition: color 0.2s ease;
+  }
+  .uses-card:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--card) 40%, transparent) !important;
+    background-color: color-mix(in srgb, var(--card) 9%, transparent);
+  }
+  .uses-card:is(:hover, :focus-visible) .uses-icon {
+    color: var(--card);
+  }
+
   /* Phones: a plain list. Dozens of boxes in one column are mostly borders. */
   @media (max-width: 639.9px) {
     .uses-items {
