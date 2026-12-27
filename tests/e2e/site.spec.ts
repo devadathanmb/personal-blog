@@ -587,6 +587,34 @@ test('rain stops moving as soon as reduced motion is turned on', async ({
   await expect.poll(moves).toBe(true)
 })
 
+test('stars twinkle at night, and hold still with reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/blog/')
+  const stars = page.locator('.sky-stars')
+  const lookAt = (time: string) =>
+    page.evaluate((time) => {
+      document.dispatchEvent(
+        new CustomEvent('sky:scrub', { detail: new Date(time) })
+      )
+    }, time)
+  await lookAt('2026-01-10T12:30:00+05:30')
+  await expect(stars).toBeHidden()
+  await lookAt('2026-01-10T22:30:00+05:30')
+  await expect(stars).toBeVisible()
+  /** Whether any star looks different a few frames later. */
+  const twinkle = () =>
+    stars.evaluate(async (canvas: HTMLCanvasElement) => {
+      const before = canvas.toDataURL()
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      return canvas.toDataURL() !== before
+    })
+  await expect.poll(twinkle).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(twinkle).toBe(false)
+  await expect(stars).toBeVisible()
+})
+
 for (const width of [320, 412, 1280])
   test(`the homepage photo lines up with the text at ${width}px`, async ({
     page,

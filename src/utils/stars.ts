@@ -4,6 +4,8 @@
 import { getSiderealDegrees } from '~/utils/sky'
 
 export interface Star {
+  /** Its place in the list, the same whatever else is up. */
+  id: number
   /** Pixels from the middle of the view; x grows west, y grows down. */
   x: number
   y: number
@@ -58,6 +60,7 @@ export function projectStars(
     if (ahead < 0) continue
     const spread = (2 * scale) / (1 + ahead)
     visible.push({
+      id: i / 3,
       x: west * spread,
       y: -(up * cosView + north * sinView) * spread,
       magnitude: stars[i + 2]! / 10,

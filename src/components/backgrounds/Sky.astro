@@ -270,6 +270,7 @@
   import { fetchWeather } from '~/utils/weather'
 
   import type { Sun, Theme } from '~/utils/sky'
+  import type { Star } from '~/utils/stars'
   import type { CurrentWeather } from '~/utils/weather'
 
   interface Drop {
@@ -277,6 +278,15 @@
     y: number
     /** 0 to 1: how this drop differs from the rest of its layer. */
     pace: number
+  }
+
+  interface ShootingStar {
+    start: number
+    x: number
+    y: number
+    /** The whole way it goes, in CSS pixels. */
+    across: number
+    down: number
   }
 
   const MINUTE_MS = 60_000
@@ -302,6 +312,15 @@
     { scale: 0.62, top: 0.3, speed: 2.5, alpha: 0.65, offset: 0.45 },
     { scale: 1.1, top: -0.3, speed: 5, alpha: 1, offset: 0 },
   ]
+  /** Stars twinkle too slowly to need every frame. */
+  const STAR_FRAME_MS = 60
+  /** Only stars this bright are seen to twinkle: a couple of dozen of them. */
+  const TWINKLE_MAGNITUDE = 2.8
+  const SHOOTING_STAR_MS = 1100
+  /** Milliseconds until the first shooting star, and between later ones. */
+  const FIRST_SHOOTING_STAR = [7_000, 16_000] as const
+  const NEXT_SHOOTING_STAR = [35_000, 90_000] as const
+
   /** A dragged sun shows another hour, whose weather nobody knows: some cloud,
       and no rain. */
   const SCRUB_COVER = 0.35
@@ -348,6 +367,31 @@
     return preset || getSun(at, home!.lat, home!.lon)
   }
 
+  const between = ([least, most]: readonly [number, number]) =>
+    least + Math.random() * (most - least)
+
+  /** How bright a star is just now, from 0 to 1. Each keeps its own slow time. */
+  function twinkle(id: number, now: number) {
+    const pace = 0.7 + ((id * 0.618) % 1) * 0.8
+    return 0.5 + 0.5 * Math.sin((now / 1000) * pace + id * 2.4)
+  }
+
+  /** A soft round light, drawn once and laid under every bright star. */
+  function paintGlow() {
+    const glow = document.createElement('canvas')
+    glow.width = glow.height = 64
+    const context = glow.getContext('2d')
+    if (!context) return glow
+    const light = context.createRadialGradient(32, 32, 0, 32, 32, 32)
+    light.addColorStop(0, 'rgb(255 255 255 / 0.55)')
+    light.addColorStop(0.25, 'rgb(255 255 255 / 0.18)')
+    light.addColorStop(0.55, 'rgb(255 255 255 / 0.05)')
+    light.addColorStop(1, 'rgb(255 255 255 / 0)')
+    context.fillStyle = light
+    context.fillRect(0, 0, 64, 64)
+    return glow
+  }
+
   const readTheme = (): Theme =>
     root.classList.contains('dark') ? 'dark' : 'light'
 
@@ -384,6 +428,13 @@
     private cloudKey = ''
     private lastCloudFrame = 0
     private stars: number[] = []
+    /** The ones above the horizon, where they belong in the canvas. */
+    private placed: Star[] = []
+    private starGlow = paintGlow()
+    private darkness = 0
+    private lastStarFrame = 0
+    private shootingStar: ShootingStar | null = null
+    private nextShootingStar = 0
     private themeWatcher = new MutationObserver(() => this.paint())
 
     connectedCallback() {
@@ -466,7 +517,7 @@
       this.targetRain = weather ? getRain(weather.code) : 0
       this.targetCover = cover
       this.fitRain()
-      this.drawStars()
+      this.placeStars()
       if (reduceMotion.matches) {
         // One still picture of the same weather.
         this.stop()
@@ -476,7 +527,11 @@
         this.drawRain(0)
       } else if (
         !document.hidden &&
-        (this.targetRain || this.rain || this.targetCover || this.cover)
+        (this.targetRain ||
+          this.rain ||
+          this.targetCover ||
+          this.cover ||
+          this.darkness)
       )
         this.start()
       else this.stop()
@@ -488,7 +543,7 @@
 
     private resize = () => {
       this.fitRain()
-      this.drawStars()
+      this.placeStars()
       this.drawClouds(reduceMotion.matches ? 0 : performance.now())
       if (reduceMotion.matches) this.drawRain(0)
     }
@@ -515,6 +570,10 @@
         this.rain = this.ease(this.rain, this.targetRain)
         this.drawClouds(now)
       }
+      if (this.shootingStar || now - this.lastStarFrame >= STAR_FRAME_MS) {
+        this.lastStarFrame = now
+        this.drawStars(now)
+      }
       this.drawRain(now)
     }
 
@@ -525,42 +584,111 @@
 
     // ── Stars and clouds ───────────────────────────────────────────────────
 
-    private async drawStars() {
+    private async placeStars() {
       const canvas = this.find('stars')
-      const darkness = getDarkness(this.sun) * (1 - this.targetCover * 0.9)
-      canvas.hidden = darkness === 0
-      if (canvas.hidden) return
+      this.darkness = getDarkness(this.sun) * (1 - this.targetCover * 0.9)
+      canvas.hidden = this.darkness === 0
+      if (canvas.hidden) {
+        this.shootingStar = null
+        this.nextShootingStar = 0
+        return
+      }
       if (!this.stars.length) {
         this.stars = await loadStars().catch(() => [])
         // The sun may have come up, or been dragged up, in the meantime.
-        if (this.stars.length && this.isConnected) this.drawStars()
+        if (this.stars.length && this.isConnected) this.placeStars()
         return
       }
 
-      const ratio = Math.min(window.devicePixelRatio || 1, 2)
-      const { context, width, height } = fit(canvas, ratio)
-      if (!context) return
-      context.fillStyle = '#fff'
+      const { width } = fit(canvas, Math.min(window.devicePixelRatio || 1, 2))
       const scale = 230 + width * 0.27
-      for (const { x, y, magnitude } of projectStars(
+      this.placed = projectStars(
         this.stars,
         this.at,
         home!.lat,
         home!.lon,
         scale
-      )) {
+      )
+      this.drawStars(performance.now())
+    }
+
+    private drawStars(now: number) {
+      const canvas = this.find('stars')
+      const context = canvas.getContext('2d')
+      if (canvas.hidden || !context) return
+      const { clientWidth: width, clientHeight: height } = canvas
+      const { darkness } = this
+      context.clearRect(0, 0, width, height)
+      context.fillStyle = '#fff'
+      for (const { id, x, y, magnitude } of this.placed) {
         const brightness = Math.max(0, 4.6 - magnitude)
-        context.globalAlpha = Math.min(1, 0.22 + brightness * 0.2) * darkness
+        const alpha = Math.min(1, 0.22 + brightness * 0.2) * darkness
+        const radius = 0.5 + brightness * 0.22
+        const twinkles = magnitude < TWINKLE_MAGNITUDE && !reduceMotion.matches
+        const light = twinkles ? twinkle(id, now) : 1
+        const left = width / 2 + x
+        const top = height * 0.36 + y
+        if (twinkles) {
+          const reach = radius * 7
+          context.globalAlpha = alpha * light
+          context.drawImage(
+            this.starGlow,
+            left - reach,
+            top - reach,
+            reach * 2,
+            reach * 2
+          )
+        }
+        context.globalAlpha = alpha * (0.55 + light * 0.45)
         context.beginPath()
-        context.arc(
-          width / 2 + x,
-          height * 0.36 + y,
-          0.5 + brightness * 0.22,
-          0,
-          Math.PI * 2
-        )
+        context.arc(left, top, radius * (0.9 + light * 0.2), 0, Math.PI * 2)
         context.fill()
       }
+      if (!reduceMotion.matches) this.drawShootingStar(context, now)
+    }
+
+    /** Once in a while, high up and gone in a second. */
+    private drawShootingStar(context: CanvasRenderingContext2D, now: number) {
+      const { clientWidth: width, clientHeight: height } = context.canvas
+      this.nextShootingStar ||= now + between(FIRST_SHOOTING_STAR)
+      if (!this.shootingStar) {
+        if (now < this.nextShootingStar) return
+        const across = Math.min(width * 0.45, between([260, 440]))
+        this.shootingStar = {
+          start: now,
+          x: between([0.1, 0.9]) * width,
+          y: between([0.02, 0.2]) * height,
+          across: Math.random() < 0.5 ? -across : across,
+          down: across * between([0.25, 0.5]),
+        }
+      }
+
+      const { start, x, y, across, down } = this.shootingStar
+      const t = (now - start) / SHOOTING_STAR_MS
+      if (t >= 1) {
+        this.shootingStar = null
+        this.nextShootingStar = now + between(NEXT_SHOOTING_STAR)
+        return
+      }
+      const head = 1 - (1 - t) ** 2
+      const tail = Math.max(0, head - 0.34)
+      const line = [
+        x + across * tail,
+        y + down * tail,
+        x + across * head,
+        y + down * head,
+      ] as const
+      const trail = context.createLinearGradient(...line)
+      trail.addColorStop(0, 'rgb(255 255 255 / 0)')
+      trail.addColorStop(1, '#fff')
+      context.globalAlpha = Math.sin(Math.PI * t) * this.darkness
+      context.strokeStyle = trail
+      context.lineWidth = 1.6
+      context.lineCap = 'round'
+      context.beginPath()
+      context.moveTo(line[0], line[1])
+      context.lineTo(line[2], line[3])
+      context.stroke()
     }
 
     private drawClouds(now: number) {
