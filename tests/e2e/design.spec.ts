@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
 
 import type { Page } from '@playwright/test'
 
@@ -141,6 +142,100 @@ test('every page has the sky over a near-black or white page', async ({
       )
     }
   }
+})
+
+/** How much brighter than the bare page a spot is, on average: 0 to 250. */
+async function readLight(page: Page) {
+  const { data, info } = await sharp(await page.screenshot({ fullPage: true }))
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const lightAt = (left: number, top: number, size = 24) => {
+    let sum = 0
+    for (let y = top; y < top + size; y++)
+      for (let x = left; x < left + size; x++)
+        for (let channel = 0; channel < 3; channel++)
+          sum += data[(y * info.width + x) * 3 + channel]!
+    return sum / (size * size * 3) - 5
+  }
+  return { data, lightAt, width: info.width, height: info.height }
+}
+
+// All four: each has colors of its own, which can go wrong on their own.
+for (const [name, time, sunny] of [
+  ['sunrise', '2026-01-10T06:55:00+05:30', 'left'],
+  ['noon', '2026-01-10T12:30:00+05:30', null],
+  ['sunset', '2026-01-10T18:15:00+05:30', 'right'],
+  ['night', '2026-01-10T22:30:00+05:30', null],
+] as const)
+  test(`at ${name} the sky's light runs down the margins and gives out`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date(time))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/now/')
+    const spill = page.locator('.sky-spill')
+    await expect(page.locator('.sky-dark')).toHaveCSS('opacity', '1')
+    // It scrolls with the page, and is not stuck to the screen.
+    await expect(spill).toHaveCSS('position', 'absolute')
+    // Leave only the light: stars, fonts and widgets arrive when they like.
+    await page.addStyleTag({
+      content: `body > :not(home-sky, .sky-spill), home-sky canvas {
+        visibility: hidden !important;
+      }`,
+    })
+
+    const lit = await readLight(page)
+    const edges = { left: 0, right: lit.width - 24 }
+    const left = lit.lightAt(edges.left, 700)
+    const right = lit.lightAt(edges.right, 700)
+    expect(Math.max(left, right)).toBeGreaterThan(1)
+    if (sunny === 'left') expect(left).toBeGreaterThan(right + 1)
+    if (sunny === 'right') expect(right).toBeGreaterThan(left + 1)
+    // Dimmer all the way down on both sides, but for the grain, then nothing.
+    for (const left of Object.values(edges)) {
+      for (let top = 100; top < lit.height - 124; top += 100)
+        expect(lit.lightAt(left, top + 100)).toBeLessThan(
+          lit.lightAt(left, top) + 0.5
+        )
+      expect(lit.lightAt(left, lit.height - 100)).toBe(0)
+    }
+
+    // Without it, the page behind the text is the same and nothing is brighter.
+    const text = (await page.locator('main .prose').first().boundingBox())!
+    await spill.evaluate((el) => (el.style.display = 'none'))
+    const bare = await readLight(page)
+    expect(bare.height).toBe(lit.height)
+    let changedBehindText = 0
+    let darkened = 0
+    lit.data.forEach((value, i) => {
+      const change = value - bare.data[i]!
+      if (!change) return
+      if (change < 0) darkened++
+      const x = Math.floor(i / 3) % lit.width
+      if (x >= text.x && x < text.x + text.width) changedBehindText++
+    })
+    expect({ changedBehindText, darkened }).toEqual({
+      changedBehindText: 0,
+      darkened: 0,
+    })
+  })
+
+test('the margins are only lit in the dark, and only where they are wide', async ({
+  page,
+}) => {
+  const spill = page.locator('.sky-spill')
+  await page.setViewportSize({ width: 1120, height: 900 })
+  await page.goto('/')
+  await expect(spill).toBeVisible()
+  await page.setViewportSize({ width: 1119, height: 900 })
+  await expect(spill).toBeHidden()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(spill).toBeVisible()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  await expect(spill).toBeHidden()
 })
 
 for (const width of [390, 1280])
