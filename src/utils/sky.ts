@@ -29,6 +29,9 @@ export interface Sun {
   altitude: number
   /** -1 at sunrise (east, left), 0 at noon, 1 at sunset (west, right). */
   arc: number
+  /** Which side it is on, all day and night: 1 (right) around sunset, back to 0
+      by midnight, -1 (left) around sunrise. */
+  lean: number
 }
 
 const DAY_MS = 86_400_000
@@ -72,6 +75,7 @@ export function getSun(date: Date, lat: number, lon: number): Sun {
   return {
     altitude: altitude / RAD,
     arc: Math.max(-1, Math.min(1, wrapped / 90)),
+    lean: Math.sin(hourAngle),
   }
 }
 
