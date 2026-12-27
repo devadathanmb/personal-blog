@@ -14,7 +14,7 @@ const { newerPost, olderPost } = Astro.props
   <nav class="post-nav" aria-label="More posts">
     {olderPost ? (
       <a class="post-nav-link" href={getPostPath(olderPost)} rel="prev">
-        <span class="post-nav-label">← Older</span>
+        <span class="group-label">← Older</span>
         <span class="post-nav-title post-link-title">
           {olderPost.data.title}
         </span>
@@ -28,7 +28,7 @@ const { newerPost, olderPost } = Astro.props
         href={getPostPath(newerPost)}
         rel="next"
       >
-        <span class="post-nav-label">Newer →</span>
+        <span class="group-label">Newer →</span>
         <span class="post-nav-title post-link-title">
           {newerPost.data.title}
         </span>
@@ -51,25 +51,12 @@ const { newerPost, olderPost } = Astro.props
     flex-direction: column;
     gap: 0.125rem;
     border-bottom: none !important;
-    opacity: 0.85;
-    transition: opacity 0.2s ease;
-  }
-
-  .post-nav-link:hover {
-    opacity: 1;
   }
 
   .post-nav-next {
     grid-column: 2;
     align-items: flex-end;
     text-align: right;
-  }
-
-  .post-nav-label {
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    opacity: 0.85;
   }
 
   .post-nav-title {

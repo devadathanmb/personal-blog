@@ -78,6 +78,19 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Small headings over a group: years, "Recently", "Computers", "Older". Sized
+   for `.prose h2` too, which the years are. */
+.prose .group-label {
+  color: var(--accent);
+  font-family:
+    'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 /* Post titles in every list: bold, with an underline in the sky's color on
    hover. */
 .post-link-title {

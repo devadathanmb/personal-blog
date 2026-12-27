@@ -41,9 +41,7 @@ const id = section.title
   <div class="flex flex-col mb-10">
     {section.categories.map((category) => (
       <div class="mt-6 first:mt-3">
-        <div class="text-sm tracking-wider uppercase font-mono op-85 mb-3">
-          {category.label}
-        </div>
+        <div class="group-label mb-3">{category.label}</div>
 
         <div class="uses-items grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
           {category.items.map((item) => (
