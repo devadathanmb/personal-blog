@@ -1,8 +1,8 @@
 ---
 // The sky over home: a tint at the top of the page that follows the sun's real
 // height over Kerala. It has as much cloud as Kerala has, rain when it is raining
-// there, and after dark the stars that are really up. The color comes back
-// faintly at the foot of the page. Colours live in `~/utils/sky`.
+// there, and after dark the stars that are really up. Colours live in
+// `~/utils/sky`.
 //
 // In dev, preview any state with ?sky=dawn|morning|noon|golden|dusk|night (or a
 // Kerala clock time like ?sky=18:20) and
@@ -18,7 +18,6 @@
   <canvas class="sky-clouds"></canvas>
   <canvas class="sky-rain"></canvas>
 </home-sky>
-<div class="sky-ground" aria-hidden="true"></div>
 
 <style is:global>
   @property --sky-top {
@@ -179,39 +178,6 @@
     );
   }
 
-  /* The same sky, low and faint, where the page ends. */
-  .sky-ground {
-    --ground-top: var(--sky-top-light, transparent);
-    --ground-glow: var(--sky-glow-light, transparent);
-    position: absolute;
-    inset: auto 0 0;
-    z-index: -1;
-    height: 22rem;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        min(76rem, 130vw) 18rem at var(--sky-x) 100%,
-        var(--ground-glow),
-        transparent 75%
-      ),
-      linear-gradient(to top, var(--ground-top), transparent);
-    mask-image: linear-gradient(
-      to top,
-      rgb(0 0 0 / 0.9) 0%,
-      rgb(0 0 0 / 0.66) 25%,
-      rgb(0 0 0 / 0.34) 50%,
-      rgb(0 0 0 / 0.1) 75%,
-      transparent 100%
-    );
-  }
-  :root:not(.dark) .sky-ground {
-    opacity: 0.75;
-  }
-  .dark .sky-ground {
-    --ground-top: var(--sky-top-dark, transparent);
-    --ground-glow: var(--sky-glow-dark, transparent);
-  }
-
   /* Rain falls right across the sky, then only beside the column: never behind
      the paragraphs. */
   .sky-rain {
@@ -247,8 +213,7 @@
     }
   }
   @media print {
-    home-sky,
-    .sky-ground {
+    home-sky {
       display: none;
     }
   }

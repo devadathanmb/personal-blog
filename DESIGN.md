@@ -21,6 +21,9 @@ Tried and turned down:
 - Plain rows with small grey icons instead of the boxes on Uses: lifeless.
 - New layouts, fonts and illustrations made from scratch.
 - A dot pattern instead of the sky.
+- A second glow of the sky's color at the foot of the page. After a long black page
+  it was a jolt to the eyes, right behind the dimmest text. The sky is above, and
+  the page ends in its plain color.
 
 ## Color
 
