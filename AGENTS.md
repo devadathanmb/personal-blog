@@ -1,6 +1,6 @@
 # Personal blog
 
-`v2` is production: pushing it deploys devadathanmb.in once CI passes. `main` is the old site. Astro builds static pages; only `/api/*` runs Worker-first. Site settings live in `src/config.ts`, documented in `src/types.ts`.
+`v2` is production: pushing it deploys devadathanmb.in once CI passes. Cloudflare builds every other branch and links its preview from the pull request. `main` is the old site. Astro builds static pages; only `/api/*` runs Worker-first. Site settings live in `src/config.ts`, documented in `src/types.ts`.
 
 ## Checking your work
 
