@@ -30,7 +30,7 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
 
 {posts.length > 0 && (
   <section class="recent-posts" aria-label={label}>
-    <div class="recent-posts-label">{label}</div>
+    <div class="recent-posts-label group-label">{label}</div>
     <ul>
       {posts.map((post) => (
         <li>
@@ -62,13 +62,6 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
      component; see the UnoCSS chunking note in CLAUDE.md. */
   .recent-posts-label {
     margin-bottom: 0.75rem;
-    font-family:
-      'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-      monospace;
-    font-size: 0.875rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    opacity: 0.85;
   }
 
   .recent-posts ul {
