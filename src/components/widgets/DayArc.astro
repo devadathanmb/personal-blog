@@ -26,7 +26,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       </svg>
       <span class="arc-label" data-part="sunrise" />
       <span class="arc-label" data-part="sunset" />
-      <span class="arc-sun">
+      <span class="arc-sun sun">
         <svg viewBox="-1 -1 2 2" aria-hidden="true">
           <path data-part="moonlight" />
         </svg>
@@ -148,19 +148,10 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   }
 
   .arc-sun {
-    /* Paler and with less of a glow behind cloud (Sky.astro sets the cover). */
-    --cover: var(--sky-cover, 0);
-    --sun: color-mix(
-      in oklab,
-      #e9e2d0 calc(var(--cover) * 40%),
-      color-mix(in oklab, #e8553a var(--low, 0%), #f7b733)
-    );
     position: absolute;
     width: 1rem;
     height: 1rem;
     margin: -0.5rem 0 0 -0.5rem;
-    border-radius: 50%;
-    background: var(--sun);
     box-shadow:
       0 0 0 4px color-mix(in srgb, var(--sun) 25%, transparent),
       0 0 1.75rem 0.5rem
@@ -362,7 +353,14 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 <script>
   import { getRelativeTime } from '~/utils/datetime'
   import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
-  import { describeSun, getHomeCoords, getMoonPhase, getSun } from '~/utils/sky'
+  import {
+    HORIZON,
+    describeSun,
+    getHomeCoords,
+    getMoonPhase,
+    getRedness,
+    getSun,
+  } from '~/utils/sky'
   import { local } from '~/utils/storage'
   import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
 
@@ -372,8 +370,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
   const MINUTE_MS = 60_000
   const DAY_MINUTES = 1440
-  /** Where the sun's edge touches the horizon, allowing for refraction. */
-  const HORIZON = -0.833
   const HINT_KEY = 'sun-dragged'
   /** Vibration while dragging, in ms. Phones ignore anything much shorter. */
   const HOUR_TICK = 10
@@ -463,10 +459,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
 
     /** 0% with the sun high, 100% on the horizon: how red it should be. */
-    private lowness(altitude: number) {
-      return `${Math.round(Math.max(0, Math.min(1, 1 - altitude / 22)) * 100)}%`
-    }
-
     private drawDay() {
       const now = new Date()
       now.setSeconds(0, 0)
@@ -525,7 +517,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       dot.style.left = left
       dot.style.top = `${top}%`
       dot.toggleAttribute('data-down', sun.altitude < HORIZON)
-      dot.style.setProperty('--low', this.lowness(sun.altitude))
+      dot.style.setProperty('--low', getRedness(sun))
 
       const time = this.clock(minute)
       this.slider.value = String(Math.round(minute))
