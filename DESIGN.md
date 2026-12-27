@@ -12,7 +12,8 @@ calm page with a living sky over it.
   and the homepage tells visitors so. Colors, clouds, stars and rain stay visible
   in both themes. ✓
 - **The sun you can drag** on the homepage.
-- **The page under the sky**: `#050505` in dark mode, white in light mode. ✓
+- **The page under the sky**: `#050505` in dark mode, white in light mode. Behind
+  the text it is never tinted. ✓
 - **Inter** for text, the single column, the boxes on Uses, and the author's words.
 
 Tried and turned down:
@@ -24,6 +25,24 @@ Tried and turned down:
 - A second glow of the sky's color at the foot of the page. After a long black page
   it was a jolt to the eyes, right behind the dimmest text. The sky is above, and
   the page ends in its plain color.
+- Light in the margins that stays put while the page scrolls. It switched on after
+  the sky had gone and never left, so it looked artificial.
+- Patches of light down the page, or a glow behind each heading: stains and
+  spotlights.
+
+## Light in the margins ✓
+
+In dark mode the sky's light runs on down the empty margins, beside the text, and
+slowly gives out (`.sky-spill` in `Sky.astro`).
+
+- It is part of the page and scrolls away with it. It only gets dimmer on the way
+  down, so there is no place where it begins, and it is gone before the footer.
+- It is on the side the sun is on: left at sunrise, both at midday, right at sunset.
+  Cloud evens it out.
+- It only adds light. The page never gets darker, and nothing changes behind the
+  text.
+- It is off in light mode, where it made the white page look dirty, and in windows
+  under 70rem, whose margins squeeze it into a colored strip.
 
 ## Color
 

@@ -110,6 +110,14 @@ test('the sun and moon are where they should be', () => {
   expect(
     getSun(new Date('2026-03-20T00:30:00+05:30'), ...kerala).altitude
   ).toBeLessThan(-60)
+  // The light leans left at sunrise and right at sunset, and never jumps from
+  // one side to the other, not even at midnight.
+  const leanAt = (time: string) =>
+    getSun(new Date(`2026-03-20T${time}:00+05:30`), ...kerala).lean
+  expect(leanAt('06:30')).toBeLessThan(-0.95)
+  expect(leanAt('12:30')).toBeCloseTo(0, 1)
+  expect(leanAt('18:30')).toBeGreaterThan(0.95)
+  expect(Math.abs(leanAt('00:30'))).toBeLessThan(0.1)
   // A full moon, 3 January 2026.
   expect(getMoonPhase(new Date('2026-01-03T10:03:00Z'))).toBeCloseTo(0.5, 1)
 })
