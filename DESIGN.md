@@ -56,6 +56,8 @@ while it is pointed at. Grey items keep the sky's.
 | 12px | 400 | Details in boxes. Nothing is smaller |
 
 Italic words are set in the serif at 16.8px, and code inside a heading at 20.2px.
+DM Mono is for small headings, code, `cd ..` and the ticking clock on Now, whose
+digits have to stay in place.
 Reach for one of these before adding a size.
 
 ## Things that repeat
