@@ -48,8 +48,11 @@ summary::-webkit-details-marker {
   display: none;
 }
 
-/* Post titles in every list: an underline in the sky's color on hover. */
+/* Post titles in every list: bold, with an underline in the sky's color on
+   hover. */
 .post-link-title {
+  color: var(--fg-deeper);
+  font-weight: 600;
   text-decoration: underline 1px transparent;
   text-underline-offset: 0.25em;
   transition: text-decoration-color 0.3s ease;
