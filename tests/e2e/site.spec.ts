@@ -202,7 +202,7 @@ test('offline weather and a long playing track respect reduced motion', async ({
   )
   await page.goto('/now/')
   await expect(page.locator('#np-icon')).toHaveClass(/is-playing/)
-  await expect(page.locator('.lw-weather-temp')).toHaveCount(0)
+  await expect(page.locator('.lw-weather')).toHaveCount(0)
   await expect(page.locator('#np-bars span').first()).toHaveCSS(
     'animation-name',
     'none'

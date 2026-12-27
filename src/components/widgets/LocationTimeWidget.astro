@@ -9,98 +9,83 @@ if (!home) return
 const { label, timezone, lat, lon } = home
 
 const LOCATION_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.location
-const TIME_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.time
 
 const mapsUrl = 'https://maps.app.goo.gl/2rykg2HR5Mb4gmzF9'
 const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
 ---
 
-<PillWidget class="lw-pill text-sm font-medium">
-  <div class:list={[LOCATION_ICON_CLASS, 'lw-location-icon']}></div>
-  <a
-    href={mapsUrl}
-    target="_blank"
-    rel="noopener noreferrer"
-    class="pill-primary text-xs whitespace-nowrap"
-  >
-    {label}
-  </a>
-
-  <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
-  {/* pill-widget-link: hovering the anchor tints only the pill-primary temp, not the icon */}
-  <a
-    href={weatherUrl}
-    target="_blank"
-    rel="noopener noreferrer"
-    class="pill-widget-link inline-flex items-center gap-1"
-  >
-    <span class="lw-weather-icon shrink-0" data-lat={lat} data-lon={lon}></span>
-    <span class="lw-weather-temp pill-primary font-mono text-xs tabular-nums pill-loading">
-      --°
-    </span>
-  </a>
-
-  <span class="lw-sep op-20 select-none text-[10px] mx-0.5">|</span>
-
-  <div class:list={[TIME_ICON_CLASS, 'lw-time-icon']}></div>
-  <span
-    class="font-mono text-[var(--accent)] text-xs live-time-widget tracking-tight tabular-nums whitespace-nowrap"
-    data-timezone={timezone}
-  >
+<PillWidget class="lw-pill">
+  {/* The pin gives way to the weather once that is known. */}
+  <div slot="icon" class="lw-icon" data-lat={lat} data-lon={lon}>
+    <div class={LOCATION_ICON_CLASS}></div>
+  </div>
+  <div class="pill-stack">
+    <a
+      href={mapsUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="pill-primary leading-tight truncate"
+    >
+      {label}
+    </a>
+    <a
+      href={weatherUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="lw-weather pill-secondary leading-tight pill-loading truncate"
+    >
+      Weather
+    </a>
+  </div>
+  <span class="live-time-widget" data-timezone={timezone}>
     --:--:-- --
   </span>
 </PillWidget>
 
 <style>
-  /* Location link and weather temp use the shared `.pill-primary` color/hover
-     from PillWidget. Only JS hooks and presentation that PillWidget doesn't
-     own live here. Icon sizes: see pillIcons.ts. */
-  .lw-location-icon {
-    font-size: 1.125rem;
+  /* As wide as the icons in the other parts, whichever icon is in it. */
+  .lw-icon {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: 1.8rem;
+    font-size: 1.375rem;
   }
-  .lw-time-icon {
-    font-size: 1.25rem;
+  /* The animated icons are scaled up, so they start smaller. */
+  .lw-icon :global(.weather-animated) {
+    font-size: 1.1875rem;
   }
-  /* Sized by eye to the pin and clock beside it: the animated icons fill far
-     more of their box, so they need a smaller size. */
-  .lw-weather-icon-sized {
-    font-size: 1.25rem;
+  .lw-weather {
+    color: inherit;
   }
-  .lw-weather-icon-sized.weather-animated {
-    font-size: 1rem;
+  .lw-weather:hover {
+    color: var(--accent);
+    opacity: 1;
   }
-
-  /* Phones: place and weather on the left, the clock on the right. */
-  @media (max-width: 639.9px) {
-    :global(.pill-group .lw-pill) {
-      gap: 0.75rem;
-    }
-    /* As wide as the icons on the rows below. */
-    .lw-location-icon {
-      margin-inline: 0.225rem 0.35rem;
-    }
-    .lw-sep,
-    .lw-time-icon {
-      display: none;
-    }
-    .live-time-widget {
-      margin-left: auto;
-    }
+  .live-time-widget {
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 </style>
 
 <script>
-  import { fetchWeather, weatherIcon } from '~/utils/weather'
+  import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
 
   function updateLiveTime(el: HTMLElement) {
     const timezone = el.getAttribute('data-timezone') || 'UTC'
-    el.textContent = new Date().toLocaleTimeString('en-US', {
-      timeZone: timezone,
-      hour12: true,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
+    // Lowercase, like the clock on the homepage.
+    el.textContent = new Date()
+      .toLocaleTimeString('en-US', {
+        timeZone: timezone,
+        hour12: true,
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+      .toLowerCase()
   }
 
   async function initWeather(iconEl: HTMLElement) {
@@ -110,20 +95,16 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
 
     const weather = await fetchWeather(lat, lon)
     if (!iconEl.isConnected) return
-    const tempEl = iconEl.nextElementSibling as HTMLElement | null
-
+    const link = iconEl.parentElement?.querySelector('.lw-weather')
     if (!weather) {
-      const link = iconEl.closest('a')
-      link?.previousElementSibling?.remove()
       link?.remove()
       return
     }
 
-    iconEl.className = `${weatherIcon(weather)} shrink-0 lw-weather-icon-sized`
-
-    if (tempEl?.classList.contains('lw-weather-temp')) {
-      tempEl.textContent = `${weather.temp}°`
-      tempEl.classList.remove('pill-loading')
+    iconEl.firstElementChild!.className = weatherIcon(weather)
+    if (link) {
+      link.textContent = `${weather.temp}° and ${describeWeather(weather)}`
+      link.classList.remove('pill-loading')
     }
   }
 
@@ -136,9 +117,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
     if (!clocks.length) return
     clocks.forEach(updateLiveTime)
     intervalId = setInterval(() => clocks.forEach(updateLiveTime), 1000)
-    for (const icon of document.querySelectorAll<HTMLElement>(
-      '.lw-weather-icon'
-    ))
+    for (const icon of document.querySelectorAll<HTMLElement>('.lw-icon'))
       initWeather(icon)
   })
 </script>
