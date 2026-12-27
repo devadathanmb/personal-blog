@@ -35,6 +35,36 @@ nav a[aria-current='page'] {
   color: var(--accent);
 }
 
+/* The menu answers the pointer: words and icons turn the sky's color, and icons
+   rise a little. The sheets opened from it have hover styles of their own. */
+.main-nav :is(a, button):not(.sheet *) {
+  transition:
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.main-nav :is(a, button):focus-visible:not(.sheet *) {
+  color: var(--accent);
+  opacity: 1 !important;
+}
+
+@media (hover: hover) {
+  .main-nav :is(a, button):hover:not(.sheet *) {
+    color: var(--accent);
+    opacity: 1 !important;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .main-nav :is(a, button):not(.sheet *) > div {
+      transition: translate 0.2s ease;
+    }
+
+    .main-nav :is(a, button):hover:not(.sheet *) > div {
+      translate: 0 -2px;
+    }
+  }
+}
+
 :focus-visible:not(input) {
   outline: 2px solid transparent;
   outline-offset: 2px;
