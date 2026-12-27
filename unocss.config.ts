@@ -74,7 +74,7 @@ export default defineConfig({
           typeof shades === 'object' && color !== 'slate' && color !== 'zinc'
             ? `[--own:${shades[600]}] dark:[--own:${shades[400]}]`
             : ''
-        return `flex items-start gap-3 px-4 py-3.5 border border-[#8884]! rounded-xl no-underline! ${own}`
+        return `flex items-start gap-3 px-4 py-3 sm:py-3.5 border border-[#8884]! rounded-xl no-underline! ${own}`
       },
     ],
   ],
