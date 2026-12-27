@@ -9,6 +9,20 @@
       "id": "96bcfa97415c4baa82b81fc22c538390",
     },
   ],
+  // Each branch gets its own copy of the site, linked from its pull request. It
+  // inherits no bindings from above, so repeat them here. Sharing the watch
+  // history is safe: only the cron writes to it, and that runs in production.
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "WATCH_HISTORY",
+        "id": "96bcfa97415c4baa82b81fc22c538390",
+      },
+    ],
+    "durable_objects": {
+      "bindings": [{ "name": "LIVE_WATCHING", "class_name": "LiveWatching" }],
+    },
+  },
   "triggers": {
     "crons": ["*/5 * * * *"],
   },
