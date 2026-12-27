@@ -257,12 +257,14 @@
 <script>
   import { CLOUD_HEIGHT, CLOUD_WIDTH, paintClouds } from '~/utils/clouds'
   import {
+    HORIZON,
     getClearing,
     getCloudLight,
     getCover,
     getDarkness,
     getHomeCoords,
     getRain,
+    getRedness,
     getSkyVars,
     getSun,
   } from '~/utils/sky'
@@ -510,9 +512,11 @@
         '--sky-x': `${50 + sun.arc * 38}%`,
         '--sky-clearing': getClearing(sun).toFixed(3),
         '--sky-cover': cover.toFixed(2),
+        '--sky-redness': getRedness(sun),
       }
       for (const [name, value] of Object.entries(vars))
         root.style.setProperty(name, value)
+      root.toggleAttribute('data-night', sun.altitude < HORIZON)
 
       this.targetRain = weather ? getRain(weather.code) : 0
       this.targetCover = cover

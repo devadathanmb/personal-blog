@@ -230,6 +230,14 @@ export function getSkyVars(
   }
 }
 
+/** Where the sun's edge touches the horizon, allowing for refraction. */
+export const HORIZON = -0.833
+
+/** How red the sun looks: 0% well up in the sky, 100% on the horizon. */
+export function getRedness({ altitude }: Sun): string {
+  return `${Math.round(Math.max(0, Math.min(1, 1 - altitude / 22)) * 100)}%`
+}
+
 /** How far the blue thins out around the sun: most when it sits on the horizon. */
 export function getClearing({ altitude }: Sun): number {
   return 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))

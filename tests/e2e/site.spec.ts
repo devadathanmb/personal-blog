@@ -587,6 +587,52 @@ test('rain stops moving as soon as reduced motion is turned on', async ({
   await expect.poll(moves).toBe(true)
 })
 
+test('a sun or moon leads the reading line across the top of a post', async ({
+  page,
+}) => {
+  await page.goto('/blog/2025/homelab-printer/')
+  const sun = page.locator('#reading-progress .sun')
+  await expect(sun).toHaveCSS('opacity', '0')
+  /** How far the line has come, in tenths, and whether the sun is at its tip.
+      Measured together, as the next scroll moves both. */
+  const measure = () =>
+    page.locator('#reading-progress').evaluate((reading) => {
+      const line = reading.querySelector('.line')!.getBoundingClientRect()
+      const sun = reading.querySelector('.sun')!.getBoundingClientRect()
+      const gap = Math.abs((sun.left + sun.right) / 2 - line.right)
+      return {
+        tenths: Math.round((line.width / reading.clientWidth) * 10),
+        atTip: gap < 6,
+      }
+    })
+  for (const tenths of [3, 10]) {
+    await page.evaluate((tenths) => {
+      const { scrollHeight, clientHeight } = document.documentElement
+      window.scrollTo({
+        top: ((scrollHeight - clientHeight) * tenths) / 10,
+        behavior: 'instant',
+      })
+    }, tenths)
+    await expect.poll(measure).toEqual({ tenths, atTip: true })
+    await expect(sun).toHaveCSS('opacity', '1')
+  }
+  // It never leaves the screen, not even at the end.
+  await expect(sun).toBeInViewport({ ratio: 1 })
+
+  const lookAt = (time: string) =>
+    page.evaluate((time) => {
+      document.dispatchEvent(
+        new CustomEvent('sky:scrub', { detail: new Date(time) })
+      )
+    }, time)
+  await lookAt('2026-01-10T12:30:00+05:30')
+  await expect(page.locator('html')).not.toHaveAttribute('data-night')
+  const day = await sun.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await lookAt('2026-01-10T22:30:00+05:30')
+  await expect(page.locator('html')).toHaveAttribute('data-night')
+  await expect(sun).not.toHaveCSS('background-color', day)
+})
+
 test('stars twinkle at night, and hold still with reduced motion', async ({
   page,
 }) => {
