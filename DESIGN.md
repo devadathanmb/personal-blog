@@ -1,0 +1,96 @@
+# Design
+
+How devadathanmb.in looks, so that new work fits in. Quiet, not stripped down: a
+calm page with a living sky over it.
+
+`tests/e2e/design.spec.ts` and `tests/unit/design.spec.ts` check the rules marked
+✓. If you change one on purpose, change the test and this file with it.
+
+## What never changes
+
+- **The live sky.** Real weather and time in Kerala color the top of every page,
+  and the homepage tells visitors so. Colors, clouds, stars and rain stay visible
+  in both themes. ✓
+- **The sun you can drag** on the homepage.
+- **The page under the sky**: `#050505` in dark mode, white in light mode. ✓
+- **Inter** for text, the single column, the boxes on Uses, and the author's words.
+
+Tried and turned down:
+
+- Dark blue or plum instead of the near-black page: too bright.
+- Plain rows with small grey icons instead of the boxes on Uses: lifeless.
+- New layouts, fonts and illustrations made from scratch.
+- A dot pattern instead of the sky.
+
+## Color
+
+There is one accent, `var(--accent)`, and it follows the sky: blue at noon, amber
+in the evening, rose at dusk, lavender at night. `src/utils/sky.ts` keeps it
+readable in both themes at every hour, so never put a fixed color in its place.
+
+| Use | Color |
+| --- | --- |
+| Small headings, icons, the current menu item, anything pointed at | `--accent` |
+| Titles and links | `--fg-deeper` |
+| Section headings, bold and italic words | `--fg-deep` |
+| Body text, descriptions | `--fg` |
+| Dates and other small facts | `--fg` at 0.85 opacity |
+
+The one exception is a box on Uses or Colophon, which shows the item's own color
+while it is pointed at. Grey items keep the sky's.
+
+## Text ✓
+
+| Size | Weight | For |
+| --- | --- | --- |
+| 36px | 800 | The page title, once per page |
+| 25.6px | 700 | Sections (`h2`) |
+| 22.4px, 19.2px | 600 | Smaller sections inside posts (`h3`, `h4`) |
+| 18px | 600 | Post titles on Blog and Thoughts |
+| 16px | 400 | Body text; post titles in shorter lists, at 600 |
+| 15px | 400 | Descriptions under post titles, the homepage readout |
+| 14px | 400 | Dates, small headings, the footer; names in boxes, at 500 |
+| 12px | 400 | Details in boxes. Nothing is smaller |
+
+Italic words are set in the serif at 16.8px, and code inside a heading at 20.2px.
+Reach for one of these before adding a size.
+
+## Things that repeat
+
+Each of these has one look, wherever it shows up. Use the class, don't copy it.
+
+- **Small headings over a group** (years, "Recently", "Computers", "Older"):
+  `.group-label`. DM Mono capitals in the sky's color. ✓
+- **Post titles in a list**: `.post-link-title`. Semibold, underlined in the sky's
+  color when pointed at. ✓
+- **Icons beside text**: the sky's color. ✓
+- **Boxes on Uses and Colophon**: `UsesSection.astro`. They stay boxes on phones,
+  and boxes in a row are equally tall. ✓
+- **Live facts on Now**: `PillWidget.astro`. One box, two by two, or a row each on
+  phones. A title over a detail, with an icon on the left. ✓
+- **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
+  it is the moon.
+
+## Icons ✓
+
+- Things: Phosphor duotone, `i-ph-…-duotone`.
+- Buttons: Remix, `i-ri-…`.
+- Brands: Simple Icons, `i-simple-icons-…`.
+- Weather: Meteocons, through `src/utils/weather.ts`.
+
+A few other sets are here for one or two icons each. Don't add another.
+
+## Pointing and moving
+
+- Whatever can be clicked reacts, by turning the sky's color. It takes 0.2s. ✓
+- Keyboard focus gets the same reaction, plus the ring.
+- Movement comes from the sky: drifting clouds, falling rain, twinkling stars, a
+  shooting star every minute or so. Elsewhere it is small, such as a menu icon
+  rising 2px. Nothing bounces, flashes or loops beside text.
+- With reduced motion, all of it holds still. ✓
+
+## Before you call it done
+
+Look at the built page, not just the code: phone and desktop, both themes, and the
+sky at noon, dusk, night, in cloud and in rain (`?sky=dusk&weather=rain` in dev). If
+something looks odd, change it or take it out.

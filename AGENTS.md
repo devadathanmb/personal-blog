@@ -37,7 +37,7 @@ Prefer `~/` for imports. The exception is anything `unocss.config.ts`, `astro.co
 
 ## UI and Astro navigation
 
-- Keep the site's minimal styling. Verify rendered changes at phone and desktop widths, with keyboard focus, both themes, reduced motion, and at least one client-side navigation.
+- Follow [DESIGN.md](DESIGN.md): quiet, not stripped down. Verify rendered changes at phone and desktop widths, with keyboard focus, both themes, reduced motion, and at least one client-side navigation.
 - UnoCSS scans literal classes, including TS sources. Safelist runtime-selected icons alongside their source tables. Nested components can lose structural utilities in a route's CSS chunks: keep essential shell styles in the component and inspect the **built route** (`/now/` for status pills).
 - `pnpm dev` uses fake search results. Verify real Pagefind queries against the production build. For sky styling use `?sky=dusk&weather=rain` in dev (also `partly`, `cloudy`, or a Kerala time like `?sky=22:30` for that hour's stars); check text contrast over clouds in light mode, where it is tightest; `keepSky` freezes a post's sky at its timestamp.
 - Tie widget requests, intervals and listeners to the rendered instance, never to a module-level flag: the same script outlives many pages. Stop them on navigation, give requests a timeout and discard stale responses.
