@@ -18,17 +18,17 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.simkl
       href={profileUrl}
       target="_blank"
       rel="noopener noreferrer"
-      class="pill-widget-link pill-stack max-w-[200px] sm:max-w-[250px]"
+      class="pill-widget-link pill-stack"
     >
       <span
         id="simkl-title"
-        class="pill-primary text-xs font-medium leading-tight pill-loading truncate"
+        class="pill-primary leading-tight pill-loading truncate"
       >
         Loading...
       </span>
       <span
         id="simkl-meta"
-        class="pill-secondary text-[11px] leading-tight pill-loading truncate"
+        class="pill-secondary leading-tight pill-loading truncate"
       >
         SIMKL
       </span>
@@ -43,9 +43,8 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.simkl
   .simkl-icon > div {
     font-size: 1.5rem;
   }
-  /* Playing: accent icon that breathes slowly (opacity only, no extra shape). */
+  /* Playing: the icon breathes slowly (opacity only, no extra shape). */
   .simkl-icon.is-playing {
-    color: var(--accent);
     animation: simkl-breathe 2.4s ease-in-out infinite;
   }
   @keyframes simkl-breathe {

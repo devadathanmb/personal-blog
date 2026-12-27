@@ -29,14 +29,14 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
       <div id="np-notes" aria-hidden="true" />
     </div>
 
-    <div class="pill-stack max-w-[160px] sm:max-w-[200px]">
+    <div class="pill-stack">
       <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
         <a
           id="np-track"
           href={`https://listenbrainz.org/user/${username}/`}
           target="_blank"
           rel="noopener noreferrer"
-          class="np-marquee-text pill-primary whitespace-nowrap font-medium text-xs leading-tight pill-loading"
+          class="np-marquee-text pill-primary whitespace-nowrap leading-tight pill-loading"
         >
           Loading...
         </a>
@@ -44,7 +44,7 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
       <div id="np-artist-time-wrapper" class="np-marquee flex overflow-hidden">
         <div
           id="np-artist-time"
-          class="np-marquee-text pill-secondary whitespace-nowrap text-[11px] leading-tight pill-loading"
+          class="np-marquee-text pill-secondary whitespace-nowrap leading-tight pill-loading"
         >
           ListenBrainz
         </div>
