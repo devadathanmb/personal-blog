@@ -43,7 +43,7 @@ const id = section.title
       <div class="mt-6 first:mt-3">
         <div class="group-label mb-3">{category.label}</div>
 
-        <div class="uses-items grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+        <div class="uses-items grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
           {category.items.map((item) => (
             <a
               href={item.url}
@@ -86,26 +86,5 @@ const id = section.title
   }
   .uses-card:is(:hover, :focus-visible) .uses-icon {
     color: var(--card);
-  }
-
-  /* Phones: a plain list. Dozens of boxes in one column are mostly borders. */
-  @media (max-width: 639.9px) {
-    .uses-items {
-      gap: 0;
-    }
-    .uses-items a {
-      gap: 0.875rem;
-      padding: 0.625rem 0;
-      border: 0 !important;
-      border-radius: 0;
-      background: none;
-    }
-    .uses-items a + a {
-      border-top: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent) !important;
-    }
-    .uses-icon {
-      margin-top: 0.125rem;
-      font-size: 1.25rem;
-    }
   }
 </style>
