@@ -13,7 +13,12 @@ export default defineConfig({
   forbidOnly: isCI,
   // A retry records a trace; a test that only passes on retry is reported flaky.
   retries: isCI ? 1 : 0,
-  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  // A dot for each test when nobody is watching: agents read every line.
+  reporter: isCI
+    ? [['github'], ['html', { open: 'never' }]]
+    : process.stdout.isTTY
+      ? 'list'
+      : 'dot',
   use: {
     baseURL: url,
     // Full Chromium rather than the cut-down headless shell.
