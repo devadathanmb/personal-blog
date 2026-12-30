@@ -1,0 +1,211 @@
+---
+// Two notes, or while `data-playing` is set on it, a record that turns in a faint
+// light. Out of the record curls a stream of notes, each ending as a small star.
+// Size it with `font-size`, and steer the stream with `--rise` and `--lean`, in
+// pixels: how far up and how far to the right it goes.
+---
+
+<music-icon aria-hidden="true" {...Astro.props}>
+  <span class="i-ph-music-notes-duotone idle"></span>
+  <span class="i-ph-vinyl-record-duotone record"></span>
+  <span class="stream"></span>
+</music-icon>
+
+<style is:global>
+  /* Global on purpose: the notes are created at runtime, so they never receive
+     Astro's scope attribute and scoped styles can't match them. */
+  music-icon {
+    --rise: 34;
+    --lean: 66;
+    position: relative;
+    display: flex;
+    flex: none;
+    /* Here, not on the parts: icon classes inherit their color. */
+    color: var(--accent);
+  }
+  music-icon .record,
+  music-icon[data-playing] .idle {
+    display: none;
+  }
+  music-icon[data-playing] .record {
+    display: block;
+    animation:
+      record-in 0.5s ease-out,
+      record-turn 5s linear infinite;
+  }
+  music-icon[data-playing]::before {
+    --light: 12%;
+    content: '';
+    position: absolute;
+    inset: -0.4em;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--accent) var(--light), transparent) 40%,
+      transparent
+    );
+    animation: record-light 4s ease-in-out infinite alternate;
+  }
+  .dark music-icon[data-playing]::before {
+    --light: 28%;
+  }
+  @keyframes record-in {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+  @keyframes record-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @keyframes record-light {
+    from {
+      opacity: 0.5;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    music-icon[data-playing] .record,
+    music-icon[data-playing]::before {
+      animation: none;
+    }
+  }
+
+  music-icon .stream {
+    position: absolute;
+    /* Where the notes leave the record. */
+    top: 14%;
+    left: 72%;
+    font-size: 0.34em;
+    pointer-events: none;
+  }
+  music-icon .stream > span {
+    position: absolute;
+    will-change: transform;
+  }
+  /* Centered on the path, so that a note and its star share one spot. */
+  music-icon .stream > span > span {
+    position: absolute;
+    margin: -0.6em;
+    opacity: 0;
+  }
+  music-icon .stream > span > span:last-child {
+    font-size: 0.8em;
+  }
+  .dark music-icon .stream > span > span:last-child {
+    color: color-mix(in oklab, var(--accent) 60%, white);
+  }
+</style>
+
+<script>
+  /** Steps in the path of a note: enough for the curve to look smooth. */
+  const STEPS = 18
+  /** When a note turns into a star, as a share of its life. */
+  const TURNS = 0.76
+
+  const rand = (min: number, max: number) => min + Math.random() * (max - min)
+
+  class MusicIcon extends HTMLElement {
+    static observedAttributes = ['data-playing']
+
+    private timer: number | undefined
+    private still = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    connectedCallback() {
+      this.still.addEventListener('change', this.update)
+      this.update()
+    }
+
+    disconnectedCallback() {
+      this.still.removeEventListener('change', this.update)
+      this.stop()
+    }
+
+    attributeChangedCallback() {
+      this.update()
+    }
+
+    private update = () => {
+      const play =
+        this.isConnected && 'playing' in this.dataset && !this.still.matches
+      if (!play) this.stop()
+      else if (this.timer === undefined) this.emit()
+    }
+
+    /** Notes already in the air finish on their own, unless motion is unwanted. */
+    private stop() {
+      window.clearTimeout(this.timer)
+      this.timer = undefined
+      if (this.still.matches) this.querySelector('.stream')?.replaceChildren()
+    }
+
+    private emit = () => {
+      // In a hidden tab animations pause but timers don't: notes would pile up.
+      if (!document.hidden) this.addNote()
+      // Far enough apart not to touch, and uneven enough not to be a beat.
+      this.timer = window.setTimeout(this.emit, rand(1500, 1950))
+    }
+
+    private addNote() {
+      const mover = document.createElement('span')
+      const note = document.createElement('span')
+      const star = document.createElement('span')
+      note.className =
+        Math.random() < 0.5 ? 'i-ph-music-notes-fill' : 'i-ph-music-note-fill'
+      star.className = 'i-ph-star-four-fill'
+      mover.append(note, star)
+      this.querySelector('.stream')!.append(mover)
+
+      // Small ones are further away: slower, and not as bright.
+      const near = Math.random()
+      mover.style.fontSize = `${0.8 + near * 0.5}em`
+      const timing = { duration: 5600 - near * 1000, fill: 'both' } as const
+
+      mover.animate(this.path(), timing).onfinish = () => mover.remove()
+      note.animate(
+        [
+          { opacity: 0, transform: 'scale(0.3)' },
+          { opacity: 0.65 + near * 0.3, transform: 'scale(1)', offset: 0.16 },
+          { opacity: 0.55 + near * 0.3, transform: 'scale(1)', offset: 0.6 },
+          { opacity: 0, transform: 'scale(0.2)', offset: TURNS + 0.04 },
+          { opacity: 0, transform: 'scale(0.2)' },
+        ],
+        timing
+      )
+      star.animate(
+        [
+          { opacity: 0, transform: 'scale(0)' },
+          { opacity: 0, transform: 'scale(0)', offset: TURNS - 0.08 },
+          { opacity: 1, transform: 'scale(1) rotate(45deg)', offset: 0.84 },
+          { opacity: 0, transform: 'scale(0.2) rotate(90deg)' },
+        ],
+        timing
+      )
+    }
+
+    /** Up, and carried off to the side more and more by a breeze that swings
+        slowly, so that notes in a row follow each other. */
+    private path(): Keyframe[] {
+      const style = getComputedStyle(this)
+      const rise = parseFloat(style.getPropertyValue('--rise'))
+      const lean = parseFloat(style.getPropertyValue('--lean'))
+      const breeze = performance.now() / 4000
+      const reach = rand(0.88, 1.12)
+      const tilt = rand(-8, 8)
+      return Array.from({ length: STEPS + 1 }, (_, step) => {
+        const t = step / STEPS
+        const swing = breeze + t * 5.5
+        const x = lean * reach * t ** 1.3 + Math.sin(swing) * 5 * t
+        const y = -rise * reach * (1 - (1 - t) ** 1.6)
+        const turn = tilt + Math.cos(swing) * 12
+        return {
+          transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${turn.toFixed(1)}deg)`,
+        }
+      })
+    }
+  }
+
+  if (!customElements.get('music-icon'))
+    customElements.define('music-icon', MusicIcon)
+</script>

@@ -201,9 +201,9 @@ test('offline weather and a long playing track respect reduced motion', async ({
     })
   )
   await page.goto('/now/')
-  await expect(page.locator('#np-icon')).toHaveClass(/is-playing/)
+  await expect(page.locator('music-icon')).toHaveAttribute('data-playing', '')
   await expect(page.locator('.lw-weather')).toHaveCount(0)
-  await expect(page.locator('#np-bars span').first()).toHaveCSS(
+  await expect(page.locator('music-icon .record')).toHaveCSS(
     'animation-name',
     'none'
   )
@@ -283,6 +283,46 @@ test('the watching pill loads after coming back mid-request', async ({
   await (await received).finished()
   await expect(title).toHaveText('Film 2')
 })
+
+for (const [path, music] of [
+  ['/', "[data-part='music']"],
+  ['/now/', '.now-playing-widget'],
+] as const)
+  test(`notes rise on ${path} only while a song is playing`, async ({
+    page,
+  }) => {
+    let playing = true
+    await page.clock.install()
+    await page.route('https://api.listenbrainz.org/**', (route) => {
+      const isPlayingNow = route.request().url().endsWith('/playing-now')
+      const track = {
+        listened_at: 1,
+        track_metadata: { track_name: 'Song', artist_name: 'Artist' },
+      }
+      return route.fulfill({
+        json: { payload: { listens: isPlayingNow && !playing ? [] : [track] } },
+      })
+    })
+    await page.goto(path)
+    const widget = page.locator(music)
+    const icon = widget.locator('music-icon')
+    const notes = icon.locator('.stream > span')
+    await expect(widget).toContainText('Now playing')
+    await expect(icon).toHaveAttribute('data-playing', '')
+    await page.clock.runFor(3000)
+    await expect(notes.first()).toBeAttached()
+
+    // They stop at once for anyone who asks for less motion.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(notes).toHaveCount(0)
+    await page.clock.runFor(3000)
+    await expect(notes).toHaveCount(0)
+
+    playing = false
+    await page.clock.runFor(60_000)
+    await expect(widget).toContainText('ago')
+    await expect(icon).not.toHaveAttribute('data-playing')
+  })
 
 test('a scrolling song title keeps its place when the same song is reported', async ({
   page,
