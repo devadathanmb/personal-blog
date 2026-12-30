@@ -133,6 +133,7 @@ the seal. Don't add another.
 
 ## Before you call it done
 
-Look at the built page, not just the code: phone and desktop, both themes, and the
-sky at noon, dusk, night, in cloud and in rain (`?sky=dusk&weather=rain` in dev). If
-something looks odd, change it or take it out.
+Look at the page, not just the code. `pnpm look` shows it on phone and desktop in
+both themes; `--at` and `--weather` show it at noon, dusk and night, in cloud and
+in rain; `--film` shows how it moves. If something looks odd, change it or take it
+out.

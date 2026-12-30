@@ -7,5 +7,5 @@ export default defineConfig({
   outputDir: './test-results/unit',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? 'github' : process.stdout.isTTY ? 'list' : 'dot',
 })

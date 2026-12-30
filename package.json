@@ -14,6 +14,7 @@
     "sync": "astro sync",
     "dev": "astro dev",
     "dev:worker": "wrangler dev --port 8787",
+    "look": "node scripts/look.ts",
     "sim:watch": "node scripts/sim-watch.mjs",
     "check": "astro check",
     "build": "astro build",

@@ -2,19 +2,46 @@
 
 `v2` is production: pushing it deploys devadathanmb.in once CI passes. Cloudflare builds every other branch and links its preview from the pull request. `main` is the old site. Astro builds static pages; only `/api/*` runs Worker-first. Site settings live in `src/config.ts`, documented in `src/types.ts`.
 
-## Checking your work
+## Edit, look, verify
 
-| Command | What it covers | Time |
-| --- | --- | --- |
-| `pnpm test:unit` | Plain functions, the Worker, the preview-card generator. No build, no browser | seconds |
-| `pnpm check`, `pnpm lint`, `pnpm format` | Types, lint rules, formatting. `lint:fix` and `format:write` change files | under a minute |
-| `pnpm test:e2e` | Builds the site, then checks it in Chromium | a minute or two |
-| `pnpm verify` | All of the above, as CI does. Run it before pushing | |
+1. **Edit.** The dev server picks it up. `pnpm look` starts one if none is running and
+   leaves it up for the next look; `pnpm exec astro dev stop` ends it.
+2. **Look** at anything that shows: `pnpm look /now/` takes about eight seconds and
+   prints the path of one picture, with the page on desktop and phone in dark and
+   light. Open it. Tests don't notice ugly.
+3. **Test** what you touched: `pnpm test:unit` in a second, or
+   `pnpm test:e2e -g "part of a test's name"`, which builds first.
+4. **Verify** before pushing: `pnpm verify` is everything CI checks, in half a
+   minute. It says little when all is well. Trust its exit code, and don't pipe it
+   into `tail` or `rg`, which replaces that code with their own.
+5. **Ship** only when asked to. Pushed is not deployed: CI takes about three minutes,
+   and the commit in the site's footer says what is live. `gh run rerun <id>` helps if
+   a slow download made CI hit its ten-minute limit.
+   `gh run watch --exit-status $(gh run list -w ci.yml -b v2 -L 1 --json databaseId -q '.[0].databaseId')`
 
+Don't write a screenshot script: `pnpm look --help` has the hour, the weather, a
+playing song, close-ups, whole pages, the production build and motion, and `--do`
+takes any Playwright code. If something is missing, add it to `scripts/look.ts`.
+
+```bash
+pnpm look --at 18:20 --weather rain                  # a wet sunset
+pnpm look --playing --zoom "[data-part=music]"       # one part, enlarged
+pnpm look /blog/2025/homelab-printer/ --zoom body    # a whole post, in columns
+pnpm look /uses/ --do "await page.keyboard.press('Tab')"
+pnpm look --film 4 --dark --desktop --do "await page.click('.main-nav a[href=\"/now/\"]')"
+```
+
+- Weather and music are made up, so two looks differ only by your change. `--live`
+  asks the real services.
 - Install Chromium once with `pnpm exec playwright install --no-shell chromium`.
-- A build must leave `git status` clean; CI fails otherwise. If it wrote a file, that file belongs in the commit.
+- `lint:fix` and `format:write` change files. The commit hook checks the format and
+  types of the whole working tree, not only of what is staged.
+- A build must leave `git status` clean; CI fails otherwise. If it wrote a file, that
+  file belongs in the commit.
 - Builds need no network. If one starts downloading, see Fonts below.
-- Put a test in `tests/unit` unless it needs the built site. Fixing a bug in the browser? Add the case to `tests/e2e/site.spec.ts` and see it fail first.
+- New behavior and fixed bugs get a test, seen to fail first: in `tests/unit`, or in
+  `tests/e2e/site.spec.ts` if it needs the built site. There,
+  `page.clock.setFixedTime` sets the hour. Looks alone need no test.
 
 ## Where things are
 
@@ -37,9 +64,10 @@ Prefer `~/` for imports. The exception is anything `unocss.config.ts`, `astro.co
 
 ## UI and Astro navigation
 
-- Follow [DESIGN.md](DESIGN.md): quiet, not stripped down. Verify rendered changes at phone and desktop widths, with keyboard focus, both themes, reduced motion, and at least one client-side navigation.
-- UnoCSS scans literal classes, including TS sources. Safelist runtime-selected icons alongside their source tables. Nested components can lose structural utilities in a route's CSS chunks: keep essential shell styles in the component and inspect the **built route** (`/now/` for status pills).
-- `pnpm dev` uses fake search results. Verify real Pagefind queries against the production build. For sky styling use `?sky=dusk&weather=rain` in dev (also `partly`, `cloudy`, or a Kerala time like `?sky=22:30` for that hour's stars); check text contrast over clouds in light mode, where it is tightest; `keepSky` freezes a post's sky at its timestamp.
+- Follow [DESIGN.md](DESIGN.md): quiet, not stripped down. Besides the four views of a plain `pnpm look`, look at keyboard focus, `--still` and a page reached by a click, all with the commands above.
+- UnoCSS scans literal classes, including TS sources. Safelist runtime-selected icons alongside their source tables. Nested components can lose structural utilities in a route's CSS chunks: keep essential shell styles in the component and look at the **built route** (`pnpm look /now/ --built` for the status pills).
+- `pnpm dev` uses fake search results. Real Pagefind queries need `pnpm look --built`.
+- The sky is `Sky.astro` with `src/utils/{sky,clouds,night-sky,stars}.ts`. Look at it with `--at` and `--weather`, and check text contrast over clouds in light mode, where it is tightest. In a browser of your own, `?sky=22:30&weather=rain` does the same on the dev server. `keepSky` freezes a post's sky at its timestamp.
 - Tie widget requests, intervals and listeners to the rendered instance, never to a module-level flag: the same script outlives many pages. Stop them on navigation, give requests a timeout and discard stale responses.
 
 ## Worker development
