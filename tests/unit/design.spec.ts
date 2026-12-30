@@ -5,10 +5,8 @@ import { expect, test } from '@playwright/test'
 
 /** See "Icons" in DESIGN.md. The first line is for new icons. */
 const ICON_SETS = [
-  ...['ph', 'ri', 'simple-icons', 'meteocons'],
-  ...['arcticons', 'bx', 'carbon', 'cbi', 'codicon', 'f7', 'fluent-emoji-flat'],
-  ...['grommet-icons', 'lucide', 'material-symbols', 'mdi', 'mingcute'],
-  ...['tabler', 'uil'],
+  ...['ph', 'simple-icons', 'meteocons'],
+  ...['mdi', 'fluent-emoji-high-contrast'],
 ]
 
 test('icons come from the sets already in use', () => {

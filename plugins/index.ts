@@ -104,7 +104,7 @@ export const rehypePlugins: RehypePlugins = [
           return null
         if (elHasImage(el)) return null
         return {
-          'u-i-carbon-arrow-up-right': true,
+          'u-i-ph-arrow-up-right': true,
           'className': ['new-tab-icon'],
           'aria-hidden': 'true',
         }
