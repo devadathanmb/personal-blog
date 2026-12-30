@@ -39,7 +39,7 @@
           {
             "name": "OnePlus Buds 3 Pro",
             "url": "https://www.oneplus.in/oneplus-buds-pro-3",
-            "icon": "i-cbi:apple-airpods-pro",
+            "icon": "i-ph-headphones-duotone",
             "btnClass": "btn-red",
             "description": "Earphones. A surprisingly effective coping mechanism."
           }
@@ -229,14 +229,14 @@
           {
             "name": "fzf",
             "url": "https://github.com/junegunn/fzf",
-            "icon": "i-codicon:search-fuzzy",
+            "icon": "i-ph-list-magnifying-glass-duotone",
             "btnClass": "btn-orange",
             "description": "Fuzzy finder for everything. I literally have everything piped to this, no joke."
           },
           {
             "name": "atuin",
             "url": "https://github.com/atuinsh/atuin",
-            "icon": "i-f7:tortoise-fill",
+            "icon": "i-fluent-emoji-high-contrast:turtle",
             "btnClass": "btn-cyan",
             "description": "Magical shell history."
           },
@@ -349,7 +349,7 @@
           {
             "name": "FluidVoice",
             "url": "https://fluidvoice.org/",
-            "icon": "i-mingcute:voice-fill",
+            "icon": "i-ph-waveform-duotone",
             "btnClass": "btn-pink",
             "description": "Local voice-to-text for everything."
           }
@@ -368,7 +368,7 @@
           {
             "name": "Pi Coding Agent",
             "url": "https://github.com/earendil-works/pi-coding-agent",
-            "icon": "i-tabler:math-pi",
+            "icon": "i-ph-pi-duotone",
             "btnClass": "btn-cyan",
             "description": "Minimalist, highly customizable open-source terminal-based harness. Trying to see if the hype checks out."
           },
@@ -394,28 +394,28 @@
           {
             "name": "Exa",
             "url": "https://exa.ai",
-            "icon": "i-tabler:world-search",
+            "icon": "i-ph-binoculars-duotone",
             "btnClass": "btn-amber",
             "description": "Web search designed for AI agents."
           },
           {
             "name": "Context7",
             "url": "https://context7.com",
-            "icon": "i-tabler:book-2",
+            "icon": "i-ph-book-open-text-duotone",
             "btnClass": "btn-emerald",
             "description": "Up-to-date library docs, on demand."
           },
           {
             "name": "DeepWiki",
             "url": "https://deepwiki.com",
-            "icon": "i-tabler:bookmarks",
+            "icon": "i-ph-bookmarks-duotone",
             "btnClass": "btn-sky",
             "description": "Ask any public repo how it works."
           },
           {
             "name": "Grep.app",
             "url": "https://grep.app",
-            "icon": "i-tabler:regex",
+            "icon": "i-ph-asterisk-duotone",
             "btnClass": "btn-zinc",
             "description": "Regex search across a million public repos."
           }
@@ -446,7 +446,7 @@
           {
             "name": "Seal",
             "url": "https://github.com/JunkFood02/Seal",
-            "icon": "i-fluent-emoji-flat:seal",
+            "icon": "i-fluent-emoji-high-contrast:seal",
             "btnClass": "btn-teal",
             "description": "Video and audio downloader based on yt-dlp."
           }
@@ -484,7 +484,7 @@
           {
             "name": "LibreTorrent",
             "url": "https://github.com/proninyaroslav/libretorrent",
-            "icon": "i-arcticons:libretorrent",
+            "icon": "i-ph-magnet-duotone",
             "btnClass": "btn-green",
             "description": "Free and open-source torrent client."
           },

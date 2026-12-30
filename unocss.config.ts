@@ -149,7 +149,7 @@ export default defineConfig({
     'focus:op-20',
 
     /* Toc */
-    'i-ri-menu-2-fill',
+    'i-ph-list-bullets-duotone',
 
     /* Pill widgets — classes are set through constants in src/components/widgets/pillIcons.ts */
     ...PILL_WIDGET_ICON_SAFE_LIST,

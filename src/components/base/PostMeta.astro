@@ -29,22 +29,22 @@ const isMinimal = UI.postView.postMetaStyle === 'minimal'
           mt--6! lt-md:text-sm op-85"
   >
     <div>
-      <span class="i-ri-calendar-line mr-1.2" />
+      <span class="i-ph-calendar-blank-duotone mr-1.2" />
       <time datetime={pubDate}>{formatDate(pubDate)}</time>
     </div>
     {lastModDate && (
       <div>
-        <span class="i-ri-history-fill mr-1.2" />
+        <span class="i-ph-clock-counter-clockwise-duotone mr-1.2" />
         <time datetime={lastModDate}>{formatDate(lastModDate)}</time>
       </div>
     )}
     <div>
-      <span class="i-ri-timer-line mr-1.2 ml--0.6" />
+      <span class="i-ph-timer-duotone mr-1.2 ml--0.6" />
       {minutesRead > 0 && <span>{minutesRead} min read</span>}
     </div>
     {tags.length > 0 && (
       <div>
-        <span class="i-ri-hashtag mr-1.2" />
+        <span class="i-ph-hash-duotone mr-1.2" />
         {tags.join(' / ')}
       </div>
     )}

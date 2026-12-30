@@ -45,19 +45,19 @@ export const UI: Ui = {
       link: 'https://github.com/devadathanmb',
       title: 'Devadathan on GitHub',
       displayMode: 'alwaysIcon',
-      icon: 'i-uil-github-alt',
+      icon: 'i-ph-github-logo-duotone',
     },
     {
       link: 'https://www.linkedin.com/in/devadathanmb/',
       title: 'Devadathan on LinkedIn',
       displayMode: 'alwaysIcon',
-      icon: 'i-ri-linkedin-box-fill',
+      icon: 'i-ph-linkedin-logo-duotone',
     },
     {
       link: 'mailto:devadathanmb@gmail.com',
       title: 'Email Devadathan',
       displayMode: 'alwaysIcon',
-      icon: 'i-ri-mail-line',
+      icon: 'i-ph-envelope-simple-duotone',
     },
   ],
   navBarLayout: {

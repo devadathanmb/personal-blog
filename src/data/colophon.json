@@ -55,7 +55,7 @@
           {
             "name": "SIMKL",
             "url": "https://simkl.com",
-            "icon": "i-bx:movie-play",
+            "icon": "i-ph-film-slate-duotone",
             "btnClass": "btn-orange",
             "description": "Whatever I'm watching, scrobbled automatically from Jellyfin."
           }

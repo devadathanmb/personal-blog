@@ -35,6 +35,12 @@ nav a[aria-current='page'] {
   color: var(--accent);
 }
 
+/* Phosphor's lines are finer than the words beside them, so a little bigger. */
+.main-nav :is(a, button):not(.sheet *) > div {
+  display: block;
+  font-size: 1.125em;
+}
+
 /* The menu answers the pointer: words and icons turn the sky's color, and icons
    rise a little. The sheets opened from it have hover styles of their own. */
 .main-nav :is(a, button):not(.sheet *) {

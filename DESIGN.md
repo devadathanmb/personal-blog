@@ -99,12 +99,17 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
 
 ## Icons ✓
 
-- Things: Phosphor duotone, `i-ph-…-duotone`.
-- Buttons: Remix, `i-ri-…`.
-- Brands: Simple Icons, `i-simple-icons-…`.
+One family, so that every line has the same weight.
+
+- Things and buttons: Phosphor duotone, `i-ph-…-duotone`. Plain arrows and the
+  phone menu's three lines have nothing to fill in, so they use the regular style,
+  `i-ph-…`. The heart in the footer and the floating notes are `-fill`.
+- Brands: Simple Icons, `i-simple-icons-…`. LinkedIn, and GitHub in the menu and
+  on Now, are Phosphor's, to match their neighbours.
 - Weather: Meteocons, through `src/utils/weather.ts`.
 
-A few other sets are here for one or two icons each. Don't add another.
+Two other sets fill gaps on Uses and Colophon: VS Code's logo, and the turtle and
+the seal. Don't add another.
 
 ## Pointing and moving
 

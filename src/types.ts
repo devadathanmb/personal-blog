@@ -107,7 +107,7 @@ export type RepoWithOwner = `${string}/${string}`
  *  - `'textToIconOnMobile'`, `'iconToTextOnMobile'`: switches on mobile.
  *
  * Icons are in the format `i-<collection>-<icon>` or `i-<collection>:<icon>`, such
- * as `i-ri-twitter-x-fill`. See {@link https://unocss.dev/presets/icons UnoCSS} and
+ * as `i-ph-rss-duotone`. See {@link https://unocss.dev/presets/icons UnoCSS} and
  * {@link https://icon-sets.iconify.design/ all available icons}.
  */
 type NavDisplay =
