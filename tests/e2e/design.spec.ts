@@ -201,14 +201,18 @@ for (const [name, time, sunny] of [
       expect(lit.lightAt(left, lit.height - 100)).toBe(0)
     }
 
-    // Without it, the page behind the text is the same and nothing is brighter.
+    // It leaves the page behind the text alone and darkens nothing. Judged without
+    // the sky in front, whose fades browsers round differently from one picture of
+    // the same page to the next: by one level, as much as the mistake looked for.
     const text = (await page.locator('main .prose').first().boundingBox())!
+    await page.addStyleTag({ content: 'home-sky { visibility: hidden }' })
+    const alone = await readLight(page)
     await spill.evaluate((el) => (el.style.display = 'none'))
     const bare = await readLight(page)
-    expect(bare.height).toBe(lit.height)
+    expect(bare.height).toBe(alone.height)
     let changedBehindText = 0
     let darkened = 0
-    lit.data.forEach((value, i) => {
+    alone.data.forEach((value, i) => {
       const change = value - bare.data[i]!
       if (!change) return
       if (change < 0) darkened++
