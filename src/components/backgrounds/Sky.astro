@@ -157,9 +157,10 @@
     opacity: 1;
   }
 
-  /* Keep up with the hand while the sun is being dragged. */
+  /* While the sun is being dragged, the script moves these a little each frame.
+     A transition would start over every time and fall behind. */
   home-sky[data-scrubbing] .sky-layer {
-    transition-duration: 0.15s;
+    transition: none;
   }
 
   home-sky canvas {
@@ -300,7 +301,7 @@
     transform: scaleX(-1);
   }
   home-sky[data-scrubbing] + .sky-spill {
-    transition-duration: 0.15s;
+    transition: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -344,6 +345,7 @@
   }
 
   const MINUTE_MS = 60_000
+  const DAY_MS = 24 * 60 * MINUTE_MS
   /** Far to near: nearer rain is brighter, thicker, faster and longer. */
   const RAIN_LAYERS = [
     { dark: 0.28, light: 0.24, thickness: 0.9, speed: 250, length: 12 },
@@ -366,6 +368,11 @@
     { scale: 0.62, top: 0.3, speed: 2.5, alpha: 0.65, offset: 0.45 },
     { scale: 1.1, top: -0.3, speed: 5, alpha: 1, offset: 0 },
   ]
+  /** How far clouds go in an hour that is dragged by, in CSS pixels, for a layer
+      that is `speed` 1: as in a film of the sky that is played fast. */
+  const CLOUD_TRAVEL = 24
+  /** How closely the sky follows the hand: most of the way in this time. */
+  const FOLLOW_MS = 110
   /** A dragged sun shows another hour, whose weather nobody knows: some cloud,
       and no rain. */
   const SCRUB_COVER = 0.35
@@ -427,8 +434,10 @@
 
   class HomeSky extends HTMLElement {
     private weather: CurrentWeather | null = null
-    /** Set while someone drags the sun on the homepage (DayArc.astro). */
+    /** The hour on show while someone drags the sun on the homepage
+        (DayArc.astro), gliding after the one they are pointing at. */
     private scrubbed: Date | null = null
+    private pointedAt: Date | null = null
     private layers: Drop[][] = []
     /** How hard it is raining, easing towards what the weather says. */
     private rain = 0
@@ -486,9 +495,41 @@
     }
 
     private scrub = (event: Event) => {
-      this.scrubbed = (event as CustomEvent<Date | null>).detail
+      const to = (event as CustomEvent<Date | null>).detail
+      this.pointedAt = to
+      const from = this.scrubbed ?? (to && readTime())
+      const isFar =
+        to && from && Math.abs(to.getTime() - from.getTime()) > DAY_MS
+      // Letting go glides back too, unless there is nothing to glide.
+      this.scrubbed = reduceMotion.matches || isFar ? to : from
       this.toggleAttribute('data-scrubbing', this.scrubbed !== null)
       this.paint()
+    }
+
+    /** Let the hour on show glide on for one frame. */
+    private follow(elapsed: number) {
+      if (!this.scrubbed) return
+      const to = (this.pointedAt ?? readTime()).getTime()
+      const missing = to - this.scrubbed.getTime()
+      const isThere = Math.abs(missing) < MINUTE_MS / 2
+      if (isThere && !this.pointedAt) {
+        this.scrubbed = null
+        this.removeAttribute('data-scrubbing')
+      } else if (isThere) {
+        if (!missing) return
+        this.scrubbed = this.pointedAt
+      } else {
+        const share = 1 - Math.exp(-elapsed / FOLLOW_MS)
+        this.scrubbed = new Date(this.scrubbed.getTime() + missing * share)
+      }
+      this.paint()
+    }
+
+    /** Hours between the one on show and now. */
+    private get hoursAway() {
+      return this.scrubbed && !reduceMotion.matches
+        ? (this.scrubbed.getTime() - readTime().getTime()) / (60 * MINUTE_MS)
+        : 0
     }
 
     private async loadWeather() {
@@ -544,7 +585,8 @@
         this.drawRain(0)
       } else if (
         !document.hidden &&
-        (this.targetRain ||
+        (this.scrubbed ||
+          this.targetRain ||
           this.rain ||
           this.targetCover ||
           this.cover ||
@@ -578,6 +620,7 @@
 
     private draw = (now: number) => {
       this.frame = requestAnimationFrame(this.draw)
+      this.follow(Math.min(now - this.lastFrame, 100))
       // Scrolled past the sky: nothing to see, nothing to draw.
       if (window.scrollY > this.clientHeight) return
 
@@ -586,7 +629,7 @@
         this.cover = this.ease(this.cover, this.targetCover)
         this.rain = this.ease(this.rain, this.targetRain)
         this.drawClouds(now)
-      }
+      } else if (this.scrubbed) this.drawClouds(now)
       this.night?.draw(now)
       this.drawRain(now)
     }
@@ -614,7 +657,9 @@
 
     private drawClouds(now: number) {
       const canvas = this.find('clouds')
-      const { cover, rain, sun } = this
+      const { rain, sun, hoursAway } = this
+      // They grow and thin out as the hours go by.
+      const cover = this.cover * (1 + 0.3 * Math.sin(hoursAway * 0.8))
       canvas.hidden = cover < 0.03
       if (canvas.hidden) return
 
@@ -632,7 +677,9 @@
       for (const { scale, top, speed, alpha, offset } of CLOUD_LAYERS) {
         const tile = nearWidth * scale
         const tall = (tile * CLOUD_HEIGHT) / CLOUD_WIDTH
-        const drift = ((now / 1000) * speed + offset * tile) % tile
+        const drift =
+          ((now / 1000 + hoursAway * CLOUD_TRAVEL) * speed + offset * tile) %
+          tile
         const y = top * tall
         // A pattern rather than repeated images, which show a seam.
         const pattern = context.createPattern(this.cloudStrip, 'repeat')!

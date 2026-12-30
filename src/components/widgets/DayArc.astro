@@ -528,7 +528,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
           this.show(this.now())
         }
         if (reduceMotion.matches) settle()
-        else this.travel(this.shown, this.now(), 1100, true).then(settle)
+        else {
+          // The further away, the longer it takes: a whole day in one second
+          // would be a flash.
+          const now = this.now()
+          const hours = Math.abs(now - this.shown) / 60
+          this.travel(this.shown, now, 1100 + hours * 110, true).then(settle)
+        }
       }, 1400)
     }
 

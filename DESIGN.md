@@ -14,7 +14,9 @@ calm page with a living sky over it.
 - **The stars are the real ones**, in their real colors, with the Milky Way where it
   runs. Don't move one because a word is in front of it. In light mode they are
   plain white, as colors and haze only smudge the page. ✓
-- **The sun you can drag** on the homepage.
+- **The sun you can drag** on the homepage. The whole sky follows the hand, like a
+  film played fast: colors, stars, and clouds that travel and change shape. It
+  glides after the hand and glides back, and never jumps. ✓
 - **The page under the sky**: `#050505` in dark mode, white in light mode. Behind
   the text it is never tinted. ✓
 - **Inter** for text, the single column, the boxes on Uses, and the author's words.
