@@ -11,6 +11,9 @@ calm page with a living sky over it.
 - **The live sky.** Real weather and time in Kerala color the top of every page,
   and the homepage tells visitors so. Colors, clouds, stars and rain stay visible
   in both themes. ✓
+- **The stars are the real ones**, in their real colors, with the Milky Way where it
+  runs. Don't move one because a word is in front of it. In light mode they are
+  plain white, as colors and haze only smudge the page. ✓
 - **The sun you can drag** on the homepage.
 - **The page under the sky**: `#050505` in dark mode, white in light mode. Behind
   the text it is never tinted. ✓
@@ -115,9 +118,12 @@ the seal. Don't add another.
 
 - Whatever can be clicked reacts, by turning the sky's color. It takes 0.2s. ✓
 - Keyboard focus gets the same reaction, plus the ring.
-- Movement comes from the sky: drifting clouds, falling rain, twinkling stars, a
-  shooting star every minute or so. Elsewhere it is small, such as a menu icon
-  rising 2px. Nothing bounces, flashes or loops beside text.
+- Movement comes from the sky: drifting clouds, falling rain, shimmering stars, a
+  shooting star every minute or so. At night all of it is slow
+  (`src/utils/night-sky.ts`): stars come out brightest first, turn with the real
+  sky, and only the very brightest glint, one at a time and rarely. Elsewhere it is
+  small, such as a menu icon rising 2px. Nothing bounces, flashes or loops beside
+  text.
 - The one exception is a song that is playing right now: a record turns in a faint
   light, and notes curl out of it and end as small stars. They drift past the words
   around them, never over them.

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { expect, test } from '@playwright/test'
 import type { CollectionEntry } from 'astro:content'
 
@@ -5,6 +7,7 @@ import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
 import { getCover, getMoonPhase, getSun } from '~/utils/sky'
+import { createView, parseStars } from '~/utils/stars'
 import { local } from '~/utils/storage'
 import { buildTagRelations } from '~/utils/tags'
 import { generateToc } from '~/utils/toc'
@@ -120,6 +123,38 @@ test('the sun and moon are where they should be', () => {
   expect(Math.abs(leanAt('00:30'))).toBeLessThan(0.1)
   // A full moon, 3 January 2026.
   expect(getMoonPhase(new Date('2026-01-03T10:03:00Z'))).toBeCloseTo(0.5, 1)
+})
+
+test('the stars are where they should be', () => {
+  const kerala = [10.306808, 76.334108] as const
+  const stars = parseStars(
+    JSON.parse(readFileSync('src/data/stars.json', 'utf8')) as number[]
+  )
+  const view = createView(new Date('2027-01-01T00:28:00+05:30'), ...kerala, 100)
+  // The brightest comes first: Sirius, due south at half past midnight at New Year,
+  // 63 degrees up, and white with a touch of blue.
+  const sirius = stars[0]!
+  const spot = view(sirius.at)!
+  expect(sirius.magnitude).toBeLessThan(-1)
+  expect(Math.abs(spot.x)).toBeLessThan(1)
+  expect(Math.asin(spot.up) * (180 / Math.PI)).toBeCloseTo(63, 0)
+  expect(sirius.tint).toBeLessThan(2)
+  // Betelgeuse, further west by then, is one of the orange ones.
+  const betelgeuse = stars.find(({ at, magnitude }) => {
+    const declination = Math.asin(at[2]) * (180 / Math.PI)
+    const ascension = Math.atan2(at[1], at[0]) * (180 / Math.PI)
+    return (
+      magnitude < 1 &&
+      Math.abs(declination - 7.4) < 0.2 &&
+      Math.abs(ascension - 88.8) < 0.2
+    )
+  })!
+  expect(betelgeuse.tint).toBeGreaterThan(2)
+  expect(view(betelgeuse.at)!.x).toBeGreaterThan(spot.x)
+  // The pole star is behind anyone looking south, and half the sky is down.
+  const up = stars.filter(({ at }) => view(at))
+  expect(up.length).toBeGreaterThan(stars.length * 0.3)
+  expect(up.length).toBeLessThan(stars.length * 0.6)
 })
 
 test('rain never falls out of a clear sky', () => {
