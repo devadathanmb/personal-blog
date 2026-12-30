@@ -18,8 +18,8 @@
    and the commit in the site's footer says what is live. `gh run rerun <id>` helps if
    a slow download made CI hit its ten-minute limit. With CI down, `pnpm verify` and
    then `pnpm run deploy` do it from here, signed in with `pnpm exec wrangler login`.
-   That publishes what is on disk, so stop if `git status` shows anything: an
-   unfinished post would go live.
+   That publishes what is on disk, committed or not; only posts with `draft: true`
+   are left out. So look at `git status` first.
    `gh run watch --exit-status $(gh run list -w ci.yml -b v2 -L 1 --json databaseId -q '.[0].databaseId')`
 
 Don't write a screenshot script: `pnpm look --help` has the hour, the weather, a
