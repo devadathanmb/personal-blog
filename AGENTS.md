@@ -16,7 +16,10 @@
    into `tail` or `rg`, which replaces that code with their own.
 5. **Ship** only when asked to. Pushed is not deployed: CI takes about three minutes,
    and the commit in the site's footer says what is live. `gh run rerun <id>` helps if
-   a slow download made CI hit its ten-minute limit.
+   a slow download made CI hit its ten-minute limit. With CI down, `pnpm verify` and
+   then `pnpm run deploy` do it from here, signed in with `pnpm exec wrangler login`.
+   That publishes what is on disk, so stop if `git status` shows anything: an
+   unfinished post would go live.
    `gh run watch --exit-status $(gh run list -w ci.yml -b v2 -L 1 --json databaseId -q '.[0].databaseId')`
 
 Don't write a screenshot script: `pnpm look --help` has the hour, the weather, a
