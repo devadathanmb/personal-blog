@@ -215,7 +215,8 @@ export class NightSky {
 
   draw(now: number) {
     if (!this.moment || !this.stars.length || this.moment.still) return
-    if (!this.shootingStar && now - this.lastFrame < FRAME_MS) return
+    const { swift } = this.moment
+    if (!swift && !this.shootingStar && now - this.lastFrame < FRAME_MS) return
     if (now - this.lastFrame >= FRAME_MS) {
       this.lastFrame = now
       this.easeDarkness()
@@ -385,7 +386,8 @@ export class NightSky {
     const { width, height, darkness } = this
     this.nextShootingStar ||= now + between(FIRST_SHOOTING_STAR)
     if (!this.shootingStar) {
-      if (now < this.nextShootingStar || darkness < 0.5) return
+      if (now < this.nextShootingStar || darkness < 0.5 || this.moment!.swift)
+        return
       const size = Math.random() ** 1.6
       const across = Math.min(width * 0.5, 170 + size * 300)
       this.shootingStar = {

@@ -673,6 +673,80 @@ test('a sun or moon leads the reading line across the top of a post', async ({
   await expect(sun).not.toHaveCSS('background-color', day)
 })
 
+test('clouds travel with the hours while the sun is dragged, and come back', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-01-10T11:00:00+05:30') })
+  await page.route('https://api.open-meteo.com/**', (route) =>
+    route.fulfill({
+      json: {
+        current: {
+          temperature_2m: 27,
+          weather_code: 2,
+          is_day: 1,
+          cloud_cover: 35,
+        },
+      },
+    })
+  )
+  await page.goto('/blog/')
+  const sky = page.locator('home-sky')
+  const clouds = page.locator('.sky-clouds')
+  await expect(clouds).toBeVisible()
+  await page.clock.runFor(5000)
+  /** How much cloud there is in each column, near the top. */
+  const look = () =>
+    clouds.evaluate((canvas: HTMLCanvasElement) => {
+      const { data, width } = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, 120)
+      const columns = new Array<number>(width).fill(0)
+      for (let i = 3; i < data.length; i += 4)
+        columns[((i - 3) / 4) % width]! += data[i]!
+      return columns
+    })
+  /** How far to the right the clouds in one look are in the next, in pixels: where
+      their shapes agree best, however thick they are by then. */
+  const travel = (before: number[], after: number[]) => {
+    const agreement = (shift: number) => {
+      const from = before.slice(Math.max(0, -shift), before.length - shift)
+      const to = after.slice(Math.max(0, shift))
+      const count = Math.min(from.length, to.length)
+      const mean = (values: number[]) =>
+        values.slice(0, count).reduce((a, b) => a + b, 0) / count
+      const [fromMean, toMean] = [mean(from), mean(to)]
+      let [both, one, other] = [0, 0, 0]
+      for (let i = 0; i < count; i++) {
+        const a = from[i]! - fromMean
+        const b = to[i]! - toMean
+        both += a * b
+        one += a * a
+        other += b * b
+      }
+      return both / Math.sqrt(one * other)
+    }
+    const shifts = Array.from({ length: 401 }, (_, i) => i - 200)
+    return shifts.reduce((a, b) => (agreement(b) > agreement(a) ? b : a))
+  }
+  const scrub = (time: string | null) =>
+    page.evaluate((time) => {
+      const detail = time && new Date(time)
+      document.dispatchEvent(new CustomEvent('sky:scrub', { detail }))
+    }, time)
+
+  const before = await look()
+  await scrub('2026-01-10T12:00:00+05:30')
+  await page.clock.runFor(2000)
+  // Some ten pixels of this is the two seconds that went by.
+  expect(travel(before, await look())).toBeGreaterThan(80)
+  await expect(sky).toHaveAttribute('data-scrubbing')
+
+  await scrub(null)
+  await page.clock.runFor(2000)
+  await expect(sky).not.toHaveAttribute('data-scrubbing')
+  expect(Math.abs(travel(before, await look()))).toBeLessThan(40)
+})
+
 test('stars twinkle at night, and hold still with reduced motion', async ({
   page,
 }) => {
