@@ -1,33 +1,15 @@
 ---
+import MusicIcon from './MusicIcon.astro'
 import PillWidget from './PillWidget.astro'
-import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
 import { getFeature } from '~/utils/features'
 
 const username = getFeature(FEATURES.nowPlaying)?.username
-const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 ---
 
 {username && (
   <PillWidget class="now-playing-widget" data-username={username}>
-    <div slot="icon" id="np-icon" class="relative w-7 h-7 shrink-0">
-      <div
-        id="np-fallback"
-        class="w-full h-full flex items-center justify-center"
-      >
-        <div class={IDLE_ICON_CLASS} />
-      </div>
-      <div
-        id="np-bars"
-        class="w-full h-full flex items-center justify-center gap-0.5 text-[var(--accent)]"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </div>
-      <div id="np-notes" aria-hidden="true" />
-    </div>
+    <MusicIcon slot="icon" class="np-icon" />
 
     <div class="pill-stack">
       <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
@@ -54,43 +36,16 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
 )}
 
 <style>
-  /* Idle icon has no size class (it'd fall back to 1em ≈ 16px), which reads
-     smaller than the GitHub/SIMKL icons. */
-  #np-fallback > div {
+  .np-icon {
+    justify-content: center;
+    width: 1.75rem;
     font-size: 1.375rem;
   }
-  /* Equalizer bars: hidden by default, shown when playing */
-  #np-bars {
-    display: none;
-  }
-  #np-bars > span {
-    width: 2.5px;
-    background-color: currentColor;
-    border-radius: 1px;
-    animation: np-eq 1.3s ease-in-out infinite;
-  }
-  #np-bars > span:nth-child(1) {
-    animation-delay: -0.2s;
-  }
-  #np-bars > span:nth-child(2) {
-    animation-delay: -0.5s;
-  }
-  #np-bars > span:nth-child(3) {
-    animation-delay: -0.9s;
-  }
-  #np-icon.is-playing #np-bars {
-    display: flex;
-  }
-  #np-icon.is-playing #np-fallback {
-    display: none;
-  }
-  @keyframes np-eq {
-    0%,
-    100% {
-      height: 30%;
-    }
-    50% {
-      height: 70%;
+  /* The weather is right above: pass between the two. */
+  @media (max-width: 47.99rem) {
+    .np-icon {
+      --rise: 18;
+      --lean: 72;
     }
   }
 
@@ -136,54 +91,8 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     text-overflow: ellipsis;
   }
   @media (prefers-reduced-motion: reduce) {
-    #np-bars > span,
     .np-marquee.is-scrolling .np-marquee-text {
       animation: none;
-    }
-    #np-bars > span {
-      height: 50%;
-    }
-  }
-</style>
-
-<style is:global>
-  /* Floating notes, spawned by the emitter in the script below.
-     Global on purpose: the spans are created at runtime, so they never
-     receive Astro's scope attribute and scoped styles can't match them. */
-
-  /* Spawn band ~2.5x the icon width so notes spread instead of stacking */
-  #np-notes {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -75%;
-    right: -75%;
-    pointer-events: none;
-  }
-  #np-notes > span {
-    position: absolute;
-    bottom: 65%;
-    opacity: 0;
-    color: color-mix(in srgb, var(--accent) 70%, transparent);
-    /* linear keeps the rise at constant speed — easing makes the stream
-       pulse (fast launch, slow hover) instead of flowing */
-    animation: np-float var(--np-dur, 5s) linear forwards;
-  }
-  @keyframes np-float {
-    0% {
-      transform: translate(0, 0) rotate(0deg) scale(0.7);
-      opacity: 0;
-    }
-    15% {
-      opacity: 0.7;
-    }
-    70% {
-      opacity: 0.5;
-    }
-    100% {
-      transform: translate(var(--np-drift, 0), -44px)
-        rotate(var(--np-rot, -12deg)) scale(1);
-      opacity: 0;
     }
   }
 </style>
@@ -245,46 +154,6 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     )
   }
 
-  // --- Floating notes emitter ---
-  let noteTimer: ReturnType<typeof setTimeout> | undefined
-
-  const rand = (min: number, max: number) => min + Math.random() * (max - min)
-
-  function spawnNote() {
-    const container = document.getElementById('np-notes')
-    if (!container) return
-    // Tab hidden: CSS animations pause but timers keep firing,
-    // so notes would pile up unfinished — skip instead
-    if (document.hidden) return
-
-    const note = document.createElement('span')
-    note.className =
-      Math.random() < 0.5 ? 'i-ri-music-2-fill' : 'i-ri-music-fill'
-    note.style.left = `${rand(15, 75)}%`
-    note.style.fontSize = `${rand(7, 10)}px`
-    note.style.setProperty('--np-drift', `${rand(-12, 12)}px`)
-    note.style.setProperty('--np-rot', `${rand(-22, 22)}deg`)
-    note.style.setProperty('--np-dur', `${rand(4, 6.5)}s`)
-    note.addEventListener('animationend', () => note.remove())
-    container.appendChild(note)
-  }
-
-  function startNotes() {
-    if (noteTimer) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const tick = () => {
-      spawnNote()
-      // Jittered interval so emission never settles into a beat
-      noteTimer = setTimeout(tick, rand(700, 1400))
-    }
-    tick()
-  }
-
-  function stopNotes() {
-    if (noteTimer) clearTimeout(noteTimer)
-    noteTimer = undefined
-  }
-
   const pending = new WeakSet<HTMLElement>()
   async function updateNowPlaying(widget: HTMLElement) {
     const username = widget.dataset.username
@@ -322,7 +191,6 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     const artistTimeWrapper = widget.querySelector<HTMLElement>(
       '#np-artist-time-wrapper'
     )
-    const iconEl = widget.querySelector('#np-icon')
 
     widget.querySelector<HTMLAnchorElement>('#np-track')!.href = track.url
     if (trackWrapper) {
@@ -339,18 +207,16 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
       setupMarquee(artistTimeWrapper, subtitle)
     }
 
-    iconEl?.classList.toggle('is-playing', isPlaying)
-
-    if (isPlaying) startNotes()
-    else stopNotes()
+    widget
+      .querySelector('music-icon')
+      ?.toggleAttribute('data-playing', isPlaying)
   }
 
   let intervalId: ReturnType<typeof setInterval> | undefined
 
-  document.addEventListener('astro:before-swap', () => {
+  document.addEventListener('astro:before-swap', () =>
     clearInterval(intervalId)
-    stopNotes()
-  })
+  )
   document.addEventListener('astro:page-load', () => {
     const widget = document.querySelector<HTMLElement>('.now-playing-widget')
     if (!widget) return
@@ -360,13 +226,10 @@ const IDLE_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.nowPlayingIdle
     intervalId = setInterval(() => updateNowPlaying(widget), 30000)
   })
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) stopNotes()
     const widget = document.querySelector<HTMLElement>('.now-playing-widget')
     if (!widget) return
     for (const wrapper of widget.querySelectorAll<HTMLElement>('.np-marquee')) {
       setupMarquee(wrapper, wrapper.firstElementChild?.textContent ?? '')
     }
-    if (!reducedMotion.matches && widget.querySelector('.is-playing'))
-      startNotes()
   })
 </script>

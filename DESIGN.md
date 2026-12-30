@@ -92,6 +92,8 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
   and boxes in a row are equally tall. ✓
 - **Live facts on Now**: `PillWidget.astro`. One box, two by two, or a row each on
   phones. A title over a detail, with an icon on the left. ✓
+- **The song on the homepage and on Now**: `MusicIcon.astro`. A record while it
+  plays, two notes once it is over.
 - **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
   it is the moon.
 
@@ -111,6 +113,9 @@ A few other sets are here for one or two icons each. Don't add another.
 - Movement comes from the sky: drifting clouds, falling rain, twinkling stars, a
   shooting star every minute or so. Elsewhere it is small, such as a menu icon
   rising 2px. Nothing bounces, flashes or loops beside text.
+- The one exception is a song that is playing right now: a record turns in a faint
+  light, and notes curl out of it and end as small stars. They drift past the words
+  around them, never over them.
 - With reduced motion, all of it holds still. ✓
 
 ## Before you call it done

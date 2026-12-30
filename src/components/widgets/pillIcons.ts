@@ -1,5 +1,4 @@
 export const PILL_WIDGET_ICONS = {
-  nowPlayingIdle: 'i-ph-music-notes-duotone',
   github: 'i-ph-github-logo-duotone',
   simkl: 'i-ph-film-slate-duotone',
   location: 'i-ph-map-pin-duotone',
@@ -9,7 +8,6 @@ export const PILL_WIDGET_ICONS = {
 // constants module aren't reliably generated. Each widget sizes its own icon in
 // its <style> (glyphs differ in built-in padding, so sizes are tuned per icon).
 export const PILL_WIDGET_ICON_CLASSES = {
-  nowPlayingIdle: PILL_WIDGET_ICONS.nowPlayingIdle,
   github: `${PILL_WIDGET_ICONS.github} shrink-0`,
   simkl: `${PILL_WIDGET_ICONS.simkl} shrink-0`,
   location: `${PILL_WIDGET_ICONS.location} shrink-0`,

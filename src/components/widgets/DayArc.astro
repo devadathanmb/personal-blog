@@ -3,6 +3,7 @@
 // the sun where it is now, or the moon in its real phase after dark. Dragging it
 // takes the page's sky along (Sky.astro listens for `sky:scrub`); letting go
 // returns to the present.
+import MusicIcon from './MusicIcon.astro'
 import { FEATURES } from '~/config'
 import { getFeature } from '~/utils/features'
 
@@ -51,10 +52,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
         </span>
       </span>
       <span class="readout-item" data-part="music" hidden>
-        <span
-          class="i-ph-music-notes-duotone readout-icon"
-          aria-hidden="true"
-        />
+        <MusicIcon class="readout-icon" />
         <span class="readout-text">
           <span>
             <a
@@ -64,12 +62,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
             >
               ListenBrainz
             </a>
-            <span class="readout-detail" data-part="played" />
-            <span class="bars" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
           </span>
           <span class="readout-detail" data-part="artist" />
         </span>
@@ -238,6 +230,14 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     gap: 0.75rem;
     min-width: 0;
   }
+  /* Level with the title however many lines that takes, so that the notes rise
+     past it and not over it. */
+  .readout-item[data-part='music'] {
+    align-items: flex-start;
+  }
+  .readout-icon {
+    margin-top: 0.25rem;
+  }
   .readout-item[hidden] {
     display: none;
   }
@@ -253,10 +253,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   .readout-detail {
     font-size: 0.875rem;
     opacity: 0.85;
-  }
-  [data-part='played'] {
-    margin-left: 0.5rem;
-    white-space: nowrap;
   }
   /* The weather icons carry this margin; match it so the text lines up. */
   .readout-icon,
@@ -283,53 +279,14 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
   }
 
-  /* Only while something is actually playing. */
-  .bars {
-    display: none;
-    align-items: flex-end;
-    gap: 2px;
-    height: 0.75rem;
-  }
-  .bars i {
-    width: 2.5px;
-    height: 30%;
-    border-radius: 1px;
-    background: var(--accent);
-  }
-  .bars i:nth-child(2) {
-    height: 65%;
-  }
-  [data-playing] .bars {
-    display: inline-flex;
-  }
-  [data-playing] .bars i {
-    animation: bar 1.1s ease-in-out infinite alternate;
-  }
-  [data-playing] .bars i:nth-child(2) {
-    animation-delay: -0.4s;
-  }
-  [data-playing] .bars i:nth-child(3) {
-    animation-delay: -0.8s;
-  }
-  [data-playing] .readout-icon {
-    animation: sway 1.8s ease-in-out infinite alternate;
-    transform-origin: 50% 80%;
-  }
-  @keyframes sway {
-    from {
-      rotate: -8deg;
+  /* Stacked, there is only a gap between the lines for the notes to drift through. */
+  @container (max-width: 37.99rem) {
+    .readout {
+      row-gap: 1rem;
     }
-    to {
-      rotate: 8deg;
-      translate: 0 -1px;
-    }
-  }
-  @keyframes bar {
-    from {
-      height: 25%;
-    }
-    to {
-      height: 100%;
+    .readout-icon {
+      --rise: 20;
+      --lean: 72;
     }
   }
 
@@ -337,10 +294,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     day-arc,
     .arc-sun {
       transition: none;
-    }
-    [data-playing] .readout-icon,
-    [data-playing] .bars i {
-      animation: none;
     }
   }
   @media (scripting: none) {
@@ -626,11 +579,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       const link = music.querySelector('a')!
       link.textContent = track.title
       link.href = track.url
-      this.find('artist').textContent = track.artist
-      this.find('played').textContent = track.playedAt
-        ? getRelativeTime(track.playedAt)
-        : ''
-      music.toggleAttribute('data-playing', track.playedAt === null)
+      const { playedAt } = track
+      const isPlaying = playedAt === null
+      const when = isPlaying ? 'Now playing' : getRelativeTime(playedAt)
+      this.find('artist').textContent = `${track.artist} • ${when}`
+      music
+        .querySelector('music-icon')!
+        .toggleAttribute('data-playing', isPlaying)
       music.hidden = false
     }
 

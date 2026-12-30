@@ -154,9 +154,10 @@ export default defineConfig({
     /* Pill widgets — classes are set through constants in src/components/widgets/pillIcons.ts */
     ...PILL_WIDGET_ICON_SAFE_LIST,
 
-    /* NowPlaying — floating note icons are constructed in JS at runtime */
-    'i-ri-music-2-fill',
-    'i-ri-music-fill',
+    /* MusicIcon — the floating notes are created in JS at runtime */
+    'i-ph-music-notes-fill',
+    'i-ph-music-note-fill',
+    'i-ph-star-four-fill',
 
     /* LocationTimeWidget — derived from src/utils/weather.ts */
     ...WEATHER_ICON_CLASSES,
