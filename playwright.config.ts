@@ -1,10 +1,16 @@
+import { createHash } from 'node:crypto'
+
 import { defineConfig } from '@playwright/test'
 
 const isCI = !!process.env.CI
-const url = 'http://127.0.0.1:4329'
+// Each checkout has a port of its own, so that several can be tested at once.
+const checkout = createHash('sha1')
+  .update(import.meta.dirname)
+  .digest()
+const port = 20_000 + (checkout.readUInt16BE() % 10_000)
+const url = `http://127.0.0.1:${port}`
 // Ignore the lock: another preview may be running, on another port.
-const serve =
-  'pnpm exec astro preview --host 127.0.0.1 --port 4329 --ignore-lock'
+const serve = `pnpm exec astro preview --host 127.0.0.1 --port ${port} --ignore-lock`
 
 export default defineConfig({
   testDir: './tests/e2e',
