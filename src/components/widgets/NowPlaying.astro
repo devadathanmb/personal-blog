@@ -12,24 +12,21 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     <MusicIcon slot="icon" class="np-icon" />
 
     <div class="pill-stack">
-      <div id="np-track-wrapper" class="np-marquee flex overflow-hidden">
-        <a
-          id="np-track"
-          href={`https://listenbrainz.org/user/${username}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="np-marquee-text pill-primary whitespace-nowrap leading-tight pill-loading"
-        >
-          Loading...
-        </a>
-      </div>
-      <div id="np-artist-time-wrapper" class="np-marquee flex overflow-hidden">
-        <div
-          id="np-artist-time"
-          class="np-marquee-text pill-secondary whitespace-nowrap leading-tight pill-loading"
-        >
-          ListenBrainz
-        </div>
+      <a
+        id="np-track"
+        href={`https://listenbrainz.org/user/${username}/`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="pill-primary leading-tight pill-loading"
+      >
+        <span>Loading...</span>
+      </a>
+      <div
+        id="np-artist-time"
+        class="pill-secondary leading-tight pill-loading"
+      >
+        <span id="np-artist">ListenBrainz</span>
+        <span id="np-status"></span>
       </div>
     </div>
   </PillWidget>
@@ -49,50 +46,45 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
   }
 
-  @keyframes np-marquee {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(var(--np-shift));
-    }
+  #np-artist-time {
+    display: flex;
+    white-space: nowrap;
   }
-  /* Fade edges only when text is scrolling. Fixed-px fades (not %) so both
-     edges and the loop seam look identical at any text length. */
-  .np-marquee.is-scrolling {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      black 10px,
-      black calc(100% - 10px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      black 10px,
-      black calc(100% - 10px),
-      transparent 100%
-    );
-  }
-  /* Animate only when scrolling — disable truncation */
-  .np-marquee.is-scrolling .np-marquee-text {
-    animation: np-marquee var(--np-duration, 8s) linear infinite;
-    flex-shrink: 0;
-  }
-  .np-marquee.is-scrolling:hover .np-marquee-text {
-    animation-play-state: paused;
-  }
-  /* Static: flex item truncates with ellipsis */
-  .np-marquee:not(.is-scrolling) .np-marquee-text {
-    min-width: 0;
-    flex-shrink: 1;
+  #np-artist {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .np-marquee.is-scrolling .np-marquee-text {
-      animation: none;
+  #np-status:not(:empty)::before {
+    content: '•';
+    margin-inline: 0.4em;
+  }
+
+  #np-track {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  #np-track:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+    color: var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #np-track[data-playing] span {
+      display: block;
+      width: max-content;
+      /* Let the fade sit beyond the first and last letters at rest. */
+      mask: linear-gradient(
+          to right,
+          transparent,
+          black 12px,
+          black calc(100% - 12px),
+          transparent
+        ) -12px
+        0 / calc(100% - var(--overflow, -12px) + 12px) 100% no-repeat;
     }
   }
 </style>
@@ -105,53 +97,48 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
-  function setupMarquee(wrapper: HTMLElement, text: string) {
-    const textEl = wrapper.firstElementChild as HTMLElement | null
-    if (!textEl) return
+  function watchTitle(link: HTMLAnchorElement) {
+    const label = link.querySelector('span')!
+    let motion: Animation | undefined
 
-    // Asked again every 30 seconds, mostly with the same answer: starting over
-    // would make a scrolling title jump back to its beginning. The text's own
-    // width counts too, as it changes when a font arrives late.
-    const describe = () =>
-      `${wrapper.offsetWidth} ${textEl.scrollWidth} ${reducedMotion.matches} ${text}`
-    if (wrapper.dataset.shown === describe()) return
+    function reveal() {
+      motion?.cancel()
+      label.style.removeProperty('--overflow')
+      if (reducedMotion.matches || !link.hasAttribute('data-playing')) return
 
-    // Reset any previous marquee state
-    wrapper.querySelectorAll('.np-dup').forEach((el) => el.remove())
-    wrapper.classList.remove('is-scrolling')
-    delete wrapper.dataset.shown
-    wrapper.style.removeProperty('--np-shift')
-    wrapper.style.removeProperty('--np-duration')
+      const overflow = label.offsetWidth - link.clientWidth
+      if (overflow <= 0) return
+      label.style.setProperty('--overflow', `${overflow}px`)
 
-    textEl.textContent = text
-    textEl.setAttribute('title', text)
+      // Read at 32px/s, hold the last words, then ease back once.
+      const travel = Math.max(900, (overflow / 32) * 1000)
+      const hold = 1800
+      const duration = travel + hold + 1200
+      const start = { transform: 'translateX(0)', maskPosition: '-12px 0' }
+      const end = {
+        transform: `translateX(-${overflow}px)`,
+        maskPosition: `${overflow}px 0`,
+      }
+      motion = label.animate(
+        [
+          { ...start, easing: 'cubic-bezier(.25, .1, .75, .9)' },
+          { ...end, offset: travel / duration },
+          { ...end, offset: (travel + hold) / duration, easing: 'ease-in-out' },
+          start,
+        ],
+        { delay: 3000, duration }
+      )
+    }
 
-    // Double rAF: let browser commit layout before measuring
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        // Gone, replaced by a newer text, or already measured.
-        if (!wrapper.isConnected || textEl.textContent !== text) return
-        if (wrapper.dataset.shown === describe()) return
-
-        const textW = textEl.scrollWidth
-        if (!reducedMotion.matches && textW > wrapper.offsetWidth) {
-          const GAP = 28
-          const SPEED = 40
-          const dup = document.createElement('span')
-          dup.className = `${textEl.className} np-dup`
-          dup.textContent = text
-          dup.setAttribute('aria-hidden', 'true')
-          dup.style.paddingLeft = `${GAP}px`
-          wrapper.appendChild(dup)
-          const shift = textW + GAP
-          wrapper.style.setProperty('--np-shift', `-${shift}px`)
-          wrapper.style.setProperty('--np-duration', `${shift / SPEED}s`)
-          wrapper.classList.add('is-scrolling')
-        }
-        // Last, because scrolling lets the text take its full width.
-        wrapper.dataset.shown = describe()
-      })
-    )
+    const observer = new ResizeObserver(reveal)
+    observer.observe(link)
+    observer.observe(label)
+    reducedMotion.addEventListener('change', reveal)
+    return () => {
+      observer.disconnect()
+      reducedMotion.removeEventListener('change', reveal)
+      motion?.cancel()
+    }
   }
 
   const pending = new WeakSet<HTMLElement>()
@@ -167,7 +154,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
     if (!track) {
       stopLoading(widget)
-      const trackEl = widget.querySelector('#np-track')
+      const trackEl = widget.querySelector('#np-track span')
       // First fetch failed: replace the placeholder so "Loading..." can't
       // become the pill's permanent text. Later interval failures keep
       // whatever track was last shown.
@@ -187,49 +174,42 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     stopLoading(widget)
     const isPlaying = track.playedAt === null
 
-    const trackWrapper = widget.querySelector<HTMLElement>('#np-track-wrapper')
-    const artistTimeWrapper = widget.querySelector<HTMLElement>(
-      '#np-artist-time-wrapper'
-    )
+    const link = widget.querySelector<HTMLAnchorElement>('#np-track')!
+    link.href = track.url
+    link.title = track.title
+    link.toggleAttribute('data-playing', isPlaying)
+    const label = link.querySelector('span')!
+    if (label.textContent !== track.title) label.textContent = track.title
 
-    widget.querySelector<HTMLAnchorElement>('#np-track')!.href = track.url
-    if (trackWrapper) {
-      setupMarquee(trackWrapper, track.title)
-    }
-
-    if (artistTimeWrapper) {
-      let subtitle = track.artist
-      if (isPlaying) {
-        subtitle += ' • Now playing'
-      } else if (track.playedAt) {
-        subtitle += ` • ${getRelativeTime(track.playedAt)}`
-      }
-      setupMarquee(artistTimeWrapper, subtitle)
-    }
+    const artist = widget.querySelector<HTMLElement>('#np-artist')!
+    artist.textContent = track.artist
+    artist.title = track.artist
+    widget.querySelector('#np-status')!.textContent =
+      track.playedAt === null ? 'Now playing' : getRelativeTime(track.playedAt)
 
     widget
       .querySelector('music-icon')
       ?.toggleAttribute('data-playing', isPlaying)
   }
 
-  let intervalId: ReturnType<typeof setInterval> | undefined
-
-  document.addEventListener('astro:before-swap', () =>
-    clearInterval(intervalId)
-  )
   document.addEventListener('astro:page-load', () => {
     const widget = document.querySelector<HTMLElement>('.now-playing-widget')
     if (!widget) return
     const cached = getCachedTrack(widget.dataset.username ?? '')
     if (cached) showTrack(widget, cached)
     updateNowPlaying(widget)
-    intervalId = setInterval(() => updateNowPlaying(widget), 30000)
-  })
-  reducedMotion.addEventListener('change', () => {
-    const widget = document.querySelector<HTMLElement>('.now-playing-widget')
-    if (!widget) return
-    for (const wrapper of widget.querySelectorAll<HTMLElement>('.np-marquee')) {
-      setupMarquee(wrapper, wrapper.firstElementChild?.textContent ?? '')
-    }
+    const intervalId = setInterval(() => updateNowPlaying(widget), 30000)
+
+    const stopWatching = watchTitle(
+      widget.querySelector<HTMLAnchorElement>('#np-track')!
+    )
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        clearInterval(intervalId)
+        stopWatching()
+      },
+      { once: true }
+    )
   })
 </script>
