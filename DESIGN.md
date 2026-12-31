@@ -122,8 +122,8 @@ One family, so that every line has the same weight.
   on Now, are Phosphor's, to match their neighbours.
 - Weather: Meteocons, through `src/utils/weather.ts`.
 
-Two other sets fill gaps on Uses and Colophon: VS Code's logo, and the turtle and
-the seal. Don't add another.
+Two other sets fill gaps on Uses and Colophon: VS Code's logo, and the turtle.
+Don't add another.
 
 ## Pointing and moving
 
