@@ -895,6 +895,43 @@ test('the song on the homepage keeps its place while the hours go by', async ({
   expect(await place()).toEqual(before)
 })
 
+for (const [title, artist] of [
+  ['Yellow', 'Coldplay'],
+  ['Kanne Uyirin', 'Rahul Raj & Narayani Gopan'],
+  ['Theerame', 'Sushin Shyam, K. S. Chithra, & Sooraj Santhosh'],
+] as const)
+  test(`the song on the homepage ends where the text does: ${title}`, async ({
+    page,
+  }) => {
+    await page.route('https://api.listenbrainz.org/**', (route) =>
+      route.fulfill({
+        json: {
+          payload: {
+            listens: [
+              { track_metadata: { track_name: title, artist_name: artist } },
+            ],
+          },
+        },
+      })
+    )
+    await page.goto('/')
+    await expect(page.locator('day-arc [data-part="music"]')).toBeVisible()
+    /** From the end of the longest line to the end of the row, in pixels. */
+    const gap = () =>
+      page.locator('day-arc .readout').evaluate((row) => {
+        const ends = ['[data-part="music"] a', '[data-part="artist"]'].map(
+          (part) => {
+            const range = document.createRange()
+            range.selectNodeContents(row.querySelector(part)!)
+            return range.getBoundingClientRect().right
+          }
+        )
+        const gap = row.getBoundingClientRect().right - Math.max(...ends)
+        return Math.abs(Math.round(gap))
+      })
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+  })
+
 test('the sky is simply there with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
