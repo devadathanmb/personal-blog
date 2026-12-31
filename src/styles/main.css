@@ -164,13 +164,13 @@ a:focus-visible .post-link-title {
   display: inline-block;
 }
 .song-by bdi:has(+ .song-when) {
-  margin-right: 1em;
+  margin-right: 1.125em;
 }
 .song-by bdi + .song-when {
-  margin-left: -1em;
+  margin-left: -1.125em;
 }
 .song-by .song-dot {
-  width: 1em;
+  width: 1.125em;
   white-space: pre;
 }
 

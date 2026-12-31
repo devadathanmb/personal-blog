@@ -245,6 +245,11 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   .readout-text > * {
     display: block;
   }
+  /* The site's ring is a shadow, which breaks open where a title wraps. */
+  .readout a:focus-visible {
+    outline: 3px solid #8884;
+    box-shadow: none;
+  }
   .readout strong {
     font-variant-numeric: tabular-nums;
   }
