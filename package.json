@@ -9,7 +9,7 @@
     "test": "pnpm run test:unit && pnpm run test:e2e",
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "test:e2e": "playwright test",
-    "verify": "pnpm run \"/^(check|lint|format|test:unit)$/\" && pnpm run test:e2e",
+    "verify": "pnpm run format:write --log-level warn && pnpm run \"/^(check|lint|test:unit)$/\" && pnpm run test:e2e",
     "astro": "astro",
     "sync": "astro sync",
     "dev": "astro dev",
