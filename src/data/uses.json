@@ -17,12 +17,12 @@
             "url": "https://www.asus.com/laptops/for-home/vivobook/vivobook-14-m413/",
             "icon": "i-ph-laptop-duotone",
             "btnClass": "btn-zinc",
-            "description": "Ryzen 5 4500U, 8 GB RAM, 512 GB SSD. Still special. Everything started here."
+            "description": "Ryzen 5 4500U, 8 GB RAM. Runs Arch, btw."
           }
         ]
       },
       {
-        "label": "Mobile",
+        "label": "Pocket",
         "items": [
           {
             "name": "Google Pixel 7a",
@@ -30,18 +30,13 @@
             "icon": "i-ph-device-mobile-duotone",
             "btnClass": "btn-slate",
             "description": "8 GB RAM, 128 GB storage. More flaws than I'd like, fewer reasons to replace it."
-          }
-        ]
-      },
-      {
-        "label": "Audio",
-        "items": [
+          },
           {
             "name": "OnePlus Buds 3 Pro",
             "url": "https://www.oneplus.in/oneplus-buds-pro-3",
             "icon": "i-ph-headphones-duotone",
             "btnClass": "btn-red",
-            "description": "Earphones. A surprisingly effective coping mechanism."
+            "description": "Wireless earphones."
           }
         ]
       }
@@ -51,137 +46,28 @@
     "title": "Dev Environment",
     "categories": [
       {
-        "label": "OS",
-        "items": [
-          {
-            "name": "macOS",
-            "url": "https://www.apple.com/macos/",
-            "icon": "i-simple-icons-apple",
-            "btnClass": "btn-slate",
-            "description": "macOS Tahoe."
-          },
-          {
-            "name": "Arch Linux",
-            "url": "https://archlinux.org",
-            "icon": "i-simple-icons-archlinux",
-            "btnClass": "btn-blue",
-            "description": "On the VivoBook. And yeah, btw!"
-          }
-        ]
-      },
-      {
-        "label": "Theme",
-        "items": [
-          {
-            "name": "GitHub Dark",
-            "url": "https://github.com/primer/github-vscode-theme",
-            "icon": "i-ph-palette-duotone",
-            "btnClass": "btn-zinc",
-            "description": "One theme for the editor's pride."
-          }
-        ]
-      },
-      {
-        "label": "Fonts",
-        "items": [
-          {
-            "name": "JetBrains Mono",
-            "url": "https://www.jetbrains.com/lp/mono/",
-            "icon": "i-simple-icons-jetbrains",
-            "btnClass": "btn-slate",
-            "description": "The evergeen coding font."
-          },
-          {
-            "name": "Maple Mono",
-            "url": "https://github.com/subframe7536/maple-font",
-            "icon": "i-ph-text-t-duotone",
-            "btnClass": "btn-slate",
-            "description": "I stopped looking after this one."
-          }
-        ]
-      },
-      {
         "label": "Editor",
         "items": [
           {
-            "name": "Zed",
-            "url": "https://zed.dev/",
-            "icon": "i-simple-icons-zedindustries",
-            "btnClass": "btn-emerald",
-            "description": "Giving it another shot. Still not convinced."
+            "name": "Neovim",
+            "url": "https://neovim.io/",
+            "icon": "i-simple-icons-neovim",
+            "btnClass": "btn-green",
+            "description": "Primary editor these days."
           },
           {
             "name": "VS Code",
             "url": "https://code.visualstudio.com/",
             "icon": "i-mdi-microsoft-visual-studio-code",
             "btnClass": "btn-blue",
-            "description": "There to save me when Zed gives up."
-          }
-        ]
-      },
-      {
-        "label": "VS Code Extensions",
-        "items": [
-          {
-            "name": "GitLens",
-            "url": "https://marketplace.visualstudio.com/items?itemName=eamodio.gitlens",
-            "icon": "i-ph-git-commit-duotone",
-            "btnClass": "btn-orange",
-            "description": "Inline git blame. I ignore the other 90% of what it does."
+            "description": "Code editor, with Vim keybindings."
           },
           {
-            "name": "Error Lens",
-            "url": "https://marketplace.visualstudio.com/items?itemName=usernamehw.errorlens",
-            "icon": "i-ph-x-circle-duotone",
-            "btnClass": "btn-red",
-            "description": "Errors inline, where you're actually looking."
-          },
-          {
-            "name": "VsCodeVim",
-            "url": "https://marketplace.visualstudio.com/items?itemName=vscodevim.vim",
-            "icon": "i-simple-icons-vim",
-            "btnClass": "btn-slate",
-            "description": "Vim keybindings in VS Code. Muscle memory wins."
-          },
-          {
-            "name": "Which Key",
-            "url": "https://marketplace.visualstudio.com/items?itemName=vspacecode.whichkey",
-            "icon": "i-ph-question-duotone",
-            "btnClass": "btn-zinc",
-            "description": "Vim leader key discovery. Amnesia-free."
-          },
-          {
-            "name": "Material Icon Theme",
-            "url": "https://marketplace.visualstudio.com/items?itemName=pkief.material-icon-theme",
-            "icon": "i-ph-sparkle-duotone",
-            "btnClass": "btn-amber",
-            "description": "Files finally look like what they are."
-          },
-          {
-            "name": "Path Intellisense",
-            "url": "https://marketplace.visualstudio.com/items?itemName=christian-kohler.path-intellisense",
-            "icon": "i-ph-path-duotone",
-            "btnClass": "btn-teal",
-            "description": "Autocomplete for file paths. Sounds trivial, saves you constantly."
-          },
-          {
-            "name": "Project Manager",
-            "url": "https://marketplace.visualstudio.com/items?itemName=alefragnani.project-manager",
-            "icon": "i-ph-briefcase-duotone",
-            "btnClass": "btn-indigo",
-            "description": "Switch between projects from the command palette."
-          }
-        ]
-      },
-      {
-        "label": "Shell",
-        "items": [
-          {
-            "name": "Fish",
-            "url": "https://fishshell.com/",
-            "icon": "i-simple-icons-fishshell",
-            "btnClass": "btn-sky",
-            "description": "My default shell these days. Turns out life exists outside POSIX."
+            "name": "Zed",
+            "url": "https://zed.dev/",
+            "icon": "i-simple-icons-zedindustries",
+            "btnClass": "btn-emerald",
+            "description": "Fast code editor, also in Vim mode."
           }
         ]
       },
@@ -193,39 +79,27 @@
             "url": "https://ghostty.org/",
             "icon": "i-simple-icons-ghostty",
             "btnClass": "btn-purple",
-            "description": "Primary terminal. It's good but the internet made it sound revolutionary."
+            "description": "Primary terminal."
           },
           {
-            "name": "iTerm2",
-            "url": "https://iterm2.com/",
-            "icon": "i-simple-icons-iterm2",
+            "name": "Fish",
+            "url": "https://fishshell.com/",
+            "icon": "i-simple-icons-fishshell",
+            "btnClass": "btn-sky",
+            "description": "Default shell."
+          },
+          {
+            "name": "Rex",
+            "url": "https://www.superlogical.com/rex",
+            "icon": "i-ph-squares-four-duotone",
             "btnClass": "btn-slate",
-            "description": "Ex primary terminal. Still have it installed for backup and some nostalgia."
+            "description": "Terminal multiplexer for me and my agents."
           }
         ]
       },
       {
-        "label": "Multiplexer",
+        "label": "CLI",
         "items": [
-          {
-            "name": "tmux",
-            "url": "https://github.com/tmux/tmux",
-            "icon": "i-simple-icons-tmux",
-            "btnClass": "btn-amber",
-            "description": "Multiplexing babe!"
-          }
-        ]
-      },
-      {
-        "label": "CLI Utilities",
-        "items": [
-          {
-            "name": "zoxide",
-            "url": "https://github.com/ajeetdsouza/zoxide",
-            "icon": "i-ph-folder-simple-duotone",
-            "btnClass": "btn-rose",
-            "description": "Smarter cd command."
-          },
           {
             "name": "fzf",
             "url": "https://github.com/junegunn/fzf",
@@ -234,107 +108,58 @@
             "description": "Fuzzy finder for everything. I literally have everything piped to this, no joke."
           },
           {
+            "name": "lazygit",
+            "url": "https://github.com/jesseduffield/lazygit",
+            "icon": "i-simple-icons-git",
+            "btnClass": "btn-green",
+            "description": "Terminal UI for git."
+          },
+          {
+            "name": "zoxide",
+            "url": "https://github.com/ajeetdsouza/zoxide",
+            "icon": "i-ph-folder-simple-duotone",
+            "btnClass": "btn-rose",
+            "description": "Smarter cd command."
+          },
+          {
             "name": "atuin",
             "url": "https://github.com/atuinsh/atuin",
             "icon": "i-fluent-emoji-high-contrast:turtle",
             "btnClass": "btn-cyan",
-            "description": "Magical shell history."
+            "description": "Searchable shell history."
           },
           {
             "name": "eza",
             "url": "https://github.com/eza-community/eza",
             "icon": "i-ph-list-bullets-duotone",
             "btnClass": "btn-teal",
-            "description": "ls but with fancy icons."
+            "description": "Better ls, with icons and colors."
           },
           {
-            "name": "bat",
-            "url": "https://github.com/sharkdp/bat",
-            "icon": "i-ph-file-text-duotone",
+            "name": "Yazi",
+            "url": "https://yazi-rs.github.io",
+            "icon": "i-ph-folder-open-duotone",
             "btnClass": "btn-yellow",
-            "description": "cat with syntax highlighting."
-          },
-          {
-            "name": "lazygit",
-            "url": "https://github.com/jesseduffield/lazygit",
-            "icon": "i-simple-icons-git",
-            "btnClass": "btn-green",
-            "description": "Terminal UI for git. I use this more than git cli."
-          },
-          {
-            "name": "lazydocker",
-            "url": "https://github.com/jesseduffield/lazydocker",
-            "icon": "i-simple-icons-docker",
-            "btnClass": "btn-blue",
-            "description": "Terminal UI for Docker."
-          },
-          {
-            "name": "k9s",
-            "url": "https://k9scli.io",
-            "icon": "i-simple-icons-kubernetes",
-            "btnClass": "btn-lime",
-            "description": "K9s is awesome, trust me!"
+            "description": "File manager for the terminal."
           }
         ]
       },
       {
-        "label": "Desktop Apps",
+        "label": "Look",
         "items": [
           {
-            "name": "Arc",
-            "url": "https://arc.net/",
-            "icon": "i-simple-icons-arc",
-            "btnClass": "btn-sky",
-            "description": "Browser of choice."
+            "name": "GitHub Dark",
+            "url": "https://github.com/primer/github-vscode-theme",
+            "icon": "i-ph-palette-duotone",
+            "btnClass": "btn-zinc",
+            "description": "Theme for the terminal and editors."
           },
           {
-            "name": "Raycast",
-            "url": "https://www.raycast.com/",
-            "icon": "i-simple-icons-raycast",
+            "name": "Maple Mono",
+            "url": "https://github.com/subframe7536/maple-font",
+            "icon": "i-ph-text-aa-duotone",
             "btnClass": "btn-slate",
-            "description": "Keyboard-driven productivity launcher."
-          },
-          {
-            "name": "Snapzy",
-            "url": "https://snapzy.app/",
-            "icon": "i-ph-camera-duotone",
-            "btnClass": "btn-orange",
-            "description": "Open-source version of Cleanshot X. Works flawlessly."
-          },
-          {
-            "name": "AltTab",
-            "url": "https://github.com/lwouis/alt-tab-macos",
-            "icon": "i-ph-windows-logo-duotone",
-            "btnClass": "btn-indigo",
-            "description": "MacOS window management sucks. This makes it livable."
-          },
-          {
-            "name": "Stats",
-            "url": "https://mac-stats.com/",
-            "icon": "i-ph-activity-duotone",
-            "btnClass": "btn-cyan",
-            "description": "Open-source iStat Menus alternative. Works flawlessly."
-          },
-          {
-            "name": "Thaw",
-            "url": "https://github.com/thaw-app/Thaw",
-            "icon": "i-ph-sun-duotone",
-            "btnClass": "btn-amber",
-            "description": "Open-source Bartender alternative. Keeps the menu bar tidy on a notch Mac."
-          },
-          {
-            "name": "MPV",
-            "url": "https://mpv.io/",
-            "icon": "i-simple-icons-mpv",
-            "btnClass": "btn-rose",
-            "description": "Open-source media player. Minimal and keyboard-driven."
-          },
-          {
-            "name": "Calibre",
-            "url": "https://calibre-ebook.com/",
-            "icon": "i-ph-books-duotone",
-            "btnClass": "btn-amber",
-            "description": "Open-source e-book manager and reader."
+            "description": "Font for the terminal and editors."
           }
         ]
       }
@@ -344,213 +169,167 @@
     "title": "AI & Agents",
     "categories": [
       {
-        "label": "Dictation",
-        "items": [
-          {
-            "name": "FluidVoice",
-            "url": "https://fluidvoice.org/",
-            "icon": "i-ph-waveform-duotone",
-            "btnClass": "btn-pink",
-            "description": "Local voice-to-text for everything."
-          }
-        ]
-      },
-      {
-        "label": "Harness",
+        "label": "Agents",
         "items": [
           {
             "name": "OpenCode",
             "url": "https://opencode.ai",
-            "icon": "i-ph-terminal-window-duotone",
+            "icon": "i-simple-icons-opencode",
             "btnClass": "btn-violet",
-            "description": "Feature-rich, opinionated open-source coding agent for the terminal."
-          },
-          {
-            "name": "Pi Coding Agent",
-            "url": "https://github.com/earendil-works/pi-coding-agent",
-            "icon": "i-ph-pi-duotone",
-            "btnClass": "btn-cyan",
-            "description": "Minimalist, highly customizable open-source terminal-based harness. Trying to see if the hype checks out."
+            "description": "Open-source coding agent."
           },
           {
             "name": "Claude Code",
             "url": "https://claude.com/product/claude-code",
             "icon": "i-simple-icons:claude",
             "btnClass": "btn-orange",
-            "description": "Anthropic's terminal-based coding agent. Because they will ban you if you use anything else."
+            "description": "Anthropic's coding agent."
           },
           {
-            "name": "Codex",
-            "url": "https://openai.com/codex/",
-            "icon": "i-simple-icons-openai",
-            "btnClass": "btn-green",
-            "description": "OpenAI's coding agent for the terminal, IDE, and cloud."
-          }
-        ]
-      },
-      {
-        "label": "MCP Servers",
-        "items": [
-          {
-            "name": "Exa",
-            "url": "https://exa.ai",
-            "icon": "i-ph-binoculars-duotone",
-            "btnClass": "btn-amber",
-            "description": "Web search designed for AI agents."
-          },
-          {
-            "name": "Context7",
-            "url": "https://context7.com",
-            "icon": "i-ph-book-open-text-duotone",
-            "btnClass": "btn-emerald",
-            "description": "Up-to-date library docs, on demand."
-          },
-          {
-            "name": "DeepWiki",
-            "url": "https://deepwiki.com",
-            "icon": "i-ph-bookmarks-duotone",
-            "btnClass": "btn-sky",
-            "description": "Ask any public repo how it works."
-          },
-          {
-            "name": "Grep.app",
-            "url": "https://grep.app",
-            "icon": "i-ph-asterisk-duotone",
-            "btnClass": "btn-zinc",
-            "description": "Regex search across a million public repos."
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "title": "Mobile Apps",
-    "categories": [
-      {
-        "label": "Media",
-        "items": [
-          {
-            "name": "MetroList",
-            "url": "https://github.com/MetrolistGroup/Metrolist",
-            "icon": "i-ph-music-note-duotone",
-            "btnClass": "btn-red",
-            "description": "YouTube Music client for Android."
-          },
-          {
-            "name": "ReVanced YT",
-            "url": "https://revanced.app",
-            "icon": "i-ph-youtube-logo-duotone",
-            "btnClass": "btn-blue",
-            "description": "Patched YouTube with no ads."
-          },
-          {
-            "name": "Seal",
-            "url": "https://github.com/JunkFood02/Seal",
-            "icon": "i-fluent-emoji-high-contrast:seal",
-            "btnClass": "btn-teal",
-            "description": "Video and audio downloader based on yt-dlp."
-          }
-        ]
-      },
-      {
-        "label": "Reading & RSS",
-        "items": [
-          {
-            "name": "Book's Story",
-            "url": "https://github.com/Acclorite/book-story",
-            "icon": "i-ph-book-open-duotone",
-            "btnClass": "btn-amber",
-            "description": "Material You ebook reader."
-          },
-          {
-            "name": "FeedMe",
-            "url": "https://github.com/seazon/FeedMe",
-            "icon": "i-ph-rss-duotone",
-            "btnClass": "btn-orange",
-            "description": "RSS reader, pairs with my self-hosted FreshRSS."
-          }
-        ]
-      },
-      {
-        "label": "Utilities",
-        "items": [
-          {
-            "name": "LocalSend",
-            "url": "https://github.com/localsend/localsend",
-            "icon": "i-simple-icons:localsend",
+            "name": "Pi Coding Agent",
+            "url": "https://github.com/earendil-works/pi-coding-agent",
+            "icon": "i-ph-pi-duotone",
             "btnClass": "btn-cyan",
-            "description": "Open-source AirDrop alternative."
-          },
-          {
-            "name": "LibreTorrent",
-            "url": "https://github.com/proninyaroslav/libretorrent",
-            "icon": "i-ph-magnet-duotone",
-            "btnClass": "btn-green",
-            "description": "Free and open-source torrent client."
-          },
-          {
-            "name": "Termux",
-            "url": "https://termux.dev",
-            "icon": "i-ph-terminal-duotone",
-            "btnClass": "btn-zinc",
-            "description": "Linux terminal environment on Android."
+            "description": "Minimal, customizable coding agent."
           }
         ]
       }
     ]
   },
   {
-    "title": "Browser Extensions",
+    "title": "Apps",
     "categories": [
       {
-        "label": "Privacy",
+        "label": "Mac",
+        "items": [
+          {
+            "name": "Helium",
+            "url": "https://helium.computer/",
+            "icon": "i-simple-icons-heliumbrowser",
+            "btnClass": "btn-sky",
+            "description": "Main browser, based on Chromium."
+          },
+          {
+            "name": "Raycast",
+            "url": "https://www.raycast.com/",
+            "icon": "i-simple-icons-raycast",
+            "btnClass": "btn-slate",
+            "description": "Keyboard-driven launcher."
+          },
+          {
+            "name": "Snapzy",
+            "url": "https://snapzy.app/",
+            "icon": "i-ph-camera-duotone",
+            "btnClass": "btn-orange",
+            "description": "Screenshots and screen recordings."
+          },
+          {
+            "name": "AltTab",
+            "url": "https://github.com/lwouis/alt-tab-macos",
+            "icon": "i-ph-cards-duotone",
+            "btnClass": "btn-indigo",
+            "description": "Windows-style window switcher."
+          },
+          {
+            "name": "Thaw",
+            "url": "https://github.com/thaw-app/Thaw",
+            "icon": "i-ph-cube-duotone",
+            "btnClass": "btn-amber",
+            "description": "Keeps the menu bar tidy."
+          },
+          {
+            "name": "MPV",
+            "url": "https://mpv.io/",
+            "icon": "i-simple-icons-mpv",
+            "btnClass": "btn-rose",
+            "description": "Minimal, keyboard-driven media player."
+          },
+          {
+            "name": "FluidVoice",
+            "url": "https://fluidvoice.org/",
+            "icon": "i-ph-waveform-duotone",
+            "btnClass": "btn-pink",
+            "description": "Local voice-to-text."
+          },
+          {
+            "name": "Stats",
+            "url": "https://mac-stats.com/",
+            "icon": "i-ph-activity-duotone",
+            "btnClass": "btn-cyan",
+            "description": "System monitor in the menu bar."
+          }
+        ]
+      },
+      {
+        "label": "Browser Extensions",
         "items": [
           {
             "name": "uBlock Origin",
             "url": "https://ublockorigin.com",
             "icon": "i-simple-icons:ublockorigin",
             "btnClass": "btn-red",
-            "description": "The only ad blocker you need."
+            "description": "Ad blocker."
           },
-          {
-            "name": "I still don't care about cookies",
-            "url": "https://github.com/OhMyGuus/I-Still-Dont-Care-About-Cookies",
-            "icon": "i-ph-cookie-duotone",
-            "btnClass": "btn-slate",
-            "description": "Dismisses cookie consent banners automatically."
-          }
-        ]
-      },
-      {
-        "label": "Dev & Media",
-        "items": [
           {
             "name": "Vimium",
             "url": "https://github.com/philc/vimium",
             "icon": "i-simple-icons-vim",
             "btnClass": "btn-emerald",
-            "description": "Vim keybindings for the browser. Muscle memory wins here too."
-          },
-          {
-            "name": "Refined GitHub",
-            "url": "https://github.com/refined-github/refined-github",
-            "icon": "i-simple-icons-github",
-            "btnClass": "btn-zinc",
-            "description": "Simplifies the GitHub interface and adds useful features."
+            "description": "Vim keybindings for the browser."
           },
           {
             "name": "SponsorBlock",
             "url": "https://sponsor.ajay.app",
             "icon": "i-ph-skip-forward-duotone",
             "btnClass": "btn-lime",
-            "description": "Skip sponsored segments in YouTube videos."
+            "description": "Skips sponsored segments on YouTube."
+          },
+          {
+            "name": "Refined GitHub",
+            "url": "https://github.com/refined-github/refined-github",
+            "icon": "i-simple-icons-refinedgithub",
+            "btnClass": "btn-zinc",
+            "description": "Small improvements to GitHub."
           },
           {
             "name": "Web Scrobbler",
             "url": "https://github.com/web-scrobbler/web-scrobbler",
-            "icon": "i-simple-icons-lastdotfm",
+            "icon": "i-ph-vinyl-record-duotone",
             "btnClass": "btn-red",
-            "description": "Scrobbles music from the browser to Last.fm."
+            "description": "Sends what I play to ListenBrainz."
+          }
+        ]
+      },
+      {
+        "label": "Android",
+        "items": [
+          {
+            "name": "MetroList",
+            "url": "https://github.com/MetrolistGroup/Metrolist",
+            "icon": "i-ph-music-note-duotone",
+            "btnClass": "btn-red",
+            "description": "YouTube Music client."
+          },
+          {
+            "name": "Morphe",
+            "url": "https://morphe.software",
+            "icon": "i-ph-youtube-logo-duotone",
+            "btnClass": "btn-blue",
+            "description": "YouTube without ads."
+          },
+          {
+            "name": "FeedMe",
+            "url": "https://github.com/seazon/FeedMe",
+            "icon": "i-ph-rss-duotone",
+            "btnClass": "btn-orange",
+            "description": "RSS reader."
+          },
+          {
+            "name": "LocalSend",
+            "url": "https://github.com/localsend/localsend",
+            "icon": "i-simple-icons:localsend",
+            "btnClass": "btn-cyan",
+            "description": "Open-source AirDrop alternative."
           }
         ]
       }
@@ -560,26 +339,21 @@
     "title": "Homelab",
     "categories": [
       {
-        "label": "Hardware",
+        "label": "Server",
         "items": [
           {
             "name": "Raspberry Pi 5 (8GB)",
             "url": "https://www.raspberrypi.com/products/raspberry-pi-5/",
             "icon": "i-simple-icons-raspberrypi",
             "btnClass": "btn-rose",
-            "description": "Low power, runs all my services."
-          }
-        ]
-      },
-      {
-        "label": "Distro",
-        "items": [
+            "description": "Runs all my services, on Debian."
+          },
           {
-            "name": "Debian 13 (trixie)",
-            "url": "https://www.debian.org/",
-            "icon": "i-simple-icons-debian",
-            "btnClass": "btn-red",
-            "description": "Solid, headless server OS."
+            "name": "Tailscale",
+            "url": "https://tailscale.com",
+            "icon": "i-simple-icons:tailscale",
+            "btnClass": "btn-teal",
+            "description": "VPN between my devices."
           }
         ]
       },
@@ -598,28 +372,7 @@
             "url": "https://jellyfin.org/",
             "icon": "i-simple-icons-jellyfin",
             "btnClass": "btn-purple",
-            "description": "Media system."
-          },
-          {
-            "name": "FreshRSS",
-            "url": "https://freshrss.org/",
-            "icon": "i-ph-rss-duotone",
-            "btnClass": "btn-orange",
-            "description": "RSS aggregator."
-          },
-          {
-            "name": "Miniflux",
-            "url": "https://miniflux.app/",
-            "icon": "i-ph-article-duotone",
-            "btnClass": "btn-slate",
-            "description": "Minimalist RSS reader."
-          },
-          {
-            "name": "Portainer",
-            "url": "https://www.portainer.io/",
-            "icon": "i-simple-icons-portainer",
-            "btnClass": "btn-blue",
-            "description": "Container management."
+            "description": "Media server."
           },
           {
             "name": "qBittorrent",
@@ -629,30 +382,18 @@
             "description": "Torrent client."
           },
           {
-            "name": "Stirling-PDF",
-            "url": "https://github.com/Stirling-Tools/Stirling-PDF",
-            "icon": "i-ph-file-pdf-duotone",
-            "btnClass": "btn-amber",
-            "description": "PDF manipulation."
-          }
-        ]
-      },
-      {
-        "label": "Infrastructure",
-        "items": [
-          {
-            "name": "Tailscale",
-            "url": "https://tailscale.com",
-            "icon": "i-simple-icons:tailscale",
-            "btnClass": "btn-teal",
-            "description": "Mesh VPN that just works."
+            "name": "Beszel",
+            "url": "https://beszel.dev",
+            "icon": "i-ph-chart-line-up-duotone",
+            "btnClass": "btn-emerald",
+            "description": "Server monitoring."
           },
           {
-            "name": "Ansible",
-            "url": "https://www.ansible.com",
-            "icon": "i-simple-icons:ansible",
-            "btnClass": "btn-indigo",
-            "description": "Agentless config management. Playbooks do the work."
+            "name": "Glance",
+            "url": "https://github.com/glanceapp/glance",
+            "icon": "i-simple-icons-glance",
+            "btnClass": "btn-slate",
+            "description": "Dashboard for my services."
           }
         ]
       }

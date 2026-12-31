@@ -51,7 +51,7 @@ const id = section.title
               rel="noopener noreferrer"
               class={`uses-card card-${getColor(item.btnClass)}`}
             >
-              <div class={`uses-icon ${item.icon} text-2xl mt-1 shrink-0`} />
+              <div class={`uses-icon ${item.icon} mt-1 shrink-0`} />
               <div class="flex flex-col min-w-0">
                 <span class="text-sm font-medium leading-snug">
                   {item.name}
@@ -78,6 +78,8 @@ const id = section.title
   }
   .uses-icon {
     color: var(--accent);
+    /* Here and not as a class, which the dev server loses. */
+    font-size: 1.5rem;
     transition: color 0.2s ease;
   }
   .uses-card:is(:hover, :focus-visible) {
