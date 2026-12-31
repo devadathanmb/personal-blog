@@ -106,6 +106,10 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
   and boxes in a row are equally tall. ✓
 - **Live facts on Now**: `PillWidget.astro`. One box, two by two, or a row each on
   phones. A title over a detail, with an icon on the left. ✓
+- **Weather and song under the arc**: two lines each, always. The weather holds the
+  left edge of the text and the song the right one, icons outermost, like the two
+  ends of the arc above. A name that is too long ends in "…"; "Now playing" never
+  does. On phones they stack, both from the left. ✓
 - **The song on the homepage and on Now**: `MusicIcon.astro`. A record while it
   plays, two notes once it is over.
 - **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
