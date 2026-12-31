@@ -26,6 +26,7 @@ What to look at (default: / on desktop and phone, in dark and light)
 
 What is going on
   --at <HH:MM>        the hour in Kerala
+  --on <YYYY-MM-DD>   another day than today, together with --at
   --weather <kind>    clear (default), partly, cloudy, fog, drizzle, rain, storm
   --playing           a song is playing
   --still             the visitor prefers reduced motion
@@ -35,7 +36,7 @@ What happens
   --do <code>         Playwright code to run first, with \`page\` at hand:
                       --do "await page.hover('.main-nav a')"
   --wait <ms>         how long a page gets to settle, also one that --do led to
-                      (default 4000; text needs 2000 to fade in)
+                      (default 6500; the homepage's sky needs 5500 to arrive)
   --film <seconds>    twelve moments of what happens during --do, and a video
 
 Prints where the picture is. Fails if the page has errors.`
@@ -54,12 +55,13 @@ function readArgs() {
         zoom: { type: 'string' },
         built: { type: 'boolean' },
         at: { type: 'string' },
+        on: { type: 'string' },
         weather: { type: 'string', default: 'clear' },
         playing: { type: 'boolean', default: false },
         still: { type: 'boolean' },
         live: { type: 'boolean' },
         do: { type: 'string' },
-        wait: { type: 'string', default: '4000' },
+        wait: { type: 'string', default: '6500' },
         film: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -252,8 +254,10 @@ async function open(browser: Browser, site: string, { screen, theme }: View) {
 
   let now = new Date()
   if (options.at) {
-    const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-    now = new Date(`${today}T${options.at.padStart(5, '0')}:00+05:30`)
+    const day =
+      options.on ??
+      now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    now = new Date(`${day}T${options.at.padStart(5, '0')}:00+05:30`)
     await page.clock.setFixedTime(now)
   }
   if (!options.live) await makeUp(page, site, now)
@@ -448,6 +452,8 @@ if (!WEATHER[options.weather])
   fail(`--weather is one of ${Object.keys(WEATHER).join(', ')}`)
 if (options.at && !/^\d{1,2}:\d{2}$/.test(options.at))
   fail('--at is a time such as 18:20')
+if (options.on && !(options.at && /^\d{4}-\d{2}-\d{2}$/.test(options.on)))
+  fail('--on is a day such as 2027-01-01, and needs --at')
 
 /** Named after everything asked for, so that looks can be compared. */
 const name =

@@ -11,12 +11,16 @@ calm page with a living sky over it.
 - **The live sky.** Real weather and time in Kerala color the top of every page,
   and the homepage tells visitors so. Colors, clouds, stars and rain stay visible
   in both themes. ✓
-- **The stars are the real ones**, in their real colors, with the Milky Way where it
-  runs. Don't move one because a word is in front of it. In light mode they are
-  plain white, as colors and haze only smudge the page. ✓
+- **The stars are the real ones**, in their real colors. Don't move one because a
+  word is in front of it. In light mode they are plain white, as colors only smudge
+  the page. ✓
 - **The sun you can drag** on the homepage. The whole sky follows the hand, like a
   film played fast: colors, stars, and clouds that travel and change shape. It
   glides after the hand and glides back, and never jumps. ✓
+- **The sky arrives** when someone lands on the homepage. It starts at the last
+  sunrise or sunset over Kerala and plays on to now, in five seconds: by night the
+  colors drain, the stars come out, and one shooting star falls. It happens once a
+  visit, and nothing waits for it. This is the site's one big moment. ✓
 - **The page under the sky**: `#050505` in dark mode, white in light mode. Behind
   the text it is never tinted. ✓
 - **Inter** for text, the single column, the boxes on Uses, and the author's words.
@@ -32,6 +36,11 @@ Tried and turned down:
   the page ends in its plain color.
 - Light in the margins that stays put while the page scrolls. It switched on after
   the sky had gone and never left, so it looked artificial.
+- The Milky Way, first from dots and patches, then as one soft band of light. It
+  looked like a stain, and then like nothing much. The stars are better alone.
+- Planets: true, and nobody could tell them from stars.
+- Constellations that drew themselves under the mouse, pink nebulae, sparks, and a
+  shower of shooting stars, all at once: beautiful one by one, too much together.
 - Patches of light down the page, or a glow behind each heading: stains and
   spotlights.
 
@@ -126,9 +135,12 @@ the seal. Don't add another.
   sky, and only the very brightest glint, one at a time and rarely. Elsewhere it is
   small, such as a menu icon rising 2px. Nothing bounces, flashes or loops beside
   text.
-- The one exception is a song that is playing right now: a record turns in a faint
-  light, and notes curl out of it and end as small stars. They drift past the words
-  around them, never over them.
+- Shooting stars come one at a time, never two at once. In the first hour of a new
+  year in Kerala there is one every ten seconds or so, the only thing in the sky
+  that is made up.
+- The one exception to small and quiet is a song that is playing right now: a
+  record turns in a faint light, and notes curl out of it and end as small stars.
+  They drift past the words around them, never over them.
 - With reduced motion, all of it holds still. ✓
 
 ## Before you call it done

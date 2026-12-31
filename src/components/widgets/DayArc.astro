@@ -2,7 +2,8 @@
 // Today, drawn: the sun's real path over home from midnight to midnight, with
 // the sun where it is now, or the moon in its real phase after dark. Dragging it
 // takes the page's sky along (Sky.astro listens for `sky:scrub`); letting go
-// returns to the present.
+// returns to the present. Whoever lands here first sees the last sunrise or sunset,
+// and the sky go on from there to now.
 import MusicIcon from './MusicIcon.astro'
 import { FEATURES } from '~/config'
 import { getFeature } from '~/utils/features'
@@ -327,6 +328,11 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   /** Vibration while dragging, in ms. Phones ignore anything much shorter. */
   const HOUR_TICK = 10
   const HORIZON_TICK = 25
+  /** The way a visitor's sky arrives: from this long before the last sunrise or
+      sunset, slowly through its colors, then quickly on to now. */
+  const ARRIVAL_MS = 5200
+  const BEFORE_HORIZON = 42
+  const COLORFUL_MINUTES = 125
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const home = getHomeCoords()
@@ -347,6 +353,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     return `M0 -1A1 1 0 0 ${limb} 0 1A${shadowEdge} 1 0 0 ${back} 0 -1Z`
   }
 
+  /** Once for each visit, not each time someone comes back to this page. */
+  let hasArrived = false
+
+  const easeOut = (t: number) => 1 - (1 - t) ** 1.5
+  const easeInOut = (t: number) => t * t * (3 - 2 * t)
+
   class DayArc extends HTMLElement {
     private timer: number | undefined
     private returning: number | undefined
@@ -358,6 +370,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     /** Minute of the day on show; follows the clock unless being dragged. */
     private shown = 0
     private dragging = false
+    private arriving = false
     private weather: CurrentWeather | null = null
 
     connectedCallback() {
@@ -366,9 +379,11 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       this.dataset.ready = ''
       if (!local.get(HINT_KEY)) this.dataset.hint = ''
 
-      const arrive = this.now()
-      if (reduceMotion.matches) this.show(arrive)
-      else this.travel(arrive - 200, arrive, 1600)
+      const now = this.now()
+      if (reduceMotion.matches) this.show(now)
+      else if (hasArrived) this.travel(now - 200, now, 1600)
+      else this.arrive(now)
+      hasArrived = true
 
       this.slider.addEventListener('input', this.drag)
       this.slider.addEventListener('change', this.release)
@@ -380,7 +395,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
         if (Date.now() - this.midnight >= DAY_MINUTES * MINUTE_MS)
           this.drawDay()
         this.load()
-        if (!this.dragging) this.show(this.now())
+        if (!this.dragging && !this.arriving) this.show(this.now())
       }, MINUTE_MS)
     }
 
@@ -388,7 +403,33 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       window.clearInterval(this.timer)
       window.clearTimeout(this.returning)
       cancelAnimationFrame(this.frame)
-      if (this.dragging) this.scrub(null)
+      if (this.dragging || this.arriving) this.scrub(null)
+      this.arriving = false
+    }
+
+    // ── Arriving ───────────────────────────────────────────────────────────
+
+    private async arrive(now: number) {
+      const lastHorizon =
+        now >= this.sunset
+          ? this.sunset
+          : now >= this.sunrise
+            ? this.sunrise
+            : this.sunset - DAY_MINUTES
+      const from = lastHorizon - BEFORE_HORIZON
+      const colorful = Math.min(COLORFUL_MINUTES, now - from)
+      const rest = now - from - colorful
+      this.arriving = true
+      this.scrub(from, 'sky:jump')
+      await this.play(ARRIVAL_MS, (t) => {
+        const later = easeInOut(Math.max(0, (t - 0.45) / 0.55))
+        const minute = from + colorful * easeOut(t) + rest * later
+        this.show((minute + DAY_MINUTES) % DAY_MINUTES)
+        this.scrub(minute)
+      })
+      this.arriving = false
+      this.scrub(null)
+      this.show(this.now())
     }
 
     // ── The drawing ────────────────────────────────────────────────────────
@@ -476,11 +517,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       this.slider.value = String(Math.round(minute))
       this.slider.setAttribute('aria-valuetext', time)
       this.find('time').textContent = time
-      const sky = this.dragging
+      const isElsewhere = this.dragging || this.arriving
+      const sky = isElsewhere
         ? { code: 0, isDay: sun.altitude > HORIZON }
         : this.weather
       this.find('weather-icon').className = sky ? weatherIcon(sky) : ''
-      this.find('weather').textContent = this.dragging
+      this.find('weather').textContent = isElsewhere
         ? describeSun(sun)
         : this.weather
           ? `${this.weather.temp}° and ${describeWeather(this.weather)} in Kerala`
@@ -499,6 +541,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       cancelAnimationFrame(this.frame)
       window.clearTimeout(this.returning)
       this.dragging = true
+      this.arriving = false
       delete this.dataset.hint
       local.set(HINT_KEY, '1')
       const from = this.shown
@@ -538,21 +581,29 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       }, 1400)
     }
 
-    private scrub(minute: number | null) {
+    private scrub(minute: number | null, how = 'sky:scrub') {
       const at =
         minute === null ? null : new Date(this.midnight + minute * MINUTE_MS)
-      document.dispatchEvent(new CustomEvent('sky:scrub', { detail: at }))
+      document.dispatchEvent(new CustomEvent(how, { detail: at }))
     }
 
     private travel(from: number, to: number, duration: number, sky = false) {
+      return this.play(duration, (t) => {
+        const eased = 1 - (1 - t) ** 3
+        this.show(Math.max(0, from + (to - from) * eased))
+        if (sky) this.scrub(this.shown)
+      })
+    }
+
+    /** Calls back in every frame with how much of the time is over, 0 to 1. */
+    private play(duration: number, draw: (t: number) => void) {
       cancelAnimationFrame(this.frame)
       return new Promise<void>((done) => {
-        const start = performance.now()
+        let start: number | undefined
         const step = (time: number) => {
-          const t = Math.min(1, Math.max(0, (time - start) / duration))
-          const eased = 1 - (1 - t) ** 3
-          this.show(Math.max(0, from + (to - from) * eased))
-          if (sky) this.scrub(this.shown)
+          start ??= time
+          const t = Math.min(1, (time - start) / duration)
+          draw(t)
           if (t < 1) this.frame = requestAnimationFrame(step)
           else done()
         }
@@ -571,7 +622,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       const weather = await fetchWeather(home!.lat, home!.lon)
       if (!weather) return
       this.weather = weather
-      if (!this.dragging) this.show(this.shown)
+      if (!this.dragging && !this.arriving) this.show(this.shown)
     }
 
     private async loadMusic() {

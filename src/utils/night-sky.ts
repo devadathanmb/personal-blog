@@ -1,28 +1,11 @@
-// Paints the night: the Milky Way, the stars, and a shooting star now and then.
+// Paints the night: the stars, and a shooting star now and then.
 // Everything here is slow. Stars come out brightest first, drift with the real sky
 // and shimmer unevenly, more so near the horizon, where there is more air to look
 // through.
-import {
-  STAR_COLORS,
-  createView,
-  loadStars,
-  scatterMilkyWay,
-} from '~/utils/stars'
+import { ShootingStars, getNewYear } from '~/utils/shooting-stars'
+import { STAR_COLORS, createView, loadStars } from '~/utils/stars'
 
-import type { Dust, Spot, Star } from '~/utils/stars'
-
-interface ShootingStar {
-  start: number
-  /** Milliseconds it burns for; its trail glows on a little longer. */
-  life: number
-  x: number
-  y: number
-  /** The whole way it goes, in CSS pixels. */
-  across: number
-  down: number
-  /** 0 to 1: most are small and faint. */
-  size: number
-}
+import type { Spot, Star } from '~/utils/stars'
 
 export interface Moment {
   date: Date
@@ -34,7 +17,7 @@ export interface Moment {
   live: boolean
   /** Whether to keep up with a hand dragging the sun. */
   swift: boolean
-  /** On the light page only white shows, and no haze. */
+  /** On the light page only white shows. */
   light: boolean
   /** Nothing moves for visitors who prefer reduced motion. */
   still: boolean
@@ -48,19 +31,15 @@ const GLINT_MAGNITUDE = 1.7
 const DRIFT_MS = 1500
 /** Shimmering is too slow to need every frame. */
 const FRAME_MS = 60
-/** Milliseconds until the first shooting star, and between later ones. */
-const FIRST_SHOOTING_STAR = [6_000, 14_000] as const
-const NEXT_SHOOTING_STAR = [25_000, 70_000] as const
-/** How long a trail glows on, as a share of the time it burned. */
-const AFTERGLOW = 0.9
+/** Most pixels to draw at once. Zoomed in, the sky gets sharper up to here. */
+const MOST_PIXELS = 16_000_000
+/** How many times as many shooting stars fall as a new year begins. */
+const NEW_YEAR_TIMES = 4
 
-const GLOW_SIZE = 96
+const GLOW_SIZE = 256
 const WHITE = [0, 255, 255, 255] as const
 /** How far a star's glow reaches, in times its own radius. */
 const GLOW_REACH = 8
-
-const between = ([least, most]: readonly [number, number]) =>
-  least + Math.random() * (most - least)
 
 const smoothstep = (from: number, to: number, value: number) => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)))
@@ -121,15 +100,6 @@ const paintGlow = ([, r, g, b]: readonly [number, number, number, number]) =>
     [1, `rgb(${r} ${g} ${b} / 0)`],
   ])
 
-/** A patch of the Milky Way's haze. */
-const paintHaze = () =>
-  paintRound([
-    [0, 'rgb(176 190 255)'],
-    [0.35, 'rgb(176 190 255 / 0.55)'],
-    [0.7, 'rgb(176 190 255 / 0.13)'],
-    [1, 'rgb(176 190 255 / 0)'],
-  ])
-
 /** Two fine crossed rays, for a glint. */
 function paintRays() {
   const canvas = document.createElement('canvas')
@@ -166,12 +136,11 @@ export class NightSky {
   private height = 0
 
   private stars: Star[] = []
-  private dust: Dust[] = []
-  private haze: Dust[] = []
   private glows: HTMLCanvasElement[] = []
   private whiteGlow: HTMLCanvasElement | null = null
   private rays: HTMLCanvasElement | null = null
-  private hazeGlow: HTMLCanvasElement | null = null
+  /** How far the visitor has zoomed in with their fingers. */
+  zoom = 1
 
   /** Everything that only drifts, painted now and then. */
   private backdrop = document.createElement('canvas')
@@ -179,8 +148,9 @@ export class NightSky {
   private lastFrame = -Infinity
   private shimmering: (Spot & { star: Star })[] = []
 
-  private shootingStar: ShootingStar | null = null
-  private nextShootingStar = 0
+  private shootingStars = new ShootingStars()
+  /** How many times as many of them as on an ordinary night. */
+  private times = 1
 
   constructor(private canvas: HTMLCanvasElement) {}
 
@@ -201,12 +171,9 @@ export class NightSky {
       if (!stars.length) return
       if (!this.stars.length) {
         this.stars = stars
-        this.dust = scatterMilkyWay(5200, 11)
-        this.haze = scatterMilkyWay(620, 5)
         this.glows = STAR_COLORS.map(paintGlow)
         this.whiteGlow = paintGlow(WHITE)
         this.rays = paintRays()
-        this.hazeGlow = paintHaze()
       }
     }
     // Later moments may have come while the stars were loading.
@@ -216,7 +183,8 @@ export class NightSky {
   draw(now: number) {
     if (!this.moment || !this.stars.length || this.moment.still) return
     const { swift } = this.moment
-    if (!swift && !this.shootingStar && now - this.lastFrame < FRAME_MS) return
+    const isQuick = swift || this.shootingStars.areFlying
+    if (!isQuick && now - this.lastFrame < FRAME_MS) return
     if (now - this.lastFrame >= FRAME_MS) {
       this.lastFrame = now
       this.easeDarkness()
@@ -248,13 +216,29 @@ export class NightSky {
     context.globalAlpha = 1
     context.drawImage(this.backdrop, 0, 0, this.width, this.height)
     this.drawShimmering(context, now)
-    if (!this.moment!.still) this.drawShootingStar(context, now)
+    const { still, swift, light } = this.moment!
+    const { width, height, darkness, times } = this
+    if (still || swift) {
+      this.shootingStars.clear()
+      return
+    }
+    this.shootingStars.draw(context, now, {
+      width,
+      height,
+      darkness,
+      times,
+      light,
+      glow: light ? this.whiteGlow! : this.glows[1]!,
+    })
   }
 
   /** Match both canvases to the box, only when it has changed. */
   private fit() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2)
     const { clientWidth, clientHeight } = this.canvas
+    const ratio = Math.min(
+      (window.devicePixelRatio || 1) * this.zoom,
+      Math.sqrt(MOST_PIXELS / (clientWidth * clientHeight || 1))
+    )
     const width = Math.round(clientWidth * ratio)
     const height = Math.round(clientHeight * ratio)
     const context = this.canvas.getContext('2d')
@@ -282,12 +266,9 @@ export class NightSky {
     const { width, height } = this
     const { date, lat, lon, live, light: onLight } = this.moment!
     const gone = live ? now - this.since : 0
-    const view = createView(
-      new Date(date.getTime() + gone),
-      lat,
-      lon,
-      230 + width * 0.27
-    )
+    const today = new Date(date.getTime() + gone)
+    const scale = 220 + width * 0.2
+    const view = createView(today, lat, lon, scale)
     const place = (at: Star['at'], margin: number): Spot | null => {
       const spot = view(at)
       if (!spot) return null
@@ -301,33 +282,6 @@ export class NightSky {
         : { x, y, up: spot.up }
     }
     context.clearRect(0, 0, width, height)
-
-    // Only on a properly dark sky, like the real one.
-    const milkiness = smoothstep(0.7, 1, this.darkness)
-    if (milkiness) {
-      const reach = 34 + width * 0.022
-      for (const { at, light } of onLight ? [] : this.haze) {
-        const spot = place(at, reach)
-        if (!spot) continue
-        const size = reach * (0.6 + light * 0.8)
-        context.globalAlpha = (0.012 + light * 0.02) * milkiness
-        context.drawImage(
-          this.hazeGlow!,
-          spot.x - size,
-          spot.y - size,
-          size * 2,
-          size * 2
-        )
-      }
-      context.fillStyle = onLight ? '#fff' : 'rgb(214 222 255)'
-      for (const { at, light } of this.dust) {
-        const spot = place(at, 0)
-        if (!spot) continue
-        const size = 0.5 + light * 0.45
-        context.globalAlpha = (0.08 + light * 0.34) * milkiness
-        context.fillRect(spot.x, spot.y, size, size)
-      }
-    }
 
     this.shimmering = []
     for (const star of this.stars) {
@@ -348,6 +302,8 @@ export class NightSky {
       context.arc(spot.x, spot.y, radiusOf(magnitude), 0, Math.PI * 2)
       context.fill()
     }
+
+    this.times = 1 + (NEW_YEAR_TIMES - 1) * getNewYear(today)
   }
 
   private drawShimmering(context: CanvasRenderingContext2D, now: number) {
@@ -378,88 +334,5 @@ export class NightSky {
       context.globalAlpha = flash * 0.42 * out
       context.drawImage(this.rays!, x - ray, y - ray, ray * 2, ray * 2)
     }
-  }
-
-  /** Swells as it falls, slows as it burns out, and leaves a faint trail that
-      takes a moment to fade. */
-  private drawShootingStar(context: CanvasRenderingContext2D, now: number) {
-    const { width, height, darkness } = this
-    this.nextShootingStar ||= now + between(FIRST_SHOOTING_STAR)
-    if (!this.shootingStar) {
-      if (now < this.nextShootingStar || darkness < 0.5 || this.moment!.swift)
-        return
-      const size = Math.random() ** 1.6
-      const across = Math.min(width * 0.5, 170 + size * 300)
-      this.shootingStar = {
-        start: now,
-        life: 1500 + size * 900,
-        x: between([0.08, 0.92]) * width,
-        y: between([0.02, 0.24]) * height,
-        // Towards the wider side, so it doesn't leave the picture.
-        across,
-        down: across * between([0.22, 0.55]),
-        size,
-      }
-      if (this.shootingStar.x > width / 2) this.shootingStar.across *= -1
-    }
-
-    const { start, life, x, y, across, down, size } = this.shootingStar
-    const t = (now - start) / life
-    if (t >= 1 + AFTERGLOW) {
-      this.shootingStar = null
-      this.nextShootingStar = now + between(NEXT_SHOOTING_STAR)
-      return
-    }
-
-    const along = (share: number) =>
-      [x + across * share, y + down * share] as const
-    const travelled = (time: number) => 1 - (1 - Math.min(1, time)) ** 1.8
-    const head = travelled(t)
-    const strength = (0.5 + size * 0.5) * darkness
-    const thickness = 0.7 + size * 0.9
-
-    // What is left hanging in the air: strongest where it burned brightest.
-    const fading = smoothstep(1 + AFTERGLOW, 0.45, t)
-    const [fromX, fromY] = along(0.12)
-    const [toX, toY] = along(Math.max(0.13, head))
-    const trail = context.createLinearGradient(fromX, fromY, ...along(1))
-    trail.addColorStop(0, 'rgb(186 207 255 / 0)')
-    trail.addColorStop(0.55, 'rgb(186 207 255 / 1)')
-    trail.addColorStop(1, 'rgb(186 207 255 / 0)')
-    context.globalAlpha = 0.2 * fading * strength
-    context.strokeStyle = trail
-    context.lineWidth = thickness
-    context.beginPath()
-    context.moveTo(fromX, fromY)
-    context.lineTo(toX, toY)
-    context.stroke()
-    if (t >= 1) return
-
-    // The star itself: a needle, wide at the head.
-    const burn = Math.sin(Math.PI * t ** 0.85) * strength
-    const [headX, headY] = along(head)
-    const [tailX, tailY] = along(Math.max(0, travelled(t - 0.3)))
-    const length = Math.hypot(across, down)
-    const sideX = (-down / length) * thickness
-    const sideY = (Math.abs(across) / length) * thickness * Math.sign(across)
-    const needle = context.createLinearGradient(tailX, tailY, headX, headY)
-    needle.addColorStop(0, 'rgb(186 207 255 / 0)')
-    needle.addColorStop(0.6, 'rgb(205 220 255 / 0.35)')
-    needle.addColorStop(1, '#fff')
-    context.globalAlpha = burn
-    context.fillStyle = needle
-    context.beginPath()
-    context.moveTo(tailX, tailY)
-    context.lineTo(headX + sideX, headY + sideY)
-    context.lineTo(headX - sideX, headY - sideY)
-    context.fill()
-    const reach = thickness * GLOW_REACH
-    context.drawImage(
-      this.glows[1]!,
-      headX - reach,
-      headY - reach,
-      reach * 2,
-      reach * 2
-    )
   }
 }

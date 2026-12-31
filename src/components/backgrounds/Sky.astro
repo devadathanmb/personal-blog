@@ -5,7 +5,7 @@
 // `~/utils/sky`.
 //
 // In dev, preview any state with ?sky=dawn|morning|noon|golden|dusk|night (or a
-// Kerala clock time like ?sky=18:20) and
+// Kerala clock time like ?sky=18:20, or a day too: ?sky=2027-01-01T00:03) and
 // ?weather=clear|partly|cloudy|drizzle|rain|downpour.
 ---
 
@@ -133,6 +133,8 @@
     height: var(--sky-depth);
     opacity: 0.035;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 1.6 0 0 -1.1'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* As fine as ever when zoomed in, or it shows. */
+    background-size: calc(256px / var(--sky-zoom, 1));
     mask-image: linear-gradient(to bottom, #000 70%, transparent);
   }
   .dark home-sky::after {
@@ -160,7 +162,7 @@
   /* While the sun is being dragged, the script moves these a little each frame.
      A transition would start over every time and fall behind. */
   home-sky[data-scrubbing] .sky-layer {
-    transition: none;
+    transition: opacity 0.9s ease-out;
   }
 
   home-sky canvas {
@@ -289,6 +291,7 @@
       radial-gradient(100% 48% at 0 0, var(--bell)),
       radial-gradient(78% 72% at 10% 0, var(--bell)),
       radial-gradient(60% 100% at 0 0, var(--bell));
+    mask-size: calc(256px / var(--sky-zoom, 1)), auto, auto, auto, auto;
     mask-composite: intersect, intersect, add, add;
   }
   .sky-spill::before {
@@ -405,6 +408,8 @@
   const previewSky = preview?.get('sky') ?? ''
 
   function readTime(): Date {
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(previewSky))
+      return new Date(`${previewSky}:00+05:30`)
     const clock = previewSky === 'night' ? '22:00' : previewSky
     if (!/^\d{1,2}:\d{2}$/.test(clock)) return new Date()
     const day = new Date().toLocaleDateString('en-CA', {
@@ -445,6 +450,7 @@
     private frame: number | null = null
     private lastFrame = 0
     private timer: number | undefined
+    private zoomTimer: number | undefined
     private width = 0
     private height = 0
 
@@ -467,8 +473,10 @@
       this.timer = window.setInterval(this.tick, MINUTE_MS)
       document.addEventListener('astro:after-swap', this.paint)
       document.addEventListener('sky:scrub', this.scrub)
+      document.addEventListener('sky:jump', this.jump)
       document.addEventListener('visibilitychange', this.tick)
       window.addEventListener('resize', this.resize)
+      window.visualViewport?.addEventListener('resize', this.zoom)
       reduceMotion.addEventListener('change', this.paint)
       this.themeWatcher.observe(root, { attributeFilter: ['class'] })
     }
@@ -480,8 +488,11 @@
       this.themeWatcher.disconnect()
       document.removeEventListener('astro:after-swap', this.paint)
       document.removeEventListener('sky:scrub', this.scrub)
+      document.removeEventListener('sky:jump', this.jump)
       document.removeEventListener('visibilitychange', this.tick)
       window.removeEventListener('resize', this.resize)
+      window.visualViewport?.removeEventListener('resize', this.zoom)
+      window.clearTimeout(this.zoomTimer)
       reduceMotion.removeEventListener('change', this.paint)
     }
 
@@ -492,6 +503,12 @@
       }
       this.paint()
       this.loadWeather()
+    }
+
+    /** Be at an hour at once, for a sky that nobody has seen yet. */
+    private jump = (event: Event) => {
+      this.scrubbed = (event as CustomEvent<Date>).detail
+      this.scrub(event)
     }
 
     private scrub = (event: Event) => {
@@ -605,6 +622,19 @@
       this.showStars()
       this.drawClouds(reduceMotion.matches ? 0 : performance.now())
       if (reduceMotion.matches) this.drawRain(0)
+    }
+
+    /** Zooming in with two fingers only enlarges what is drawn already. Once the
+        fingers rest, draw it as sharp as it is large. */
+    private zoom = () => {
+      window.clearTimeout(this.zoomTimer)
+      this.zoomTimer = window.setTimeout(() => {
+        const zoom = Math.max(1, window.visualViewport?.scale ?? 1)
+        if (!this.night || zoom === this.night.zoom) return
+        this.night.zoom = zoom
+        root.style.setProperty('--sky-zoom', zoom.toFixed(2))
+        this.showStars()
+      }, 150)
     }
 
     private start() {
