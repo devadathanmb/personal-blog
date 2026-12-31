@@ -3,14 +3,20 @@
 How devadathanmb.in looks, so that new work fits in. Quiet, not stripped down: a
 calm page with a living sky over it.
 
+**More beautiful means better, not more.** Look for what is already there and could be
+truer, calmer, better placed or better timed. Adding something new is the last resort,
+one thing at a time, and it has to be missed when it is gone.
+
 `tests/e2e/design.spec.ts` and `tests/unit/design.spec.ts` check the rules marked
-✓. If you change one on purpose, change the test and this file with it.
+✓. If the author changes one, change the test and this file with it.
 
 ## What never changes
 
 - **The live sky.** Real weather and time in Kerala color the top of every page,
   and the homepage tells visitors so. Colors, clouds, stars and rain stay visible
   in both themes. ✓
+- **What is in the sky**: the sun or the moon, clouds, rain, the real stars, and now
+  and then one shooting star. That is all of it.
 - **The stars are the real ones**, in their real colors. Don't move one because a
   word is in front of it. In light mode they are plain white, as colors only smudge
   the page. ✓
@@ -25,44 +31,31 @@ calm page with a living sky over it.
   the text it is never tinted. ✓
 - **Inter** for text, the single column, the boxes on Uses, and the author's words.
 
-Tried and turned down:
+These were tried and taken out again. Don't bring one back unless the author asks for
+it, not even on its own or done differently:
 
-- Dark blue or plum instead of the near-black page: too bright.
-- Plain rows with small grey icons instead of the boxes on Uses: lifeless.
+- In the sky: constellations, the Milky Way, planets, nebulae, sparks, and several
+  shooting stars at once.
+- Behind the page: dark blue or plum instead of near-black, a dot pattern instead of
+  the sky, a second glow at the foot of the page, patches of light down the page or
+  behind headings.
+- Plain rows with small grey icons instead of the boxes on Uses.
 - New layouts, fonts and illustrations made from scratch.
-- A dot pattern instead of the sky.
-- A second glow of the sky's color at the foot of the page. After a long black page
-  it was a jolt to the eyes, right behind the dimmest text. The sky is above, and
-  the page ends in its plain color.
-- Light in the margins that stays put while the page scrolls. It switched on after
-  the sky had gone and never left, so it looked artificial.
-- The Milky Way, first from dots and patches, then as one soft band of light. It
-  looked like a stain, and then like nothing much. The stars are better alone.
-- Planets: true, and nobody could tell them from stars.
-- Constellations that drew themselves under the mouse, pink nebulae, sparks, and a
-  shower of shooting stars, all at once: beautiful one by one, too much together.
-- Patches of light down the page, or a glow behind each heading: stains and
-  spotlights.
 
 ## Light in the margins ✓
 
-In dark mode the sky's light runs on down the empty margins, beside the text, and
-slowly gives out (`.sky-spill` in `Sky.astro`).
-
-- It is part of the page and scrolls away with it. It only gets dimmer on the way
-  down, so there is no place where it begins, and it is gone before the footer.
-- It is on the side the sun is on: left at sunrise, both at midday, right at sunset.
-  Cloud evens it out.
-- It only adds light. The page never gets darker, and nothing changes behind the
-  text.
-- It is off in light mode, where it made the white page look dirty, and in windows
-  under 70rem, whose margins squeeze it into a colored strip.
+In dark mode the sky's light runs on down the empty margins beside the text
+(`.sky-spill` in `Sky.astro`), on the side the sun is on. It scrolls with the page, only
+gets dimmer on the way down, and is gone before the footer. It adds light and never
+takes any, and leaves the page behind the text alone. In light mode it made the page
+look dirty, and in narrow windows like a colored strip, so it is off there.
 
 ## Color
 
 There is one accent, `var(--accent)`, and it follows the sky: blue at noon, amber
 in the evening, rose at dusk, lavender at night. `src/utils/sky.ts` keeps it
 readable in both themes at every hour, so never put a fixed color in its place.
+Text is hardest to read over clouds in light mode, so look there too.
 
 | Use | Color |
 | --- | --- |
@@ -106,10 +99,9 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
   and boxes in a row are equally tall. ✓
 - **Live facts on Now**: `PillWidget.astro`. One box, two by two, or a row each on
   phones. A title over a detail, with an icon on the left. ✓
-- **Weather and song under the arc**: two lines each, always. The weather holds the
-  left edge of the text and the song the right one, icons outermost, like the two
-  ends of the arc above. A name that is too long ends in "…"; "Now playing" never
-  does. On phones they stack, both from the left. ✓
+- **Weather and song under the arc**: two lines each, always, one at each edge of the
+  text with its icon outermost. A name that is too long ends in "…"; "Now playing"
+  never does. On phones they stack, both from the left. ✓
 - **The song on the homepage and on Now**: `MusicIcon.astro`. A record while it
   plays, two notes once it is over.
 - **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
@@ -139,9 +131,8 @@ Don't add another.
   sky, and only the very brightest glint, one at a time and rarely. Elsewhere it is
   small, such as a menu icon rising 2px. Nothing bounces, flashes or loops beside
   text.
-- Shooting stars come one at a time, never two at once. In the first hour of a new
-  year in Kerala there is one every ten seconds or so, the only thing in the sky
-  that is made up.
+- In the first hour of a new year in Kerala there is a shooting star every ten seconds
+  or so, still one at a time. It is the only thing in the sky that is made up.
 - The one exception to small and quiet is a song that is playing right now: a
   record turns in a faint light, and notes curl out of it and end as small stars.
   They drift past the words around them, never over them.
@@ -151,17 +142,18 @@ Don't add another.
 
 Look at the page, not just the code, and ask of what you changed:
 
-- **Does it look good?** Not "does it work", and not "is this what was asked for".
-- **What does it line up with?** Every edge shares one with something else, such as
-  the text column. An edge that depends on how long a name is shares none.
-- **What if the words are longer, or fewer?** Try the shortest and the longest that
-  are real, in every state. Nothing may jump, wrap into a third line or leave a hole.
+- **Does it look good?** That is another question than whether it works, or is what was
+  asked for.
+- **What does it line up with?** Every edge shares one with something else, such as the
+  text column. An edge that depends on how long a name is shares none.
+- **What if the words are longer, or fewer?** Try the shortest and the longest real ones
+  (`--song`), in every state, and the widths between phone and desktop. Nothing may
+  jump, wrap into one line more or leave a hole.
 - **Does it hold while it moves?** `--film` it, from the moment the page arrives.
-- **What can go?** One good idea beats five. If nobody would miss it, or you have to
-  explain it, take it out. When something looks wrong, removing it comes before
-  turning it down.
+- **What can go?** One good idea beats five. If you have to explain it, take it out.
+  When something looks wrong, removing it comes before turning it down.
 
-When there is more than one way to lay something out, compare them before writing any:
-put each in place with `--do "await page.addStyleTag({ content: '…' })"`, with real
-words, and look at them next to each other. If a second fix in the same place makes
-something else worse, stop fixing and do this.
+When something can be laid out in more than one way, compare the ways before you build
+one: put each in place with `--do "await page.addStyleTag({ content: '…' })"`, with real
+words, and look at them next to each other. Do the same when a fix makes something else
+worse, instead of fixing that too.

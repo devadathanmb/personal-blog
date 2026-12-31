@@ -23,7 +23,13 @@ Check everything CI checks (install Chromium once with `pnpm exec playwright ins
 pnpm verify
 ```
 
-[AGENTS.md](./AGENTS.md) explains how the code is laid out and what to watch out for.
+[AGENTS.md](./AGENTS.md) says how to work on it and what to watch out for, and [DESIGN.md](./DESIGN.md) how it should look.
+
+## Deploying
+
+A push to `v2` goes live once CI has passed. If a slow download makes CI hit its ten-minute limit, `gh run rerun <id>` helps. Rerunning an older run brings back that version.
+
+With CI down, sign in with `pnpm exec wrangler login`, then `pnpm verify` and `pnpm run deploy`. That publishes what is on disk, committed or not, without the posts marked `draft: true`, so look at `git status` first.
 
 ## Local playback
 
