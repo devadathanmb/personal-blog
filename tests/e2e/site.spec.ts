@@ -175,9 +175,7 @@ test('a late track response cannot replace the track after navigating back', asy
   const received = page.waitForResponse('**/playing-now')
   gate.resolve()
   await (await received).finished()
-  await expect(page.locator('#np-track-wrapper .np-dup')).toHaveCount(1)
-  await expect(page.locator('#np-track-wrapper a')).toHaveCount(1)
-  await expect(track).toContainText('New track')
+  await expect(track).toHaveText('New track '.repeat(16))
 })
 
 test('offline weather and a long playing track respect reduced motion', async ({
@@ -207,8 +205,11 @@ test('offline weather and a long playing track respect reduced motion', async ({
     'animation-name',
     'none'
   )
-  await expect(page.locator('#np-track-wrapper a')).toHaveCount(1)
-  await expect(page.locator('.np-dup')).toHaveCount(0)
+  const title = page.locator('#np-track')
+  await expect(title).toHaveCSS('text-overflow', 'ellipsis')
+  expect(
+    await title.evaluate((el) => el.getAnimations({ subtree: true }).length)
+  ).toBe(0)
 })
 
 for (const [name, origin_url, href] of [
@@ -324,7 +325,7 @@ for (const [path, music] of [
     await expect(icon).not.toHaveAttribute('data-playing')
   })
 
-test('a scrolling song title keeps its place when the same song is reported', async ({
+test('a long playing title reveals its end once and rests at the start', async ({
   page,
 }) => {
   await page.clock.install()
@@ -346,15 +347,66 @@ test('a scrolling song title keeps its place when the same song is reported', as
   )
   await page.goto('/now/')
   await page.clock.runFor(1000)
-  const copy = page.locator('#np-track-wrapper .np-dup')
-  await expect(copy).toHaveCount(1)
-  await copy.evaluate((el) => el.setAttribute('data-first', ''))
+  const title = page.locator('#np-track')
+  await expect(title).toHaveText('A long playing track '.repeat(8))
+  const positions = await title.evaluate((link) => {
+    const label = link.querySelector('span')!
+    const motion = label.getAnimations()[0]!
+    const endTime = Number(motion.effect!.getComputedTiming().endTime)
+    const bounds = link.getBoundingClientRect()
+    const at = (time: number) => {
+      motion.currentTime = time
+      return label.getBoundingClientRect()
+    }
+    motion.pause()
+    const start = at(2900).left - bounds.left
+    const end = at(endTime - 2000).right - bounds.right
+    motion.finish()
+    return {
+      start,
+      end,
+      rest: label.getBoundingClientRect().left - bounds.left,
+    }
+  })
+  for (const offset of Object.values(positions))
+    expect(Math.abs(offset)).toBeLessThan(1)
+
   const refresh = page.waitForResponse('**/playing-now')
   await page.clock.runFor(30_000)
   await (await refresh).finished()
   await page.clock.runFor(1000)
-  await expect(copy).toHaveCount(1)
-  await expect(copy).toHaveAttribute('data-first', '')
+  expect(
+    await title.evaluate((el) => el.getAnimations({ subtree: true }).length)
+  ).toBe(0)
+})
+
+test('a long recently played title stays still', async ({ page }) => {
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: route.request().url().endsWith('/playing-now')
+            ? []
+            : [
+                {
+                  listened_at: 1,
+                  track_metadata: {
+                    track_name: 'Old song '.repeat(20),
+                    artist_name: 'Artist',
+                  },
+                },
+              ],
+        },
+      },
+    })
+  )
+  await page.goto('/now/')
+  const title = page.locator('#np-track')
+  await expect(title).toContainText('Old song')
+  await expect(title).toHaveCSS('text-overflow', 'ellipsis')
+  expect(
+    await title.evaluate((el) => el.getAnimations({ subtree: true }).length)
+  ).toBe(0)
 })
 
 test('a song title that grows after it was measured starts to scroll', async ({
@@ -380,16 +432,23 @@ test('a song title that grows after it was measured starts to scroll', async ({
   )
   await page.goto('/now/')
   await page.clock.runFor(1000)
-  await expect(page.locator('#np-artist-time-wrapper .np-dup')).toHaveCount(1)
-  const copy = page.locator('#np-track-wrapper .np-dup')
-  await expect(copy).toHaveCount(0)
+  const artist = page.locator('#np-artist')
+  await expect(artist).toContainText('A long artist name')
+  await expect(artist).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await artist.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true
+  )
+  await expect(page.getByText('Now playing', { exact: true })).toBeInViewport()
+  const animations = () =>
+    page.locator('#np-track span').evaluate((el) => el.getAnimations().length)
+  expect(await animations()).toBe(0)
   // As when a wider font arrives late.
   await page.addStyleTag({ content: '#np-track { letter-spacing: 1em }' })
   const refresh = page.waitForResponse('**/playing-now')
   await page.clock.runFor(30_000)
   await (await refresh).finished()
   await page.clock.runFor(1000)
-  await expect(copy).toHaveCount(1)
+  await expect.poll(animations).toBe(1)
 })
 
 test('only a theme picked with the button is remembered', async ({ page }) => {
