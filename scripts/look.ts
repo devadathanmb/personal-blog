@@ -4,25 +4,29 @@
 //   pnpm look /now/ --phone --dark  just one of the four
 //   pnpm look --help                the hour, the weather, a song, close-ups, motion
 //
-// The page can't tell it from a visit, but nothing outside answers: weather and
-// music are made up here, so that two looks differ only by the code.
-import { execFileSync, spawn } from 'node:child_process'
+// It shows the site as it ships: built when something changed, and read from disk.
+// The dev server can differ from that. Weather, music and the like are made up, so
+// that two looks differ only by the code.
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  existsSync,
   globSync,
   mkdirSync,
-  readFileSync,
+  renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs'
+import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-import type { Browser, Page } from '@playwright/test'
+import { build, takeTurn } from './build.mjs'
+
+import type { Browser, Page, Route } from '@playwright/test'
 
 const HELP = `pnpm look [path] [options]
 
@@ -30,30 +34,27 @@ What to look at (default: / on desktop and phone, in dark and light)
   --phone, --desktop, --dark, --light   only these
   --width <px>        a window this wide instead; repeat it to compare several
   --zoom <selector>   only this part of the page, enlarged, wherever it is;
-                      \`--zoom body\` is the whole page. What is too long for one
-                      picture goes on in the next, never smaller than it is
-  --built             the production build, built first, instead of the dev server
+                      \`--zoom body\` is the whole page, in as many pictures as it takes
+  A path such as /now/ is this code, drafts included. A whole address, such as
+  https://devadathanmb.in/now/, is what is online.
 
 What is going on
-  --at <HH:MM>        the hour in Kerala
-  --on <YYYY-MM-DD>   another day than today, together with --at
+  --at <time>         the hour in Kerala, 18:20, or a day too, 2027-01-01T00:03
   --weather <kind>    clear (default), partly, cloudy, fog, drizzle, rain, storm
   --playing           a song is playing
-  --song <song>       another one than the made-up one: "Title | Artist"
+  --song <song>       another one than the long one it makes up: "Title | Artist"
   --still             the visitor prefers reduced motion
-  --live              real weather, music and GitHub instead of made-up ones
+  --live              real weather, music and activity instead of made-up ones
 
 What happens
   --do <code>         Playwright code to run first, with \`page\` at hand:
-                      --do "await page.hover('.main-nav a')"
-  --wait <ms>         how long a page gets to settle, also one that --do led to
-                      (default 6500; the homepage's sky needs 5500 to arrive)
+                      --desktop --do "await page.hover('.main-nav a')"
   --film <seconds>    twelve moments and a video of what happens during --do, or
                       without it of the page arriving. For how it moves: too
                       small for details, unless you --zoom
 
-Prints where the pictures are. Fails if the page has errors or is wider than its
-window.`
+Prints where the pictures are. Fails if the page has errors, misses a file or is
+wider than its window.`
 
 /** As long as many real ones, so that what only fits a short one shows. */
 const SONG =
@@ -72,16 +73,13 @@ function readArgs() {
         light: { type: 'boolean' },
         width: { type: 'string', multiple: true },
         zoom: { type: 'string' },
-        built: { type: 'boolean' },
         at: { type: 'string' },
-        on: { type: 'string' },
         weather: { type: 'string', default: 'clear' },
         playing: { type: 'boolean', default: false },
         song: { type: 'string', default: SONG },
         still: { type: 'boolean' },
         live: { type: 'boolean' },
         do: { type: 'string' },
-        wait: { type: 'string', default: '6500' },
         film: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -92,8 +90,16 @@ function readArgs() {
 }
 const { positionals, values: options } = readArgs()
 
+const ONLINE = 'https://devadathanmb.in'
+/** Nothing listens here: every answer comes from `answer`. */
+const HERE = 'http://look.localhost'
 const OUTPUT = 'test-results/look'
-const BUILT_PORT = 4330
+/** Built sites, each named after what it was built from. */
+const SITES = 'node_modules/.astro/look'
+const SOURCES = [
+  ...['src', 'public', 'plugins', 'patches', '*.config.*'],
+  ...['package.json', 'pnpm-lock.yaml', 'tsconfig.json'],
+]
 const SCREENS = { desktop: 1280, phone: 390 }
 const HEIGHT = 800
 /** Space around a close-up, in CSS pixels: glows and notes reach past their box. */
@@ -106,6 +112,9 @@ const GAP = 12
 const FILM_FRAMES = 12
 /** Enough for a hover to fade in, or for a click to lead somewhere. */
 const REACTION_MS = 600
+/** How long nothing may move before a page counts as settled. Clouds and stars,
+    which nobody can ask, come out in that time. */
+const STILL_MS = 1000
 
 /** WMO code and share of the sky covered. */
 const WEATHER: Record<string, readonly [code: number, cover: number]> = {
@@ -147,219 +156,204 @@ function getViews(): View[] {
 
 // ── The site ─────────────────────────────────────────────────────────────────
 
-const answers = (url: string) =>
-  fetch(url).then(
-    (response) => response.ok,
-    () => false
+const madeAt = (path: string) =>
+  statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0
+
+/** The folder with the site as the code is now. It never changes once it is there,
+    as another look may still be at it. */
+function getSite(): string {
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-coz', '--exclude-standard', '--', ...SOURCES],
+    { encoding: 'utf8' }
   )
+  const hash = createHash('sha1')
+  for (const file of files.split('\0')) hash.update(`${file} ${madeAt(file)}\n`)
+  const site = `${SITES}/${hash.digest('hex').slice(0, 12)}`
 
-const isRunning = (pid: number) => {
-  try {
-    return process.kill(pid, 0)
-  } catch {
-    return false
-  }
-}
-
-/** Waits until no other look is at the same thing: two that restart the dev server
-    or build at once break each other. The turn ends with this look at the latest. */
-async function takeTurn(at: 'dev' | 'built') {
-  const path = `${OUTPUT}/.${at}.lock`
-  const end = () => rmSync(path, { force: true })
-  mkdirSync(OUTPUT, { recursive: true })
-  for (;;) {
+  const endTurn = takeTurn()
+  if (!existsSync(site)) {
+    process.env.DRAFTS = 'true'
     try {
-      writeFileSync(path, String(process.pid), { flag: 'wx' })
-      process.once('exit', end)
-      return () => {
-        process.off('exit', end)
-        end()
-      }
+      build(`${site}.new`, { encoding: 'utf8', stdio: 'pipe' })
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      const { stdout, stderr } = error as { stdout: string; stderr: string }
+      const lines = stripVTControlCharacters(stdout + stderr).split('\n')
+      const from = lines.findIndex((line) => /error/i.test(line))
+      fail(`The build failed:\n${lines.slice(from, from + 15).join('\n')}`)
     }
-    // One that was killed has left its lock behind.
-    const owner = Number(readLock(path))
-    if (owner && !isRunning(owner)) end()
-    await sleep(200)
+    renameSync(`${site}.new`, site)
+    const sites = globSync(`${SITES}/*`)
+    for (const old of sites.sort((a, b) => madeAt(b) - madeAt(a)).slice(3))
+      rmSync(old, { recursive: true })
   }
+  endTurn()
+  return site
 }
 
-function readLock(path: string) {
-  try {
-    return readFileSync(path, 'utf8')
-  } catch {
-    return ''
-  }
-}
+const isFile = (path: string) =>
+  statSync(path, { throwIfNoEntry: false })?.isFile()
 
-/** What the dev server reads once, at its start: a new icon in one of these stays
-    blank until it starts again. */
-const READ_ONCE = [
-  '*.config.{ts,mjs}',
-  'plugins/**/*.ts',
-  'src/config.ts',
-  'src/data/*.json',
-  'src/components/widgets/pillIcons.ts',
-  'src/utils/weather.ts',
-]
-
-/** The dev server that is running, or a new one, which is left running. */
-async function getDevServer(): Promise<string> {
-  const endTurn = await takeTurn('dev')
-  try {
-    return await findDevServer()
-  } finally {
-    endTurn()
-  }
-}
-
-async function findDevServer(): Promise<string> {
-  const read = () => {
-    try {
-      return JSON.parse(readFileSync('.astro/dev.json', 'utf8')) as {
-        url: string
-        background: boolean
-        startedAt: string
-      }
-    } catch {
-      return null
+/** What the page is told about the world. */
+function makeUp(url: string, now: Date): unknown {
+  const ago = (hours: number) => Math.floor(now.getTime() / 1000) - hours * 3600
+  if (url.startsWith('https://api.open-meteo.com/')) {
+    const [code, cover] = WEATHER[options.weather]!
+    const hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24
+    return {
+      current: {
+        temperature_2m: 27,
+        weather_code: code,
+        is_day: hour > 6.5 && hour < 18.5 ? 1 : 0,
+        cloud_cover: cover,
+      },
     }
   }
-  const astroDev = (...args: string[]) =>
-    execFileSync('pnpm', ['exec', 'astro', 'dev', ...args], { stdio: 'ignore' })
-
-  const running = read()
-  if (running && (await answers(running.url))) {
-    const start = Date.parse(running.startedAt)
-    const changed = globSync(READ_ONCE).filter(
-      (path) => statSync(path).mtimeMs > start
-    )
-    if (!changed.length) return running.url
-    if (!running.background) {
-      console.error(
-        `Restart your dev server to see all of ${changed.join(', ')}`
-      )
-      return running.url
+  if (url.startsWith('https://api.listenbrainz.org/')) {
+    const [title, ...artist] = options.song.split(' | ')
+    const listen = {
+      listened_at: ago(2),
+      track_metadata: { track_name: title, artist_name: artist.join(' | ') },
     }
-    astroDev('stop')
+    const isEmpty = url.endsWith('/playing-now') && !options.playing
+    return { payload: { listens: isEmpty ? [] : [listen] } }
   }
-  astroDev('--background')
-  const started = read()
-  if (!started) fail('The dev server did not start: pnpm exec astro dev logs')
-  return started.url
+  if (url.startsWith('https://api.github.com/'))
+    return [
+      {
+        type: 'PullRequestEvent',
+        created_at: new Date(ago(5) * 1000).toISOString(),
+        repo: { name: 'lin-stephanie/astro-antfustyle-theme' },
+        payload: { action: 'reopened', number: 1 },
+      },
+    ]
+  if (url === `${HERE}/api/watching`)
+    return {
+      latest: {
+        title: 'The Lord of the Rings: The Fellowship of the Ring',
+        subtitle: 'S01E10',
+        watchedAt: ago(70),
+      },
+      current: null,
+    }
+  return undefined
 }
 
-async function serveBuild() {
-  // Until the end: another build would pull the pages out from under this look.
-  await takeTurn('built')
-  try {
-    execFileSync('pnpm', ['build'], { encoding: 'utf8', stdio: 'pipe' })
-  } catch (error) {
-    fail((error as { stdout: string }).stdout)
+/** Answers for the site from its folder, and for everyone else by making it up. */
+async function answer(route: Route, site: string, now: Date, errors: string[]) {
+  const url = route.request().url()
+  const { origin, pathname } = new URL(url)
+  const isApi = pathname.startsWith('/api/')
+  if (origin === HERE && !isApi) {
+    const path = join(site, decodeURIComponent(pathname))
+    const file = [path, join(path, 'index.html')].find(isFile)
+    if (file) return route.fulfill({ path: file })
+    if (!route.request().isNavigationRequest())
+      errors.push(`${pathname} is missing`)
+    return route.fulfill({ status: 404, path: `${site}/404.html` })
   }
-  const url = `http://127.0.0.1:${BUILT_PORT}`
-  const server = spawn(
-    'node_modules/.bin/astro',
-    [
-      ...['preview', '--host', '127.0.0.1', '--ignore-lock'],
-      ...['--port', String(BUILT_PORT)],
-    ],
-    { stdio: 'ignore' }
-  )
-  for (let i = 0; i < 100 && !(await answers(url)); i++) await sleep(100)
-  return { url, stop: () => server.kill() }
+  if (options.live) {
+    if (origin !== HERE) return route.continue()
+    return route.fulfill({
+      response: await route.fetch({ url: ONLINE + pathname }),
+    })
+  }
+  const json = makeUp(url, now)
+  if (json) return route.fulfill({ json })
+  unanswered.add(origin === HERE ? pathname : origin)
+  return route.abort()
 }
+/** Who was asked something that nobody made up an answer for. */
+const unanswered = new Set<string>()
 
 // ── The visit ────────────────────────────────────────────────────────────────
 
-/** Weather and music as asked for, and nothing else from outside. */
-async function makeUp(page: Page, site: string, now: Date) {
-  const [code, cover] = WEATHER[options.weather]!
-  const [title, ...artist] = options.song.split(' | ')
-  const hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24
-  await page.route('**/*', (route) => {
-    const url = route.request().url()
-    if (url.startsWith('https://api.open-meteo.com/'))
-      return route.fulfill({
-        json: {
-          current: {
-            temperature_2m: 27,
-            weather_code: code,
-            is_day: hour > 6.5 && hour < 18.5 ? 1 : 0,
-            cloud_cover: cover,
-          },
-        },
-      })
-    if (url.startsWith('https://api.listenbrainz.org/')) {
-      const listen = {
-        listened_at: Math.floor(now.getTime() / 1000) - 2 * 60 * 60,
-        track_metadata: {
-          track_name: title,
-          artist_name: artist.join(' | '),
-        },
-      }
-      const isEmpty = url.endsWith('/playing-now') && !options.playing
-      return route.fulfill({
-        json: { payload: { listens: isEmpty ? [] : [listen] } },
-      })
-    }
-    return url.startsWith(`${site}/`) && !url.startsWith(`${site}/api/`)
-      ? route.continue()
-      : route.abort()
-  })
-}
-
 /** A window for one view, with nothing in it yet. */
-async function open(browser: Browser, site: string, { width, theme }: View) {
+async function open(browser: Browser, { width, theme }: View) {
   const context = await browser.newContext({
     viewport: { width, height: HEIGHT },
     colorScheme: theme,
     reducedMotion: options.still ? 'reduce' : 'no-preference',
     deviceScaleFactor: options.zoom ? 3 : getViews().length > 1 ? 1 : 2,
   })
+  // A selector that finds nothing in `--do` should say so soon.
+  context.setDefaultTimeout(5000)
+  context.setDefaultNavigationTimeout(30_000)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.stack ?? error.message))
 
-  // On the document itself, which keeps it through navigations and reloads.
-  await page.addInitScript(() => {
-    const sheet = new CSSStyleSheet()
-    sheet.replaceSync('astro-dev-toolbar { display: none }')
-    document.adoptedStyleSheets.push(sheet)
-  })
-
   let now = new Date()
   if (options.at) {
-    const day =
-      options.on ??
-      now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-    now = new Date(`${day}T${options.at.padStart(5, '0')}:00+05:30`)
+    const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    const [time, day = today] = options.at.split('T').reverse()
+    now = new Date(`${day}T${time!.padStart(5, '0')}:00+05:30`)
     await page.clock.setFixedTime(now)
   }
-  if (!options.live) await makeUp(page, site, now)
+  // The logo takes five seconds to write itself. Only a film waits for that.
+  if (!options.film)
+    await page.addInitScript(() => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(
+        '.logo-svg > g { display: none } .logo-fill { opacity: 1 !important }'
+      )
+      document.adoptedStyleSheets.push(sheet)
+    })
+  if (site)
+    await context.route('**/*', (route) => answer(route, site, now, errors))
   return { page, errors }
 }
 
-async function visit(page: Page, site: string) {
-  const path = `/${positionals[0] ?? ''}`.replace(/^\/+/, '/')
-  const response = await page.goto(site + path)
-  if (!response?.ok()) fail(`${path} answered ${response?.status()}`)
-  await page.waitForTimeout(Number(options.wait))
+/** Whether something is still on its way: a font, the arriving sky or a fade. Not
+    the notes, which rise for as long as a song plays. */
+const isMoving = () =>
+  document.fonts.status !== 'loaded' ||
+  !!document.querySelector('[data-scrubbing]') ||
+  document.getAnimations().some(({ playState, effect }) => {
+    const { target } = effect as KeyframeEffect
+    return (
+      playState === 'running' &&
+      Number.isFinite(effect?.getComputedTiming().endTime) &&
+      !target?.closest('music-icon')
+    )
+  })
+
+/** Waits until the page holds still, apart from what never ends. */
+async function settle(page: Page) {
+  const timeout = 15_000
+  const start = Date.now()
+  await page.waitForLoadState('networkidle', { timeout }).catch(() => {
+    // Some real services take longer. The rest of the page is worth a look.
+  })
+  let since = Date.now()
+  while (Date.now() - since < STILL_MS && Date.now() - start < timeout) {
+    await sleep(100)
+    // Nobody can be asked while one page makes way for the next.
+    if (await page.evaluate(isMoving).catch(() => true)) since = Date.now()
+  }
+}
+
+async function visit(page: Page) {
+  const response = await page.goto(address)
+  if (!response?.ok()) fail(`${address} answered ${response?.status()}`)
+  await settle(page)
 }
 
 /** Runs the code given with `--do`, and lets what it set off finish. */
-async function act(page: Page) {
+async function act(page: Page, { screen }: View) {
   if (!options.do) return
   const before = page.url()
   const run = new Function('page', `return (async () => { ${options.do} })()`)
   try {
     await (run as (page: Page) => Promise<void>)(page)
   } catch (error) {
-    fail(`--do failed: ${stripVTControlCharacters((error as Error).message)}`)
+    const message = stripVTControlCharacters((error as Error).message)
+    // Playwright adds every try to a long log.
+    const reason = message.split('\n').slice(0, 6).join('\n')
+    fail(`--do failed on ${screen}: ${reason}`)
   }
   await page.waitForTimeout(REACTION_MS)
-  if (page.url() !== before) await page.waitForTimeout(Number(options.wait))
+  if (page.url() !== before) await settle(page)
 }
 
 /** Where `--zoom` points, on the whole page. */
@@ -455,19 +449,20 @@ async function shoot(page: Page): Promise<Buffer[]> {
   return columns
 }
 
-async function photograph(browser: Browser, site: string, name: string) {
+async function photograph(browser: Browser, name: string) {
   const views = getViews()
   const shots = await Promise.all(
     views.map(async (view) => {
-      const { page, errors } = await open(browser, site, view)
-      await visit(page, site)
-      await act(page)
-      const spill = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth
-      )
+      const { page, errors } = await open(browser, view)
+      await visit(page)
+      await act(page, view)
+      const { spill, height } = await page.evaluate(() => {
+        const { scrollWidth, scrollHeight } = document.documentElement
+        return { spill: scrollWidth - innerWidth, height: scrollHeight }
+      })
       if (spill > 0)
         errors.push(`${spill}px wider than its window: ${view.screen}`)
-      return { view, columns: await shoot(page), errors }
+      return { view, columns: await shoot(page), errors, height }
     })
   )
   const label = ({ screen, theme }: View) => `${screen} ${theme}`
@@ -488,17 +483,22 @@ async function photograph(browser: Browser, site: string, name: string) {
     )
     const path = await saveSheet(rows, name)
     console.log(`${path}  ${views.map(label).join(', ')}`)
+    const height = Math.max(...shots.map(({ height }) => height))
+    if (!options.zoom && height > HEIGHT * 1.5)
+      console.log(
+        `That is ${HEIGHT}px of a page up to ${height}px long: --zoom shows the rest`
+      )
   }
   return shots.flatMap(({ errors }) => errors)
 }
 
 /** Films one view, and picks moments from it at even intervals. */
-async function film(browser: Browser, site: string, name: string) {
+async function film(browser: Browser, name: string) {
   const [view] = getViews()
   const seconds = Number(options.film)
-  const { page, errors } = await open(browser, site, view!)
+  const { page, errors } = await open(browser, view!)
   const [width, height] = [view!.width, HEIGHT]
-  if (options.do) await visit(page, site)
+  if (options.do) await visit(page)
   // Before --do, which may lead to another page.
   let clip = options.do && (await getCloseUp(page))
   const frames: { data: Buffer; at: number }[] = []
@@ -511,7 +511,7 @@ async function film(browser: Browser, site: string, name: string) {
     },
   })
   await Promise.all([
-    options.do ? act(page) : visit(page, site),
+    options.do ? act(page, view!) : visit(page),
     sleep(seconds * 1000),
   ])
   await page.screencast.stop()
@@ -552,14 +552,11 @@ if (options.help) {
 }
 if (!WEATHER[options.weather])
   fail(`--weather is one of ${Object.keys(WEATHER).join(', ')}`)
-if (options.at && !/^\d{1,2}:\d{2}$/.test(options.at))
-  fail('--at is a time such as 18:20')
+if (options.at && !/^(\d{4}-\d\d-\d\dT)?\d{1,2}:\d\d$/.test(options.at))
+  fail('--at is a time such as 18:20 or 2027-01-01T18:20')
 if (options.width?.some((width) => !(Number(width) >= 200)))
   fail('--width is a number of pixels, such as 700')
 if (!options.song.includes(' | ')) fail('--song is "Title | Artist"')
-if (options.on && !(options.at && /^\d{4}-\d{2}-\d{2}$/.test(options.on)))
-  fail('--on is a day such as 2027-01-01, and needs --at')
-
 /** Named after everything asked for, so that looks can be compared. */
 const asked = process.argv.slice(2).join(' ')
 const slug = asked.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'home'
@@ -573,21 +570,28 @@ for (const path of globSync(
 ))
   rmSync(path)
 
+mkdirSync(OUTPUT, { recursive: true })
+const isOnline = /^https?:/.test(positionals[0] ?? '')
+const site = isOnline ? null : getSite()
+const address = isOnline
+  ? positionals[0]!
+  : `${HERE}/${positionals[0] ?? ''}`.replace(/([^:])\/+/g, '$1/')
 const browser = await chromium.launch({ channel: 'chromium' }).catch(() => {
   return fail(
     'Chromium is missing: pnpm exec playwright install --no-shell chromium'
   )
 })
-const built = options.built ? await serveBuild() : null
-const site = built?.url ?? (await getDevServer())
 try {
   const take = options.film ? film : photograph
-  const errors = await take(browser, site, name)
+  const errors = await take(browser, name)
+  if (unanswered.size)
+    console.log(
+      `Not answered, as scripts/look.ts makes nothing up for it: ${[...unanswered].join(', ')}`
+    )
   if (errors.length) {
     console.error(`The page has errors:\n${[...new Set(errors)].join('\n')}`)
     process.exitCode = 1
   }
 } finally {
   await browser.close()
-  built?.stop()
 }

@@ -39,13 +39,13 @@ export function getMinutesRead(
 
 /**
  * Retrieves filtered posts from the specified content collection.
- * In production, it filters out draft posts.
+ * In production, it filters out draft posts. `pnpm look` builds with them.
  */
 export async function getFilteredPosts<K extends 'blog' | 'thoughts'>(
   collection: K
 ): Promise<CollectionEntry<K>[]> {
   return await getCollection(collection, ({ data }) => {
-    return import.meta.env.PROD ? !data.draft : true
+    return import.meta.env.DEV || !!process.env.DRAFTS || !data.draft
   })
 }
 

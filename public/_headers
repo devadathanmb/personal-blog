@@ -1,4 +1,5 @@
 # Response headers for static files. The Worker sets its own for /api/*.
+# `pnpm preview` applies these and _redirects. `astro preview` and `pnpm look` don't.
 
 /*
   X-Content-Type-Options: nosniff
