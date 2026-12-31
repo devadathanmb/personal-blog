@@ -21,8 +21,9 @@ export interface Track {
 const YOUTUBE_HOSTS = ['music.youtube.com', 'www.youtube.com', 'youtu.be']
 
 /**
- * The page it was played from, when that is one anybody can open: a scrobble
- * can also come from a private server, or a phone that doesn't say.
+ * The video it was played from, when that is one anybody can open: a scrobble
+ * can also come from a private server, or a phone that doesn't say. A song that
+ * was started from a search or a playlist only names that page.
  */
 function getSourceUrl({ track_metadata }: Listen): string | null {
   const source = track_metadata.additional_info?.origin_url
@@ -32,6 +33,7 @@ function getSourceUrl({ track_metadata }: Listen): string | null {
     return null
   // Only the video: the rest would drop people into my own mix.
   const video = url.searchParams.get('v')
+  if (url.hostname === 'youtu.be' ? url.pathname === '/' : !video) return null
   url.search = video ? new URLSearchParams({ v: video }).toString() : ''
   return url.href
 }

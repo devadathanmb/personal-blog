@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import type { CollectionEntry } from 'astro:content'
 
 import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
+import { fetchRecentTrack } from '~/utils/listenbrainz'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
 import { getNewYear } from '~/utils/shooting-stars'
@@ -156,6 +157,51 @@ test('the stars are where they should be', () => {
   const up = stars.filter(({ at }) => view(at))
   expect(up.length).toBeGreaterThan(stars.length * 0.3)
   expect(up.length).toBeLessThan(stars.length * 0.6)
+})
+
+test('a song links to its video, or else to a search for it', async () => {
+  const realFetch = globalThis.fetch
+  const search = 'https://music.youtube.com/search?q=Punchiri+Thanjum+Bijibal'
+  const linkFrom = async (origin_url?: string) => {
+    globalThis.fetch = () =>
+      Promise.resolve(
+        Response.json({
+          payload: {
+            listens: [
+              {
+                track_metadata: {
+                  track_name: 'Punchiri Thanjum',
+                  artist_name: 'Bijibal',
+                  additional_info: { origin_url },
+                },
+              },
+            ],
+          },
+        })
+      )
+    return (await fetchRecentTrack('someone'))?.url
+  }
+  try {
+    // Only the video, not the mix it was played in.
+    expect(
+      await linkFrom('https://music.youtube.com/watch?v=abc123&list=RDmine')
+    ).toBe('https://music.youtube.com/watch?v=abc123')
+    expect(await linkFrom('https://youtu.be/abc123?si=me')).toBe(
+      'https://youtu.be/abc123'
+    )
+    // The page a song was started from, which isn't the song.
+    for (const page of [
+      'https://music.youtube.com/search?q=something+else',
+      'https://music.youtube.com/playlist?list=PLmine',
+      'https://music.youtube.com/',
+      'https://youtu.be/',
+      'https://jellyfin.example.com/watch?v=abc123',
+      undefined,
+    ])
+      expect(await linkFrom(page), page).toBe(search)
+  } finally {
+    globalThis.fetch = realFetch
+  }
 })
 
 test('a year begins at midnight over home', () => {
