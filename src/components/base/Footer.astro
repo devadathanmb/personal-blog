@@ -1,9 +1,9 @@
 ---
 import { SITE } from '~/config'
+import { getYear } from '~/utils/datetime'
 import { execSync } from 'node:child_process'
 
-const currentYear = new Date().getFullYear()
-const copyrightText = `© ${currentYear} ${SITE.author}`
+const copyrightText = `© ${getYear(new Date())} ${SITE.author}`
 
 let commitHash = 'unknown'
 try {
