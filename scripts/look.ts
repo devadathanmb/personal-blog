@@ -1,4 +1,4 @@
-// Shows what a change looks like, in one picture:
+// Shows what a change looks like, in a picture:
 //
 //   pnpm look                       the homepage: desktop and phone, dark and light
 //   pnpm look /now/ --phone --dark  just one of the four
@@ -7,7 +7,15 @@
 // The page can't tell it from a visit, but nothing outside answers: weather and
 // music are made up here, so that two looks differ only by the code.
 import { execFileSync, spawn } from 'node:child_process'
-import { globSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import {
+  globSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 
@@ -20,8 +28,10 @@ const HELP = `pnpm look [path] [options]
 
 What to look at (default: / on desktop and phone, in dark and light)
   --phone, --desktop, --dark, --light   only these
+  --width <px>        a window this wide instead; repeat it to compare several
   --zoom <selector>   only this part of the page, enlarged, wherever it is;
-                      \`--zoom body\` is the whole page, cut into columns
+                      \`--zoom body\` is the whole page. What is too long for one
+                      picture goes on in the next, never smaller than it is
   --built             the production build, built first, instead of the dev server
 
 What is going on
@@ -29,6 +39,7 @@ What is going on
   --on <YYYY-MM-DD>   another day than today, together with --at
   --weather <kind>    clear (default), partly, cloudy, fog, drizzle, rain, storm
   --playing           a song is playing
+  --song <song>       another one than the made-up one: "Title | Artist"
   --still             the visitor prefers reduced motion
   --live              real weather, music and GitHub instead of made-up ones
 
@@ -37,9 +48,16 @@ What happens
                       --do "await page.hover('.main-nav a')"
   --wait <ms>         how long a page gets to settle, also one that --do led to
                       (default 6500; the homepage's sky needs 5500 to arrive)
-  --film <seconds>    twelve moments of what happens during --do, and a video
+  --film <seconds>    twelve moments and a video of what happens during --do, or
+                      without it of the page arriving. For how it moves: too
+                      small for details, unless you --zoom
 
-Prints where the picture is. Fails if the page has errors.`
+Prints where the pictures are. Fails if the page has errors or is wider than its
+window.`
+
+/** As long as many real ones, so that what only fits a short one shows. */
+const SONG =
+  'Angu Vaana Konilu (From "ARM") | Dhibu Ninan Thomas, Vaikom Vijayalakshmi, & Manu Manjith'
 
 function readArgs() {
   try {
@@ -52,12 +70,14 @@ function readArgs() {
         desktop: { type: 'boolean' },
         dark: { type: 'boolean' },
         light: { type: 'boolean' },
+        width: { type: 'string', multiple: true },
         zoom: { type: 'string' },
         built: { type: 'boolean' },
         at: { type: 'string' },
         on: { type: 'string' },
         weather: { type: 'string', default: 'clear' },
         playing: { type: 'boolean', default: false },
+        song: { type: 'string', default: SONG },
         still: { type: 'boolean' },
         live: { type: 'boolean' },
         do: { type: 'string' },
@@ -74,16 +94,15 @@ const { positionals, values: options } = readArgs()
 
 const OUTPUT = 'test-results/look'
 const BUILT_PORT = 4330
-const SCREENS = {
-  desktop: { width: 1280, height: 800 },
-  phone: { width: 390, height: 800 },
-}
+const SCREENS = { desktop: 1280, phone: 390 }
+const HEIGHT = 800
 /** Space around a close-up, in CSS pixels: glows and notes reach past their box. */
 const MARGIN = 48
 /** Longer pictures than this are cut into columns, side by side. */
 const TALLEST = 1600
 /** Agents see pictures at about this size, so more would be thrown away. */
 const LONGEST_SIDE = 2000
+const GAP = 12
 const FILM_FRAMES = 12
 /** Enough for a hover to fade in, or for a click to lead somewhere. */
 const REACTION_MS = 600
@@ -100,7 +119,8 @@ const WEATHER: Record<string, readonly [code: number, cover: number]> = {
 }
 
 interface View {
-  screen: keyof typeof SCREENS
+  screen: string
+  width: number
   theme: 'dark' | 'light'
 }
 
@@ -112,13 +132,17 @@ function fail(message: string): never {
 /** The views asked for: `--phone` is the phone in both themes. */
 function getViews(): View[] {
   const { phone, desktop, dark, light } = options
-  const screens = (['desktop', 'phone'] as const).filter(
-    (screen) => options[screen] ?? !(phone ?? desktop)
-  )
+  const screens = options.width
+    ? options.width.map((width) => [`${width}px`, Number(width)] as const)
+    : (['desktop', 'phone'] as const)
+        .filter((screen) => options[screen] ?? !(phone ?? desktop))
+        .map((screen) => [screen, SCREENS[screen]] as const)
   const themes = (['dark', 'light'] as const).filter(
     (theme) => options[theme] ?? !(dark ?? light)
   )
-  return themes.flatMap((theme) => screens.map((screen) => ({ screen, theme })))
+  return themes.flatMap((theme) =>
+    screens.map(([screen, width]) => ({ screen, width, theme }))
+  )
 }
 
 // ── The site ─────────────────────────────────────────────────────────────────
@@ -128,6 +152,46 @@ const answers = (url: string) =>
     (response) => response.ok,
     () => false
   )
+
+const isRunning = (pid: number) => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
+
+/** Waits until no other look is at the same thing: two that restart the dev server
+    or build at once break each other. The turn ends with this look at the latest. */
+async function takeTurn(at: 'dev' | 'built') {
+  const path = `${OUTPUT}/.${at}.lock`
+  const end = () => rmSync(path, { force: true })
+  mkdirSync(OUTPUT, { recursive: true })
+  for (;;) {
+    try {
+      writeFileSync(path, String(process.pid), { flag: 'wx' })
+      process.once('exit', end)
+      return () => {
+        process.off('exit', end)
+        end()
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+    // One that was killed has left its lock behind.
+    const owner = Number(readLock(path))
+    if (owner && !isRunning(owner)) end()
+    await sleep(200)
+  }
+}
+
+function readLock(path: string) {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return ''
+  }
+}
 
 /** What the dev server reads once, at its start: a new icon in one of these stays
     blank until it starts again. */
@@ -142,6 +206,15 @@ const READ_ONCE = [
 
 /** The dev server that is running, or a new one, which is left running. */
 async function getDevServer(): Promise<string> {
+  const endTurn = await takeTurn('dev')
+  try {
+    return await findDevServer()
+  } finally {
+    endTurn()
+  }
+}
+
+async function findDevServer(): Promise<string> {
   const read = () => {
     try {
       return JSON.parse(readFileSync('.astro/dev.json', 'utf8')) as {
@@ -178,6 +251,8 @@ async function getDevServer(): Promise<string> {
 }
 
 async function serveBuild() {
+  // Until the end: another build would pull the pages out from under this look.
+  await takeTurn('built')
   try {
     execFileSync('pnpm', ['build'], { encoding: 'utf8', stdio: 'pipe' })
   } catch (error) {
@@ -201,6 +276,7 @@ async function serveBuild() {
 /** Weather and music as asked for, and nothing else from outside. */
 async function makeUp(page: Page, site: string, now: Date) {
   const [code, cover] = WEATHER[options.weather]!
+  const [title, ...artist] = options.song.split(' | ')
   const hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24
   await page.route('**/*', (route) => {
     const url = route.request().url()
@@ -219,8 +295,8 @@ async function makeUp(page: Page, site: string, now: Date) {
       const listen = {
         listened_at: Math.floor(now.getTime() / 1000) - 2 * 60 * 60,
         track_metadata: {
-          track_name: 'A Sky Full of Stars',
-          artist_name: 'Coldplay',
+          track_name: title,
+          artist_name: artist.join(' | '),
         },
       }
       const isEmpty = url.endsWith('/playing-now') && !options.playing
@@ -234,9 +310,10 @@ async function makeUp(page: Page, site: string, now: Date) {
   })
 }
 
-async function open(browser: Browser, site: string, { screen, theme }: View) {
+/** A window for one view, with nothing in it yet. */
+async function open(browser: Browser, site: string, { width, theme }: View) {
   const context = await browser.newContext({
-    viewport: SCREENS[screen],
+    viewport: { width, height: HEIGHT },
     colorScheme: theme,
     reducedMotion: options.still ? 'reduce' : 'no-preference',
     deviceScaleFactor: options.zoom ? 3 : getViews().length > 1 ? 1 : 2,
@@ -261,12 +338,14 @@ async function open(browser: Browser, site: string, { screen, theme }: View) {
     await page.clock.setFixedTime(now)
   }
   if (!options.live) await makeUp(page, site, now)
+  return { page, errors }
+}
 
+async function visit(page: Page, site: string) {
   const path = `/${positionals[0] ?? ''}`.replace(/^\/+/, '/')
   const response = await page.goto(site + path)
   if (!response?.ok()) fail(`${path} answered ${response?.status()}`)
   await page.waitForTimeout(Number(options.wait))
-  return { page, errors }
 }
 
 /** Runs the code given with `--do`, and lets what it set off finish. */
@@ -307,7 +386,6 @@ async function getCloseUp(page: Page) {
 
 /** Lays rows of pictures out on one sheet. */
 async function saveSheet(rows: Buffer[][], name: string) {
-  const GAP = 12
   let width = 0
   let top = 0
   const placed: { input: Buffer; left: number; top: number }[] = []
@@ -329,7 +407,6 @@ async function saveSheet(rows: Buffer[][], name: string) {
     .composite(placed)
     .png()
     .toBuffer()
-  mkdirSync(OUTPUT, { recursive: true })
   const path = `${OUTPUT}/${name}.png`
   await sharp(sheet)
     .resize({
@@ -344,6 +421,13 @@ const inRows = <T>(items: T[], columns: number) =>
   Array.from({ length: Math.ceil(items.length / columns) }, (_, row) =>
     items.slice(row * columns, (row + 1) * columns)
   )
+
+/** As many columns to a sheet as fit without making them smaller. */
+async function inSheets(columns: Buffer[]) {
+  const { width } = await sharp(columns[0]).metadata()
+  const most = Math.floor((LONGEST_SIDE + GAP) / (width + GAP))
+  return inRows(columns, Math.max(1, most))
+}
 
 /** The page as it stands, or the close-up of it, in one or more columns. */
 async function shoot(page: Page): Promise<Buffer[]> {
@@ -376,22 +460,35 @@ async function photograph(browser: Browser, site: string, name: string) {
   const shots = await Promise.all(
     views.map(async (view) => {
       const { page, errors } = await open(browser, site, view)
+      await visit(page, site)
       await act(page)
-      return { columns: await shoot(page), errors }
+      const spill = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth
+      )
+      if (spill > 0)
+        errors.push(`${spill}px wider than its window: ${view.screen}`)
+      return { view, columns: await shoot(page), errors }
     })
   )
-  // A row for each theme, unless a long page needs one for each view.
-  const isLong = shots.some(({ columns }) => columns.length > 1)
-  const rows = isLong
-    ? shots.map(({ columns }) => columns)
-    : inRows(
-        shots.flatMap(({ columns }) => columns),
-        new Set(views.map(({ screen }) => screen)).size
-      )
-  const path = await saveSheet(rows, name)
-  console.log(
-    `${path}  ${views.map((v) => `${v.screen} ${v.theme}`).join(', ')}`
-  )
+  const label = ({ screen, theme }: View) => `${screen} ${theme}`
+  if (shots.some(({ columns }) => columns.length > 1)) {
+    let count = 0
+    for (const { view, columns } of shots) {
+      const sheets = await inSheets(columns)
+      for (const [i, sheet] of sheets.entries()) {
+        const path = await saveSheet([sheet], `${name}-${++count}`)
+        console.log(`${path}  ${label(view)}, ${i + 1} of ${sheets.length}`)
+      }
+    }
+  } else {
+    // A row for each theme.
+    const rows = inRows(
+      shots.flatMap(({ columns }) => columns),
+      new Set(views.map(({ screen }) => screen)).size
+    )
+    const path = await saveSheet(rows, name)
+    console.log(`${path}  ${views.map(label).join(', ')}`)
+  }
   return shots.flatMap(({ errors }) => errors)
 }
 
@@ -400,11 +497,12 @@ async function film(browser: Browser, site: string, name: string) {
   const [view] = getViews()
   const seconds = Number(options.film)
   const { page, errors } = await open(browser, site, view!)
-  const clip = await getCloseUp(page)
-  const { width, height } = SCREENS[view!.screen]
+  const [width, height] = [view!.width, HEIGHT]
+  if (options.do) await visit(page, site)
+  // Before --do, which may lead to another page.
+  let clip = options.do && (await getCloseUp(page))
   const frames: { data: Buffer; at: number }[] = []
   const start = Date.now()
-  mkdirSync(OUTPUT, { recursive: true })
   await page.screencast.start({
     path: `${OUTPUT}/${name}.webm`,
     size: { width, height },
@@ -412,8 +510,12 @@ async function film(browser: Browser, site: string, name: string) {
       frames.push({ data, at: Date.now() - start })
     },
   })
-  await Promise.all([act(page), sleep(seconds * 1000)])
+  await Promise.all([
+    options.do ? act(page) : visit(page, site),
+    sleep(seconds * 1000),
+  ])
   await page.screencast.stop()
+  clip ||= await getCloseUp(page)
   if (!frames.length) fail('Nothing was filmed')
 
   const moments = Array.from({ length: FILM_FRAMES }, (_, i) => {
@@ -434,7 +536,7 @@ async function film(browser: Browser, site: string, name: string) {
     )
   )
   const path = await saveSheet(
-    inRows(pictures, view!.screen === 'phone' && !clip ? 6 : 3),
+    inRows(pictures, width < 500 && !clip ? 6 : 3),
     name
   )
   console.log(
@@ -452,20 +554,24 @@ if (!WEATHER[options.weather])
   fail(`--weather is one of ${Object.keys(WEATHER).join(', ')}`)
 if (options.at && !/^\d{1,2}:\d{2}$/.test(options.at))
   fail('--at is a time such as 18:20')
+if (options.width?.some((width) => !(Number(width) >= 200)))
+  fail('--width is a number of pixels, such as 700')
+if (!options.song.includes(' | ')) fail('--song is "Title | Artist"')
 if (options.on && !(options.at && /^\d{4}-\d{2}-\d{2}$/.test(options.on)))
   fail('--on is a day such as 2027-01-01, and needs --at')
 
 /** Named after everything asked for, so that looks can be compared. */
+const asked = process.argv.slice(2).join(' ')
+const slug = asked.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'home'
 const name =
-  process.argv
-    .slice(2)
-    .join(' ')
-    .replace(/[^\w]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 100) || 'home'
+  slug.length > 60
+    ? `${slug.slice(0, 60)}-${createHash('sha1').update(asked).digest('hex').slice(0, 6)}`
+    : slug
 // A look that fails must not leave the last one lying there to be believed.
-for (const type of ['png', 'webm'])
-  rmSync(`${OUTPUT}/${name}.${type}`, { force: true })
+for (const path of globSync(
+  `${OUTPUT}/${name}{,-[0-9],-[0-9][0-9]}.{png,webm}`
+))
+  rmSync(path)
 
 const browser = await chromium.launch({ channel: 'chromium' }).catch(() => {
   return fail(
