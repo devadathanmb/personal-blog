@@ -60,14 +60,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
               href={`https://listenbrainz.org/user/${username}/`}
               target="_blank"
               rel="noopener noreferrer"
+              dir="auto"
             >
               ListenBrainz
             </a>
           </span>
-          <span class="readout-detail song-by">
-            <span data-part="artist" />
-            <span data-part="when" />
-          </span>
+          <span class="readout-detail song-by" />
         </span>
       </span>
     </div>
@@ -78,7 +76,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   day-arc {
     display: block;
     container-type: inline-size;
-    margin: -0.75rem 0 2.25rem;
+    margin: -0.75rem 0 1.5rem;
     opacity: 0;
     transition: opacity 0.6s ease;
   }
@@ -217,53 +215,35 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     opacity: 0.9;
   }
 
-  /* Two lines each, whatever they say: nothing below moves, and the two sides
-     always match. */
+  /* Names wrap like any other text. There is room for the weather and three lines of
+     song from the start, so that most songs move nothing when they arrive. */
   .readout {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem 2rem;
-    min-height: 2.75rem;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-height: 7.625rem;
     margin-top: 1.5rem;
     font-size: 0.9375rem;
     line-height: 1.45;
   }
+  day-arc[data-songless] .readout {
+    min-height: 2.75rem;
+  }
   .readout-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.75rem;
-    min-width: 0;
   }
   .readout-item[hidden] {
     display: none;
   }
   .readout-text {
-    display: grid;
     min-width: 0;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
-  .readout-text > span {
-    min-width: 0;
-  }
-  /* Names too long for their line end in "…". Only who it is by gets shorter, never
-     whether it is playing. */
-  .readout a,
-  .song-by [data-part='artist'] {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .readout a {
-    display: inline-block;
-    max-width: 100%;
-    vertical-align: bottom;
-  }
-  .song-by {
-    display: flex;
-  }
-  .song-by [data-part='when'] {
-    flex: none;
-    white-space: pre;
+  .readout-text > * {
+    display: block;
   }
   .readout strong {
     font-variant-numeric: tabular-nums;
@@ -272,46 +252,41 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     font-size: 0.875rem;
     opacity: 0.85;
   }
-  /* The weather icons carry this margin; match it so the text lines up. */
-  .readout-icon,
-  [data-part='weather-icon']:not(:global(.weather-animated)) {
-    margin-inline: 0.25rem;
-  }
+  /* Beside the first two lines, however many there are. */
   .readout-icon,
   [data-part='weather-icon'] {
     flex: none;
+    margin-top: 0.25rem;
     color: var(--accent);
     font-size: 1.75rem;
   }
-  /* The moon is narrower than the sun and the clouds. Out to the edge with it. */
+  /* These are narrower than the sun and the clouds. Out to the edge with them. */
+  .readout-icon,
+  [data-part='weather-icon']:not(:global(.weather-animated)),
   [data-part='weather-icon'][class*='clear-night'] {
-    translate: -0.375rem;
-  }
-  /* No weather to show: don't leave a gap where the icon would be. */
-  [data-part='weather-icon']:not([class*='i-']) {
-    display: none;
+    margin-inline: -0.125rem 0.625rem;
   }
   @container (min-width: 38rem) {
     /* The weather on the left edge of the text, the song on the right one, each with
        its icon outermost. The weather has a width of its own: sized by its words, it
        would push the song about. */
     .readout {
-      display: grid;
-      grid-template-columns: 16rem minmax(0, 1fr);
-      column-gap: 1.25rem;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      column-gap: 0.75rem;
+      min-height: 4rem;
     }
     .readout-item[data-part='music'] {
       flex-direction: row-reverse;
-      justify-self: end;
-      max-width: 100%;
       text-align: right;
     }
-    /* The record itself reaches the edge, not the empty corner of its icon. */
     .readout-item[data-part='music'] .readout-icon {
-      margin-right: -0.1875rem;
+      margin-inline: 0.625rem -0.1875rem;
     }
-    .readout-item[data-part='music'] .song-by {
-      justify-content: flex-end;
+    /* From the right there is no edge to hide the dot behind: the status takes the
+       last word along instead. */
+    .song-by :global(:is(bdi, .song-when, .song-dot)) {
+      display: inline;
+      margin-inline: 0;
     }
   }
   /* No margin to drift off into: the notes go up instead. */
@@ -324,9 +299,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
   /* Stacked, there is only a gap between the lines for the notes to drift through. */
   @container (max-width: 37.99rem) {
-    .readout {
-      row-gap: 1rem;
-    }
     .readout-icon {
       --rise: 20;
       --lean: 72;
@@ -347,8 +319,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 </style>
 
 <script>
-  import { getRelativeTime } from '~/utils/datetime'
-  import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
+  import {
+    fetchRecentTrack,
+    getCachedTrack,
+    getShownTitle,
+    writeSongBy,
+  } from '~/utils/listenbrainz'
+  import { glideHeight } from '~/utils/motion'
   import {
     HORIZON,
     describeSun,
@@ -560,10 +537,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       this.slider.setAttribute('aria-valuetext', time)
       this.find('time').textContent = time
       const isElsewhere = this.dragging || this.arriving
-      const sky = isElsewhere
-        ? { code: 0, isDay: sun.altitude > HORIZON }
-        : this.weather
-      this.find('weather-icon').className = sky ? weatherIcon(sky) : ''
+      // The sun or the moon stands in for a weather nobody knows.
+      const sky = (!isElsewhere && this.weather) || {
+        code: 0,
+        isDay: sun.altitude > HORIZON,
+      }
+      this.find('weather-icon').className = weatherIcon(sky)
       this.find('weather').textContent = isElsewhere
         ? describeSun(sun)
         : this.weather
@@ -670,24 +649,28 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     private async loadMusic() {
       const { username } = this.dataset
       const track = username ? await fetchRecentTrack(username) : null
-      if (track) this.showMusic(track)
+      glideHeight(this.querySelector<HTMLElement>('.readout')!, () => {
+        if (track) this.showMusic(track)
+        // Nothing is coming: give the room for it back.
+        else if (this.find('music').hidden) this.dataset.songless = ''
+      })
     }
 
     private showMusic(track: Track) {
       const music = this.find('music')
       const link = music.querySelector('a')!
-      link.textContent = track.title
+      const title = getShownTitle(track)
+      if (link.textContent !== title && !reduceMotion.matches)
+        music.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in' })
+      link.textContent = title
       link.href = track.url
-      const { playedAt } = track
-      const isPlaying = playedAt === null
-      const when = isPlaying ? 'Now playing' : getRelativeTime(playedAt)
-      this.find('artist').textContent = track.artist
-      this.find('when').textContent = ` • ${when}`
+      writeSongBy(music.querySelector('.song-by')!, track)
       music
         .querySelector('music-icon')!
-        .toggleAttribute('data-playing', isPlaying)
+        .toggleAttribute('data-playing', track.playedAt === null)
       music.title = `${track.title}, ${track.artist}`
       music.hidden = false
+      delete this.dataset.songless
     }
 
     private get slider() {

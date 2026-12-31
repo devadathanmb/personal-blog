@@ -210,10 +210,14 @@ function makeUp(url: string, now: Date): unknown {
     }
   }
   if (url.startsWith('https://api.listenbrainz.org/')) {
-    const [title, ...artist] = options.song.split(' | ')
+    // Titles of videos are full of these.
+    const end = options.song.lastIndexOf(' | ')
     const listen = {
       listened_at: ago(2),
-      track_metadata: { track_name: title, artist_name: artist.join(' | ') },
+      track_metadata: {
+        track_name: options.song.slice(0, end),
+        artist_name: options.song.slice(end + 3),
+      },
     }
     const isEmpty = url.endsWith('/playing-now') && !options.playing
     return { payload: { listens: isEmpty ? [] : [listen] } }
