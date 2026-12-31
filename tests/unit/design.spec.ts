@@ -2,6 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, test } from '@playwright/test'
+import { createGenerator } from 'unocss'
+
+import unoConfig from '../../unocss.config'
 
 /** See "Icons" in DESIGN.md. The first line is for new icons. */
 const ICON_SETS = [
@@ -30,4 +33,14 @@ test('icons come from the sets already in use', () => {
       .map((icon) => `${file}: ${icon}`)
   )
   expect(strangers).toEqual([])
+})
+
+// Without one, the page looks different on the dev server than once it is built.
+test('a class after a value in a template gets its rule', async () => {
+  const uno = await createGenerator(unoConfig)
+  const { css } = await uno.generate(
+    '<div class={`icon ${item.icon} text-2xl`} />',
+    { preflights: false }
+  )
+  expect(css).toContain('.text-2xl')
 })
