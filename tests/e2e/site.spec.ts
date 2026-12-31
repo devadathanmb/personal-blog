@@ -895,42 +895,52 @@ test('the song on the homepage keeps its place while the hours go by', async ({
   expect(await place()).toEqual(before)
 })
 
-for (const [title, artist] of [
-  ['Yellow', 'Coldplay'],
-  ['Kanne Uyirin', 'Rahul Raj & Narayani Gopan'],
-  ['Theerame', 'Sushin Shyam, K. S. Chithra, & Sooraj Santhosh'],
-] as const)
-  test(`the song on the homepage ends where the text does: ${title}`, async ({
-    page,
-  }) => {
-    await page.route('https://api.listenbrainz.org/**', (route) =>
-      route.fulfill({
-        json: {
-          payload: {
-            listens: [
-              { track_metadata: { track_name: title, artist_name: artist } },
-            ],
-          },
+test('weather and song mirror each other, however long a song is called', async ({
+  page,
+}) => {
+  let song = ['', '']
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: [
+            { track_metadata: { track_name: song[0], artist_name: song[1] } },
+          ],
         },
-      })
-    )
+      },
+    })
+  )
+  /** Where the row and its parts are, in whole pixels. */
+  const measure = () =>
+    page.locator('day-arc .readout').evaluate((row) => {
+      const { left, right } = row.getBoundingClientRect()
+      const box = (part: string) =>
+        row.querySelector(part)!.getBoundingClientRect()
+      const [icon, when] = [box('.readout-icon'), box('[data-part="when"]')]
+      return {
+        weatherFromLeft: Math.round(box('.readout-item').left - left),
+        iconFromRight: Math.round(right - icon.right),
+        whenIsShown: when.width > 40 && when.right <= icon.left,
+        height: Math.round(box('[data-part="music"]').height),
+      }
+    })
+  const looks: Awaited<ReturnType<typeof measure>>[] = []
+  for (song of [
+    ['Yellow', 'Coldplay'],
+    ['Theerame', 'Sushin Shyam, K. S. Chithra, & Sooraj Santhosh'],
+    ['A title that goes on and on '.repeat(4), 'Many a singer, '.repeat(9)],
+  ]) {
     await page.goto('/')
-    await expect(page.locator('day-arc [data-part="music"]')).toBeVisible()
-    /** From the end of the longest line to the end of the row, in pixels. */
-    const gap = () =>
-      page.locator('day-arc .readout').evaluate((row) => {
-        const ends = ['[data-part="music"] a', '[data-part="artist"]'].map(
-          (part) => {
-            const range = document.createRange()
-            range.selectNodeContents(row.querySelector(part)!)
-            return range.getBoundingClientRect().right
-          }
-        )
-        const gap = row.getBoundingClientRect().right - Math.max(...ends)
-        return Math.abs(Math.round(gap))
-      })
-    await expect.poll(gap).toBeLessThanOrEqual(1)
-  })
+    await expect(page.locator('day-arc [data-part="music"] a')).toHaveText(
+      song[0]!.trim()
+    )
+    looks.push(await measure())
+  }
+  expect(looks[0]).toMatchObject({ weatherFromLeft: 0, whenIsShown: true })
+  expect(Math.abs(looks[0]!.iconFromRight)).toBeLessThanOrEqual(3)
+  expect(looks[1]).toEqual(looks[0])
+  expect(looks[2]).toEqual(looks[0])
+})
 
 test('the sky is simply there with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

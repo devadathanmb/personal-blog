@@ -64,7 +64,10 @@ const username = getFeature(FEATURES.nowPlaying)?.username
               ListenBrainz
             </a>
           </span>
-          <span class="readout-detail" data-part="artist" />
+          <span class="readout-detail song-by">
+            <span data-part="artist" />
+            <span data-part="when" />
+          </span>
         </span>
       </span>
     </div>
@@ -214,7 +217,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     opacity: 0.9;
   }
 
-  /* Two lines each, so names have room and nothing has to be cut. */
+  /* Two lines each, whatever they say: nothing below moves, and the two sides
+     always match. */
   .readout {
     display: flex;
     flex-direction: column;
@@ -231,22 +235,35 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     gap: 0.75rem;
     min-width: 0;
   }
-  /* Level with the title however many lines that takes, so that the notes rise
-     past it and not over it. */
-  .readout-item[data-part='music'] {
-    align-items: flex-start;
-  }
-  .readout-icon {
-    margin-top: 0.25rem;
-  }
   .readout-item[hidden] {
     display: none;
   }
   .readout-text {
     display: grid;
     min-width: 0;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
+    white-space: nowrap;
+  }
+  .readout-text > span {
+    min-width: 0;
+  }
+  /* Names too long for their line end in "…". Only who it is by gets shorter, never
+     whether it is playing. */
+  .readout a,
+  .song-by [data-part='artist'] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .readout a {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: bottom;
+  }
+  .song-by {
+    display: flex;
+  }
+  .song-by [data-part='when'] {
+    flex: none;
+    white-space: pre;
   }
   .readout strong {
     font-variant-numeric: tabular-nums;
@@ -266,20 +283,42 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     color: var(--accent);
     font-size: 1.75rem;
   }
+  /* The moon is narrower than the sun and the clouds. Out to the edge with it. */
+  [data-part='weather-icon'][class*='clear-night'] {
+    translate: -0.375rem;
+  }
   /* No weather to show: don't leave a gap where the icon would be. */
   [data-part='weather-icon']:not([class*='i-']) {
     display: none;
   }
   @container (min-width: 38rem) {
-    /* The weather has a width of its own, whatever it says. Sized by its words, it
-       would push the song about whenever it is told in more of them. The song ends
-       where the text below does. */
+    /* The weather on the left edge of the text, the song on the right one, each with
+       its icon outermost. The weather has a width of its own: sized by its words, it
+       would push the song about. */
     .readout {
       display: grid;
-      grid-template-columns: 16.5rem minmax(0, 1fr);
+      grid-template-columns: 16rem minmax(0, 1fr);
+      column-gap: 1.25rem;
     }
     .readout-item[data-part='music'] {
+      flex-direction: row-reverse;
       justify-self: end;
+      max-width: 100%;
+      text-align: right;
+    }
+    /* The record itself reaches the edge, not the empty corner of its icon. */
+    .readout-item[data-part='music'] .readout-icon {
+      margin-right: -0.1875rem;
+    }
+    .readout-item[data-part='music'] .song-by {
+      justify-content: flex-end;
+    }
+  }
+  /* No margin to drift off into: the notes go up instead. */
+  @media (max-width: 56rem) {
+    .readout-icon {
+      --rise: 26;
+      --lean: 4;
     }
   }
 
@@ -375,7 +414,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     private dragging = false
     private arriving = false
     private weather: CurrentWeather | null = null
-    private sizeWatcher = new ResizeObserver(() => this.fitMusic())
 
     connectedCallback() {
       if (!home) return
@@ -391,8 +429,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
       this.slider.addEventListener('input', this.drag)
       this.slider.addEventListener('change', this.release)
-      this.sizeWatcher.observe(this.querySelector('.readout')!)
-      document.fonts.ready.then(() => this.fitMusic())
       const cached = getCachedTrack(this.dataset.username ?? '')
       if (cached) this.showMusic(cached)
       this.load()
@@ -407,7 +443,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
     disconnectedCallback() {
       window.clearInterval(this.timer)
-      this.sizeWatcher.disconnect()
       window.clearTimeout(this.returning)
       cancelAnimationFrame(this.frame)
       if (this.dragging || this.arriving) this.scrub(null)
@@ -646,29 +681,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       const { playedAt } = track
       const isPlaying = playedAt === null
       const when = isPlaying ? 'Now playing' : getRelativeTime(playedAt)
-      this.find('artist').textContent = `${track.artist} • ${when}`
+      this.find('artist').textContent = track.artist
+      this.find('when').textContent = ` • ${when}`
       music
         .querySelector('music-icon')!
         .toggleAttribute('data-playing', isPlaying)
+      music.title = `${track.title}, ${track.artist}`
       music.hidden = false
-      this.fitMusic()
-    }
-
-    /** As wide as the longest line. Text that wraps takes all the room there is,
-        and would end short of the edge it is lined up with. */
-    private fitMusic() {
-      const text =
-        this.find('music').querySelector<HTMLElement>('.readout-text')!
-      text.style.width = ''
-      const widths = [...text.querySelectorAll('a, .readout-detail')].map(
-        (line) => {
-          const range = document.createRange()
-          range.selectNodeContents(line)
-          return range.getBoundingClientRect().width
-        }
-      )
-      const longest = Math.ceil(Math.max(...widths))
-      if (longest) text.style.width = `${longest}px`
     }
 
     private get slider() {
