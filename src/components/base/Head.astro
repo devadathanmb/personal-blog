@@ -106,6 +106,7 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   ;(() => {
     let storedTheme = null
     try {
+      // eslint-disable-next-line no-restricted-globals -- runs before any module
       storedTheme = localStorage.getItem('theme')
     } catch {
       // Visitors can block site data; their choice then lasts until they leave.

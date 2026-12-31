@@ -29,10 +29,26 @@ export default defineConfig(
   prettier,
   {
     files: ['{src,worker,plugins,tests,scripts}/**/*.ts'],
+    // The scripts in components, which TypeScript's project doesn't know. They
+    // would fail to parse, and the plugin keeps quiet about it and lints nothing.
+    ignores: ['**/*.astro/*.ts'],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
+    },
+  },
+  {
+    files: ['src/**'],
+    ignores: ['src/utils/storage.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['localStorage', 'sessionStorage'].map((name) => ({
+          name,
+          message: 'It throws for some visitors: use ~/utils/storage.',
+        })),
+      ],
     },
   },
   {
