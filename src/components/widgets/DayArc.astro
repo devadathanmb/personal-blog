@@ -271,11 +271,15 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     display: none;
   }
   @container (min-width: 38rem) {
-    /* Half each. Sized by their words, one would push the other about whenever
-       the hour or the weather is told in more of them. */
+    /* The weather has a width of its own, whatever it says. Sized by its words, it
+       would push the song about whenever it is told in more of them. The song ends
+       where the text below does. */
     .readout {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+    }
+    .readout-item[data-part='music'] {
+      justify-self: end;
     }
   }
 
@@ -371,6 +375,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     private dragging = false
     private arriving = false
     private weather: CurrentWeather | null = null
+    private sizeWatcher = new ResizeObserver(() => this.fitMusic())
 
     connectedCallback() {
       if (!home) return
@@ -386,6 +391,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
       this.slider.addEventListener('input', this.drag)
       this.slider.addEventListener('change', this.release)
+      this.sizeWatcher.observe(this.querySelector('.readout')!)
+      document.fonts.ready.then(() => this.fitMusic())
       const cached = getCachedTrack(this.dataset.username ?? '')
       if (cached) this.showMusic(cached)
       this.load()
@@ -400,6 +407,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
     disconnectedCallback() {
       window.clearInterval(this.timer)
+      this.sizeWatcher.disconnect()
       window.clearTimeout(this.returning)
       cancelAnimationFrame(this.frame)
       if (this.dragging || this.arriving) this.scrub(null)
@@ -643,6 +651,24 @@ const username = getFeature(FEATURES.nowPlaying)?.username
         .querySelector('music-icon')!
         .toggleAttribute('data-playing', isPlaying)
       music.hidden = false
+      this.fitMusic()
+    }
+
+    /** As wide as the longest line. Text that wraps takes all the room there is,
+        and would end short of the edge it is lined up with. */
+    private fitMusic() {
+      const text =
+        this.find('music').querySelector<HTMLElement>('.readout-text')!
+      text.style.width = ''
+      const widths = [...text.querySelectorAll('a, .readout-detail')].map(
+        (line) => {
+          const range = document.createRange()
+          range.selectNodeContents(line)
+          return range.getBoundingClientRect().width
+        }
+      )
+      const longest = Math.ceil(Math.max(...widths))
+      if (longest) text.style.width = `${longest}px`
     }
 
     private get slider() {
