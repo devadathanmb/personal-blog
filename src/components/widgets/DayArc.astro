@@ -271,12 +271,11 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     display: none;
   }
   @container (min-width: 38rem) {
+    /* Half each. Sized by their words, one would push the other about whenever
+       the hour or the weather is told in more of them. */
     .readout {
-      flex-direction: row;
-      justify-content: space-between;
-    }
-    .readout-item:first-child {
-      flex: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
     }
   }
 

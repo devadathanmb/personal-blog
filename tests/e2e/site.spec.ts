@@ -842,6 +842,59 @@ test('the sky is back to now for whoever leaves while it arrives', async ({
   await expect(page.locator('html')).toHaveAttribute('data-night')
 })
 
+test('the song on the homepage keeps its place while the hours go by', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
+  await page.route('https://api.open-meteo.com/**', (route) =>
+    route.fulfill({
+      json: {
+        current: {
+          temperature_2m: 27,
+          weather_code: 2,
+          is_day: 0,
+          cloud_cover: 45,
+        },
+      },
+    })
+  )
+  await page.route('https://api.listenbrainz.org/**', (route) =>
+    route.fulfill({
+      json: {
+        payload: {
+          listens: [
+            {
+              listened_at: 1768060000,
+              track_metadata: {
+                track_name: 'Minungum Minnaminunge (Duet Version)',
+                artist_name:
+                  'Jim, Biby, Eldhose, Justin, M.G. Sreekumar, & Sreya Jayadeep',
+              },
+            },
+          ],
+        },
+      },
+    })
+  )
+  await page.goto('/')
+  const weather = page.locator('day-arc [data-part="weather"]')
+  const song = page.locator('day-arc [data-part="music"]')
+  await expect(song).toBeVisible()
+  const place = async () => {
+    const { x, width } = (await song.boundingBox())!
+    return [Math.round(x), Math.round(width)]
+  }
+  // A short word on the way, and a long line in the end.
+  await expect(weather).toHaveText('night')
+  const before = await place()
+  await expect(weather).toContainText('partly cloudy', { timeout: 10_000 })
+  expect(await place()).toEqual(before)
+
+  await page.locator('day-arc input').fill('720')
+  await expect(weather).toHaveText('midday')
+  expect(await place()).toEqual(before)
+})
+
 test('the sky is simply there with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
