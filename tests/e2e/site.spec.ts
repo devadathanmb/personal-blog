@@ -548,6 +548,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       })
     )
     await page.goto('/')
+    // The hours it arrives through are dry: nobody knows their weather.
+    await expect(page.locator('day-arc [data-part="weather"]')).toContainText(
+      '31°',
+      { timeout: 10_000 }
+    )
     const rain = page.locator('.sky-rain')
     await expect(page.locator('.sky-clouds')).toBeVisible()
     await expect(rain).toBeVisible()
@@ -609,7 +614,7 @@ test('rain stops moving as soon as reduced motion is turned on', async ({
       },
     })
   )
-  await page.goto('/')
+  await page.goto('/blog/')
   const rain = page.locator('.sky-rain')
   await expect(rain).toBeVisible()
   /** Whether the drops are somewhere else a few frames later. */
@@ -773,6 +778,78 @@ test('stars twinkle at night, and hold still with reduced motion', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(twinkle).toBe(false)
   await expect(stars).toBeVisible()
+})
+
+test('the stars get sharper when a visitor zooms in with two fingers', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
+  await page.goto('/blog/')
+  const stars = page.locator('.sky-stars')
+  await expect(stars).toBeVisible()
+  /** Pixels drawn for each one of the page. */
+  const sharpness = () =>
+    stars.evaluate((canvas: HTMLCanvasElement) =>
+      Math.round((canvas.width / canvas.clientWidth) * 10)
+    )
+  await expect.poll(sharpness).toBe(10)
+  const session = await page.context().newCDPSession(page)
+  const pinch = (scaleFactor: number) =>
+    session.send('Input.synthesizePinchGesture', {
+      x: 300,
+      y: 100,
+      scaleFactor,
+    })
+  await pinch(2)
+  await expect.poll(sharpness).toBe(20)
+  await pinch(0.5)
+  await expect.poll(sharpness).toBe(10)
+})
+
+test('the sky over the homepage arrives from the last sunset, once a visit', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
+  const sky = page.locator('home-sky')
+  const time = page.locator('day-arc [data-part="time"]')
+  const root = page.locator('html')
+  await page.goto('/')
+  await expect(sky).toHaveAttribute('data-scrubbing')
+  // Before sunset, then after.
+  await expect(root).not.toHaveAttribute('data-night')
+  await expect(time).toHaveText(/^(5|6):/)
+  await expect(root).toHaveAttribute('data-night')
+  await expect(time).toHaveText('10:30 pm', { timeout: 10_000 })
+  await expect(sky).not.toHaveAttribute('data-scrubbing')
+
+  await page.locator('.main-nav a[href="/now/"]').first().click()
+  await expect(page).toHaveURL(/now/)
+  await page.goBack()
+  await expect(time).toHaveText('10:30 pm')
+  await expect(sky).not.toHaveAttribute('data-scrubbing')
+})
+
+test('the sky is back to now for whoever leaves while it arrives', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
+  await page.goto('/')
+  const sky = page.locator('home-sky')
+  await expect(sky).toHaveAttribute('data-scrubbing')
+  await page.locator('.main-nav a[href="/now/"]').first().click()
+  await expect(page).toHaveURL(/now/)
+  await expect(sky).not.toHaveAttribute('data-scrubbing')
+  await expect(page.locator('html')).toHaveAttribute('data-night')
+})
+
+test('the sky is simply there with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.setFixedTime(new Date('2026-01-10T22:30:00+05:30'))
+  await page.goto('/')
+  await expect(page.locator('day-arc [data-part="time"]')).toHaveText(
+    '10:30 pm'
+  )
+  await expect(page.locator('home-sky')).not.toHaveAttribute('data-scrubbing')
 })
 
 for (const width of [320, 412, 1280])

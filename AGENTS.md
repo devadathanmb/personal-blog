@@ -6,7 +6,7 @@
 
 1. **Edit.** The dev server picks it up. `pnpm look` starts one if none is running and
    leaves it up for the next look; `pnpm exec astro dev stop` ends it.
-2. **Look** at anything that shows: `pnpm look /now/` takes about eight seconds and
+2. **Look** at anything that shows: `pnpm look /now/` takes about ten seconds and
    prints the path of one picture, with the page on desktop and phone in dark and
    light. Open it. Tests don't notice ugly.
 3. **Test** what you touched: `pnpm test:unit` in a second, or

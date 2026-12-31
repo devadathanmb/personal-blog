@@ -1,7 +1,7 @@
-// The stars over home, at their real places and in their real colors, and the Milky
-// Way among them. The list (Hipparcos, to magnitude 5.3, about as faint as eyes
-// can see, via github.com/ofrohn/d3-celestial) is flat groups of right ascension,
-// declination, magnitude and color index, each times ten, brightest first.
+// The stars over home, at their real places and in their real colors. The list
+// (Hipparcos, to magnitude 5.3, about as faint as eyes can see, via
+// github.com/ofrohn/d3-celestial) is flat groups of right ascension, declination,
+// magnitude and color index, each times ten, brightest first.
 import { getSiderealDegrees } from '~/utils/sky'
 
 type Vector = readonly [x: number, y: number, z: number]
@@ -26,7 +26,7 @@ export interface Spot {
 
 const RAD = Math.PI / 180
 /** Looking south and well up, so east is on the left like the sun's path. */
-const VIEW_ALTITUDE = 58 * RAD
+const VIEW_ALTITUDE = 64 * RAD
 
 /** Hot to cool, as [most color index, r, g, b]. Paler than on photographs, as our
     eyes hardly see color in the dark. */
@@ -73,55 +73,6 @@ export function loadStars(): Promise<Star[]> {
       throw error
     })
   return catalogue
-}
-
-/** The same numbers every time, so the Milky Way doesn't change between visits. */
-function seeded(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-export interface Dust {
-  at: Vector
-  /** 0 to 1. */
-  light: number
-}
-
-/** Places along the Milky Way, where it really runs: crowded towards its middle,
-    thinning out to both sides, in clumps. */
-export function scatterMilkyWay(count: number, seed: number): Dust[] {
-  const random = seeded(seed)
-  const middle = toVector(266.405, -28.936)
-  const pole = toVector(192.859, 27.128)
-  const ahead = [
-    pole[1] * middle[2] - pole[2] * middle[1],
-    pole[2] * middle[0] - pole[0] * middle[2],
-    pole[0] * middle[1] - pole[1] * middle[0],
-  ] as const
-
-  const dust: Dust[] = []
-  while (dust.length < count) {
-    const along = random() * 2 * Math.PI
-    const nearMiddle = (1 + Math.cos(along)) / 2
-    const clumps = 0.5 + 0.5 * Math.sin(along * 7 + 1.3 * Math.sin(along * 3))
-    if (random() > 0.35 + 0.3 * nearMiddle + 0.35 * clumps) continue
-    // Three throws rather than one: most land near the middle of the band.
-    const side = (random() + random() + random()) / 1.5 - 1
-    const across = side * (11 + 10 * nearMiddle ** 3) * RAD
-    const flat = Math.cos(across)
-    const [x, y, z] = [0, 1, 2].map(
-      (axis) =>
-        flat * Math.cos(along) * middle[axis]! +
-        flat * Math.sin(along) * ahead[axis]! +
-        Math.sin(across) * pole[axis]!
-    )
-    dust.push({ at: [x!, y!, z!], light: random() * (1 - Math.abs(side)) })
-  }
-  return dust
 }
 
 /** Stereographic view of the sky at a moment; `scale` is pixels per unit. Returns

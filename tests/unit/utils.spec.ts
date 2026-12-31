@@ -6,6 +6,7 @@ import type { CollectionEntry } from 'astro:content'
 import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
+import { getNewYear } from '~/utils/shooting-stars'
 import { getCover, getMoonPhase, getSun } from '~/utils/sky'
 import { createView, parseStars } from '~/utils/stars'
 import { local } from '~/utils/storage'
@@ -155,6 +156,15 @@ test('the stars are where they should be', () => {
   const up = stars.filter(({ at }) => view(at))
   expect(up.length).toBeGreaterThan(stars.length * 0.3)
   expect(up.length).toBeLessThan(stars.length * 0.6)
+})
+
+test('a year begins at midnight over home', () => {
+  expect(getNewYear(new Date('2026-12-31T23:59:00+05:30'))).toBe(0)
+  expect(getNewYear(new Date('2027-01-01T00:00:00+05:30'))).toBe(1)
+  expect(getNewYear(new Date('2027-01-01T00:35:00+05:30'))).toBeCloseTo(0.5)
+  expect(getNewYear(new Date('2027-01-01T01:00:00+05:30'))).toBe(0)
+  // Midnight in London is an ordinary morning in Kerala.
+  expect(getNewYear(new Date('2027-01-01T00:00:00Z'))).toBe(0)
 })
 
 test('rain never falls out of a clear sky', () => {
