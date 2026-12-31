@@ -10,8 +10,8 @@ import {
 import { createLocalFontProcessor } from '@unocss/preset-web-fonts/local'
 
 import { UI } from './src/config'
-import usesData from './src/data/uses.json'
-import colophonData from './src/data/colophon.json'
+import usesData from './src/data/uses.json' with { type: 'json' }
+import colophonData from './src/data/colophon.json' with { type: 'json' }
 import { PILL_WIDGET_ICON_SAFE_LIST } from './src/components/widgets/pillIcons'
 import { WEATHER_ICON_CLASSES } from './src/utils/weather'
 
@@ -125,6 +125,19 @@ export default defineConfig({
       // new ones, delete the stylesheet and files no longer used, and commit.
       processors: createLocalFontProcessor({ cacheDir: 'plugins/fonts' }),
     }),
+  ],
+
+  extractors: [
+    {
+      // The attributify preset stops reading a class={`…`} at the first `}`, and
+      // took what follows a `${…}` for attributes. The dev server then had no
+      // rule for those classes, though the build did.
+      name: 'classes-after-a-value',
+      extract: ({ code }) =>
+        [...code.matchAll(/\bclass=\{`([^`]*)`\}/g)].flatMap(([, classes]) =>
+          classes!.split(/[\s'"${}]+/)
+        ),
+    },
   ],
 
   // provides a unified interface to transform source code in order to support conventions
