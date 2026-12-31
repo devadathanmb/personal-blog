@@ -8,13 +8,16 @@
    leaves it up for the next look; `pnpm exec astro dev stop` ends it.
 2. **Look** at anything that shows: `pnpm look /now/` takes about ten seconds and
    prints the path of one picture, with the page on desktop and phone in dark and
-   light. Open it. Tests don't notice ugly.
+   light. Open it, and judge it by the questions at the end of [DESIGN.md](DESIGN.md).
+   Tests don't notice ugly. Say "done" only of what you have seen: the part you
+   changed, at its real size, and filmed if it moves.
 3. **Test** what you touched: `pnpm test:unit` in a second, or
    `pnpm test:e2e -g "part of a test's name"`, which builds first.
 4. **Verify** before pushing: `pnpm verify` is everything CI checks, in half a
    minute. It says little when all is well. Trust its exit code, and don't pipe it
    into `tail` or `rg`, which replaces that code with their own.
-5. **Ship** only when asked to. Pushed is not deployed: CI takes about three minutes,
+5. **Ship** only when asked to, and a new look only once the author has seen it on the
+   dev server. Pushed is not deployed: CI takes about three minutes,
    and the commit in the site's footer says what is live. `gh run rerun <id>` helps if
    a slow download made CI hit its ten-minute limit. With CI down, `pnpm verify` and
    then `pnpm run deploy` do it from here, signed in with `pnpm exec wrangler login`.
@@ -25,12 +28,13 @@
 Don't write a screenshot script: `pnpm look --help` has the hour, the weather, a
 playing song, close-ups, whole pages, the production build and motion, and `--do`
 takes any Playwright code. If something is missing, add it to `scripts/look.ts`.
+Several looks can run at once.
 
 ```bash
 pnpm look --at 18:20 --weather rain                  # a wet sunset
 pnpm look --playing --zoom "[data-part=music]"       # one part, enlarged
-pnpm look /blog/2025/homelab-printer/ --zoom body    # a whole post, in columns
-pnpm look /uses/ --do "await page.keyboard.press('Tab')"
+pnpm look /blog/2025/homelab-printer/ --zoom body    # a whole post
+pnpm look --do "await page.keyboard.press('Tab')"
 pnpm look --film 4 --dark --desktop --do "await page.click('.main-nav a[href=\"/now/\"]')"
 ```
 

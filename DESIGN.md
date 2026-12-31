@@ -149,7 +149,19 @@ Don't add another.
 
 ## Before you call it done
 
-Look at the page, not just the code. `pnpm look` shows it on phone and desktop in
-both themes; `--at` and `--weather` show it at noon, dusk and night, in cloud and
-in rain; `--film` shows how it moves. If something looks odd, change it or take it
-out.
+Look at the page, not just the code, and ask of what you changed:
+
+- **Does it look good?** Not "does it work", and not "is this what was asked for".
+- **What does it line up with?** Every edge shares one with something else, such as
+  the text column. An edge that depends on how long a name is shares none.
+- **What if the words are longer, or fewer?** Try the shortest and the longest that
+  are real, in every state. Nothing may jump, wrap into a third line or leave a hole.
+- **Does it hold while it moves?** `--film` it, from the moment the page arrives.
+- **What can go?** One good idea beats five. If nobody would miss it, or you have to
+  explain it, take it out. When something looks wrong, removing it comes before
+  turning it down.
+
+When there is more than one way to lay something out, compare them before writing any:
+put each in place with `--do "await page.addStyleTag({ content: '…' })"`, with real
+words, and look at them next to each other. If a second fix in the same place makes
+something else worse, stop fixing and do this.
