@@ -1,3 +1,4 @@
+import { getRelativeTime } from '~/utils/datetime'
 import { local } from '~/utils/storage'
 
 interface Listen {
@@ -105,4 +106,96 @@ export async function fetchRecentTrack(
     console.error('Error fetching ListenBrainz data:', err)
     return null
   }
+}
+
+// What people write on a video rather than what a song is called. "Live", "Remix" and
+// "From" are not among these: they say which song it is.
+const LABEL =
+  '(?:official|music|lyrics?|lyrical|full|video|audio|song|visuali[sz]er|m/?v|hd|hq|4k|\\d{3,4}p)'
+/** In brackets: "(Official Video)", "[4K]". A "(Song)" or "(Music)" may be a name. */
+const BRACKETED = new RegExp(
+  `\\s*[([](?!\\s*(?:song|music|full)\\s*[)\\]])\\s*${LABEL}(?:\\s+${LABEL})*\\s*[)\\]]`,
+  'gi'
+)
+/** At the end, or before a "|": two words or more, as a song can be called "Video". */
+const TRAILING = new RegExp(
+  `(?:\\s+[-–—:])?\\s+${LABEL}(?:\\s+${LABEL})+\\s*(?=\\||$)`,
+  'gi'
+)
+const HASHTAGS = /(?:\s+#\p{L}[\p{L}\p{M}\p{N}_]*)+$/u
+
+/** Not the one in "(Live | Acoustic)". */
+const SEPARATOR = /\|(?![^([]*[)\]])/
+
+const withoutLabels = (name: string) =>
+  name.replace(HASHTAGS, '').replace(BRACKETED, '').replace(TRAILING, ' ')
+
+/** A title without what an upload adds to it: "Name - Official Video Song | Film |
+    Actors" is "Name". Left as it is when that is not sure to be the song. */
+function cleanTitle({ title, artist }: Track): string {
+  const [first = '', ...rest] = title.split(SEPARATOR)
+  // "Film | Name Song | Singer", but not "Name | Video Song | Singer".
+  const isNamedLater = rest.some(
+    (part) => /\S\s+song\b/i.test(part) && withoutLabels(` ${part}`).trim()
+  )
+  let name = withoutLabels(isNamedLater ? title : first).trim()
+  const prefix = `${artist} - `
+  if (name.toLowerCase().startsWith(prefix.toLowerCase()))
+    name = name.slice(prefix.length).trim()
+  return name || title
+}
+
+/** YouTube calls the channels it makes for artists "Name - Topic". */
+const cleanArtist = (artist: string) =>
+  withoutLabels(artist.replace(/ - Topic$/, '')).trim() || artist
+
+/** Names are shown whole, on as many lines as they need, unless they are longer than
+    any real one: these are some four and six lines on the smallest phone. Counted in
+    letters rather than lines, so that what follows a name is never cut off with it. */
+const MAX_TITLE = 110
+const MAX_ARTIST = 170
+
+/** Cuts a name that is too long after its last whole word. */
+function shorten(name: string, max: number): string {
+  const letters = [...name]
+  if (letters.length <= max) return name
+  const start = letters.slice(0, max).join('')
+  return `${start.replace(/[\s,]+\S*$/, '')}…`
+}
+
+export const getShownTitle = (track: Track) =>
+  shorten(cleanTitle(track), MAX_TITLE)
+
+/** Writes "Artist, Another Artist • 7s ago" into a line. It wraps between artists
+    before it breaks one up, and the status stays whole. */
+export function writeSongBy(line: HTMLElement, { artist, playedAt }: Track) {
+  const status = document.createElement('span')
+  status.className = 'song-when'
+  status.textContent =
+    playedAt === null ? 'Now playing' : getRelativeTime(playedAt)
+  const names = shorten(cleanArtist(artist), MAX_ARTIST)
+    // Places to break a word that has none, so that it can share a line with what
+    // follows.
+    .replace(/\w{24,}/g, (word) => word.replace(/\w{8}(?=\w{4})/g, '$&\u200b'))
+    .split(/(?<=,)\s+/)
+    .filter(Boolean)
+    .map((text) => {
+      const name = document.createElement('span')
+      // Isolated, as a name may run from right to left.
+      const words = document.createElement('bdi')
+      words.textContent = text
+      name.append(words)
+      return name
+    })
+  if (names.length) {
+    const dot = document.createElement('span')
+    dot.className = 'song-dot'
+    // The no-break space ties the status to the last word, where the two are text.
+    dot.textContent = '\u00a0• '
+    status.prepend(dot)
+    names.at(-1)!.append(status)
+  }
+  line.replaceChildren(
+    ...(names.length ? names.flatMap((name) => [name, ' ']) : [status])
+  )
 }

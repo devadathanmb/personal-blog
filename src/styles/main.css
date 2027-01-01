@@ -147,6 +147,33 @@ a:focus-visible .post-link-title {
   background: var(--sun);
 }
 
+/* Who a song is by, and when it was played: see `writeSongBy`. */
+.song-by {
+  overflow-x: clip;
+}
+.song-by > span {
+  display: inline-block;
+}
+.song-by .song-when {
+  white-space: nowrap;
+}
+/* The dot hangs in a margin of its own. On a line below the name, that margin is
+   outside the box, and the dot is gone. */
+.song-by bdi + .song-when,
+.song-by .song-dot {
+  display: inline-block;
+}
+.song-by bdi:has(+ .song-when) {
+  margin-right: 1.125em;
+}
+.song-by bdi + .song-when {
+  margin-left: -1.125em;
+}
+.song-by .song-dot {
+  width: 1.125em;
+  white-space: pre;
+}
+
 /* Animated weather icons (weather.ts): crop the margins built into the set. */
 .weather-animated {
   margin-inline: 0.25rem;
