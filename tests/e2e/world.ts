@@ -44,7 +44,7 @@ export const playSongs = (page: Page, getSong: () => Song | null) =>
 export const untilRefreshed = (page: Page, check: () => Promise<void>) =>
   base
     .expect(async () => {
-      await page.clock.runFor(8000)
+      await page.clock.fastForward(8000)
       await check()
     })
     .toPass({ intervals: [20], timeout: 10_000 })
