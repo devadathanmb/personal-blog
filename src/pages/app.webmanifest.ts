@@ -1,3 +1,4 @@
+import { SITE } from '~/config'
 import { withBasePath } from '~/utils/path'
 
 export function GET() {
@@ -6,8 +7,7 @@ export function GET() {
     id: withBasePath('/'),
     name: 'Devadathan M B',
     short_name: 'Devadathan',
-    description:
-      "Devadathan's corner of the internet — engineering, tools, and things worth writing down.",
+    description: SITE.description,
     icons: [
       {
         src: withBasePath('icon-192.png'),
