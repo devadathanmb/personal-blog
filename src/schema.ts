@@ -37,7 +37,7 @@ export const pageSchema = z.object({
 
 /* Posts */
 export const postSchema = ({ image }: SchemaContext) => {
-  const post = z.object({
+  return z.object({
     title: z
       .string()
       .max(60)
@@ -80,12 +80,8 @@ export const postSchema = ({ image }: SchemaContext) => {
     photo: image()
       .optional()
       .describe(
-        'A photo to show with the post on the homepage, as a path relative to the current file. Unlike `cover`, it is not added to the post itself.'
+        'A photo to show beside the post on Blog, as a path relative to the current file. Unlike `cover`, it is not added to the post itself.'
       ),
-    photoAlt: z
-      .string()
-      .default('')
-      .describe('Alt text for `photo`. Always set it when `photo` is set.'),
     pubDate: z.coerce
       .date()
       .describe(
@@ -177,9 +173,5 @@ export const postSchema = ({ image }: SchemaContext) => {
       .describe(
         'Explicit sort position within a series. Defaults to pubDate ascending (oldest = part 1). Use this when pubDate order does not match the intended reading order.'
       ),
-  })
-  return post.refine((data) => !data.photo || Boolean(data.photoAlt.trim()), {
-    path: ['photoAlt'],
-    message: 'Provide alt text for the homepage photo.',
   })
 }

@@ -533,7 +533,7 @@ test('everything works with site data blocked', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-for (const width of [320, 390, 768])
+for (const width of [320, 390, 480, 768])
   test(`the footer is centred and clear of the button at ${width}px`, async ({
     page,
   }) => {
@@ -552,7 +552,9 @@ for (const width of [320, 390, 768])
     const lines = new Map<number, { left: number; right: number }>()
     // All at once, as the page above can still change height and move them.
     const parts = await page
-      .locator('.footer-copyright, .footer-built, .footer-commit')
+      .locator(
+        '.footer-copyright, .footer-built, .footer-commit, .home-links > *'
+      )
       .evaluateAll((els) =>
         els.map((el) => {
           // The words themselves: a box can be wider than what it holds.
@@ -580,7 +582,7 @@ for (const width of [320, 390, 768])
           }
         })
       )
-    expect(parts).toHaveLength(3)
+    expect(parts).toHaveLength(5)
     for (const { left, right, middle } of parts) {
       expect(right).toBeLessThan(corner.x)
       const line = lines.get(middle)
@@ -1507,23 +1509,6 @@ test('the sky is simply there with reduced motion', async ({ page }) => {
   )
   await expect(page.locator('home-sky')).not.toHaveAttribute('data-scrubbing')
 })
-
-for (const width of [320, 412, 1280])
-  test(`the homepage photo lines up with the text at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 800 })
-    await page.goto('/')
-    const photo = page.locator('.photo-post img')
-    await expect(photo).toBeVisible()
-    const text = (await page.locator('.recent-posts').boundingBox())!
-    const box = (await photo.boundingBox())!
-    expect(box.x).toBeCloseTo(text.x, 0)
-    expect(box.width).toBeCloseTo(text.width, 0)
-    // Taller on phones, where the desktop strip would be too thin.
-    expect(box.width / box.height).toBeCloseTo(width < 640 ? 3 / 2 : 21 / 9, 1)
-    await expect(photo).not.toHaveCSS('border-radius', '0px')
-  })
 
 test('the logo is written, erased and written again, across pages', async ({
   page,

@@ -7,7 +7,6 @@ featured: true
 draft: false
 keepSky: true
 photo: ../../../assets/fyle-offsite/holiday-inn-view-1.jpg
-photoAlt: Bangalore racecourse and city skyline under monsoon clouds, seen from the hotel
 tags:
   - personal blog
   - fyle

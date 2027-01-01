@@ -59,9 +59,3 @@ export function getSortedPosts<K extends 'blog' | 'thoughts'>(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
   )
 }
-
-/** The newest blog post with a `photo`; the homepage gives it a card. */
-export async function getPhotoPost() {
-  const posts = getSortedPosts(await getFilteredPosts('blog'))
-  return posts.find(({ data }) => data.photo && !data.redirect)
-}
