@@ -17,7 +17,9 @@ const OCTAVES = 6
 /** Cells across and down in the first octave: clouds are wider than tall. */
 const CELLS_X = 4
 const CELLS_Y = 3
-const SEED = 7
+/** Picked among 400: its clouds are spread so evenly that a phone, which sees half a
+    strip, always has some, and no third of a wide screen stays bare. */
+const SEED = 373
 
 const smoothstep = (from: number, to: number, value: number) => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)))
@@ -84,7 +86,14 @@ export function paintClouds(
   const heights = getField()
   const image = context.createImageData(CLOUD_WIDTH, CLOUD_HEIGHT)
   const { data } = image
-  const edge = 1 - cover
+  // Two layers are drawn, one behind the other, so each needs only about half. As the
+  // sky closes, each has to close too, and no small step may open a hole.
+  const whole = Math.min(1, cover)
+  const share = (whole + whole ** 3) / 2
+  const edge = 1 - share
+  // The less cloud, the quicker it thickens. With one slow ramp for all, a few clouds
+  // would be nothing but their own thin rims.
+  const rim = Math.min(0.42, 0.12 + share * 0.45)
   for (let y = 0; y < CLOUD_HEIGHT; y++) {
     // Thin out towards the strip's own top and bottom, so neither edge shows.
     const inside = y / CLOUD_HEIGHT
@@ -94,7 +103,7 @@ export function paintClouds(
       const i = y * CLOUD_WIDTH + x
       const height = heights[i]!
       if (height <= edge) continue
-      const thickness = smoothstep(edge, edge + 0.42, height)
+      const thickness = smoothstep(edge, edge + rim, height)
       // Less cloud overhead means more light on this part of it.
       const light = Math.max(
         0,
