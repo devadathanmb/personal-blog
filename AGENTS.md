@@ -15,13 +15,13 @@ devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker fo
    pnpm look --do "await page.keyboard.press('Tab')"  # any Playwright code first
    ```
 
-   [DESIGN.md](DESIGN.md) says how the site should look, and what to ask of a picture. Read it before you change a look.
+   Read [DESIGN.md](DESIGN.md) before you change a look. Try the shortest and longest real words (`--song`), and the widths between phone and desktop. When there is more than one way to lay something out, compare them in place first: `--do "await page.addStyleTag({ content: '…' })"`.
 
 2. **Test**: `pnpm test:unit` takes a second, `pnpm test:e2e -g "part of a test's name"` builds first. New behavior and fixed bugs get a test that you have seen fail. Looks alone don't need one.
 
 3. **Verify** before you call it done: `pnpm verify` formats the code and runs what CI checks, in half a minute. Go by its exit code, which a pipe into `tail` hides. New files it leaves in `public/` belong in the commit.
 
-4. **Say what you saw.** "Done" is for what you have looked at: the part you changed, at its real size, and filmed if it moves. Say what you didn't check.
+4. **Report** what you looked at and what you didn't check. Look at the part you changed at its real size, and film it if it moves.
 
 5. **Ship** only when asked, and a new look only after the author has seen it, with `pnpm dev`. It is live once CI has passed, about three minutes later: `pnpm look https://devadathanmb.in/` shows it, and the footer says which commit it is.
 
@@ -33,4 +33,6 @@ devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker fo
 - In MDX, Prettier can split a line that mixes prose and tags into paragraphs. `ProseNote.astro` is for an italic note with a link.
 - The words on the site are the author's. Keep their voice.
 
-This file is for what holds in every task and can't be seen in the code. What someone says about one page belongs in that page.
+## Keeping these files short
+
+AGENTS.md and DESIGN.md hold rules for future work. Leave out feedback from a conversation, who liked what, what was tried, and how one component works. That goes in the commit message or the component. A new feature rarely needs a line here.
