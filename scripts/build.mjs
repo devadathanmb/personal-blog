@@ -23,8 +23,9 @@ export function takeTurn() {
  * @param {import('node:child_process').ExecFileSyncOptions} [options]
  */
 export function build(outDir, options = { stdio: 'inherit' }) {
+  const cwd = String(options.cwd ?? '.')
   const run = (/** @type {string} */ command, /** @type {string[]} */ args) =>
-    execFileSync(resolve('node_modules/.bin', command), args, options)
+    execFileSync(resolve(cwd, 'node_modules/.bin', command), args, options)
   // Posts are cached as they were rendered, and a changed Markdown plugin doesn't
   // count as a change. Rendering them all again takes a tenth of a second.
   run('astro', ['build', '--outDir', outDir, '--force'])

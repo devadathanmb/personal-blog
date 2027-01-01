@@ -219,7 +219,7 @@ function getSiteNow(): string {
   return getSite(hash.digest('hex').slice(0, 12))
 }
 
-/** The site as it was at a commit, built with the packages of today. */
+/** The site as it was at a commit, with the packages it had. */
 function getSiteAt(commit: string): string {
   const git = (...args: string[]) =>
     execFileSync('git', args, { maxBuffer: 2 ** 30, stdio: 'pipe' })
@@ -230,12 +230,16 @@ function getSiteAt(commit: string): string {
     return fail(`There is no commit ${commit}`)
   }
   return getSite(`at-${sha.slice(0, 12)}`, () => {
-    // In here, for the packages, but not below node_modules: UnoCSS and Vite leave
-    // out whatever is there.
+    // Not below node_modules: UnoCSS and Vite leave out whatever is there.
     const cwd = resolve(`.astro/look-${process.pid}`)
     process.on('exit', () => rmSync(cwd, { recursive: true, force: true }))
-    mkdirSync(`${cwd}/node_modules`, { recursive: true })
+    mkdirSync(cwd, { recursive: true })
     execFileSync('tar', ['-x', '-C', cwd], { input: git('archive', sha) })
+    execFileSync(
+      'pnpm',
+      ['install', '--prefer-offline', '--frozen-lockfile', '--ignore-scripts'],
+      { cwd, stdio: 'pipe' }
+    )
     // The pictures are resized already.
     symlinkSync(resolve('node_modules/.astro'), `${cwd}/node_modules/.astro`)
     return { cwd }
