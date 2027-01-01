@@ -37,6 +37,11 @@
     initial-value: 50%;
   }
 
+  @property --sky-high {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
   @property --sky-clearing {
     syntax: '<number>';
     inherits: true;
@@ -94,6 +99,7 @@
       --sky-top 1.6s ease,
       --sky-glow 1.6s ease,
       --sky-x 1.6s ease,
+      --sky-high 1.6s ease,
       --sky-clearing 1.6s ease;
   }
   .sky-layer::before,
@@ -106,7 +112,8 @@
   .sky-layer::before {
     background: var(--sky-top);
     mask-image: radial-gradient(
-      calc(var(--sky-reach) * 1.05) 34rem at var(--sky-x) 3rem,
+      calc(var(--sky-reach) * (1.05 - var(--sky-high) * 0.5)) 34rem at
+        var(--sky-x) calc(3rem - var(--sky-high) * 6rem),
       rgb(0 0 0 / calc(1 - var(--sky-clearing))),
       rgb(0 0 0 / calc(1 - var(--sky-clearing) * 0.8)) 25%,
       rgb(0 0 0 / calc(1 - var(--sky-clearing) * 0.42)) 50%,
@@ -116,7 +123,8 @@
   }
   .sky-layer::after {
     background: radial-gradient(
-      var(--sky-reach) 30rem at var(--sky-x) 3rem,
+      calc(var(--sky-reach) * (1 - var(--sky-high) * 0.45)) 30rem at
+        var(--sky-x) calc(3rem - var(--sky-high) * 6rem),
       var(--sky-glow),
       color-mix(in srgb, var(--sky-glow) 80%, transparent) 25%,
       color-mix(in srgb, var(--sky-glow) 42%, transparent) 50%,
@@ -143,10 +151,12 @@
   .sky-light {
     --sky-top: var(--sky-top-light);
     --sky-glow: var(--sky-glow-light);
+    --sky-clearing: var(--sky-clearing-light);
   }
   .sky-dark {
     --sky-top: var(--sky-top-dark);
     --sky-glow: var(--sky-glow-dark);
+    --sky-clearing: var(--sky-clearing-dark);
     display: none;
   }
   .dark .sky-light {
@@ -223,6 +233,7 @@
   .sky-spill {
     --sky-top: var(--sky-top-dark);
     --sky-glow: var(--sky-glow-dark);
+    --sky-clearing: var(--sky-clearing-dark);
     display: none;
     position: absolute;
     inset: 0 0 auto;
@@ -329,6 +340,7 @@
     getCloudLight,
     getCover,
     getDarkness,
+    getHeight,
     getHomeCoords,
     getRain,
     getRedness,
@@ -587,7 +599,9 @@
         ...getSkyVars(sun, 'light', { cloud: cover, rain }),
         ...getSkyVars(sun, 'dark', { cloud: cover, rain }),
         '--sky-x': `${50 + sun.arc * 38}%`,
-        '--sky-clearing': getClearing(sun).toFixed(3),
+        '--sky-high': getHeight(sun).toFixed(3),
+        '--sky-clearing-light': getClearing(sun, 'light', cover).toFixed(3),
+        '--sky-clearing-dark': getClearing(sun, 'dark', cover).toFixed(3),
         // Under cloud, light comes from everywhere.
         '--sky-lean': (sun.lean * (1 - cover * 0.8)).toFixed(3),
         '--sky-cover': cover.toFixed(2),

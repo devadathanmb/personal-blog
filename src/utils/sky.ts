@@ -109,15 +109,22 @@ const STOPS: Record<Theme, [Stop, Stop, ...Stop[]]> = {
     },
     {
       altitude: 22,
-      top: [126, 186, 236, 0.38],
-      glow: [255, 224, 158, 0.24],
+      top: [118, 176, 234, 0.42],
+      glow: [255, 194, 128, 0.38],
+      dawnGlow: [255, 226, 204, 0.38],
       accent: [30, 92, 138, 1],
     },
     {
-      altitude: 60,
-      top: [112, 182, 240, 0.42],
-      glow: [255, 240, 196, 0.2],
-      accent: [16, 90, 144, 1],
+      altitude: 38,
+      top: [104, 174, 238, 0.46],
+      glow: [255, 240, 204, 0.3],
+      accent: [18, 84, 134, 1],
+    },
+    {
+      altitude: 58,
+      top: [72, 156, 240, 0.54],
+      glow: [255, 253, 244, 0.34],
+      accent: [8, 74, 126, 1],
     },
   ],
   dark: [
@@ -149,14 +156,21 @@ const STOPS: Record<Theme, [Stop, Stop, ...Stop[]]> = {
     },
     {
       altitude: 22,
-      top: [38, 92, 148, 0.44],
-      glow: [196, 190, 196, 0.09],
+      top: [36, 86, 148, 0.47],
+      glow: [255, 160, 118, 0.28],
+      dawnGlow: [214, 222, 240, 0.25],
       accent: [150, 200, 236, 1],
     },
     {
-      altitude: 60,
-      top: [36, 98, 160, 0.45],
-      glow: [130, 190, 232, 0.09],
+      altitude: 38,
+      top: [34, 92, 156, 0.47],
+      glow: [196, 204, 208, 0.17],
+      accent: [145, 200, 239, 1],
+    },
+    {
+      altitude: 58,
+      top: [26, 96, 178, 0.54],
+      glow: [168, 214, 250, 0.22],
       accent: [140, 200, 242, 1],
     },
   ],
@@ -223,7 +237,7 @@ export function getSkyVars(
     glow[0],
     glow[1],
     glow[2],
-    glow[3] * (1 - cloud * 0.6) * (1 - wetness * 0.6),
+    glow[3] * (1 - cloud * (0.6 + 0.3 * getRisen(sun))) * (1 - wetness * 0.6),
   ]
 
   return {
@@ -241,9 +255,27 @@ export function getRedness({ altitude }: Sun): string {
   return `${Math.round(Math.max(0, Math.min(1, 1 - altitude / 22)) * 100)}%`
 }
 
-/** How far the blue thins out around the sun: most when it sits on the horizon. */
-export function getClearing({ altitude }: Sun): number {
-  return 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))
+/** 0 while the sun is low enough to color the clouds, 1 once it is well up, where
+    clouds simply hide it. */
+function getRisen({ altitude }: Sun): number {
+  return Math.max(0, Math.min(1, (altitude - 8) / 12))
+}
+
+/** How far the blue thins out around the sun: most when it sits on the horizon. By day
+    that is haze. A white page needs more of it, or gold light over blue goes green; on
+    a dark one it would go brown instead. */
+export function getClearing(sun: Sun, theme: Theme, cloud: number): number {
+  const { altitude } = sun
+  const low = 0.8 * Math.exp(-(((altitude - 2) / 9) ** 2))
+  const haze =
+    Math.exp(-(((altitude - 20) / 28) ** 2)) * getRisen(sun) * (1 - cloud)
+  return Math.max(low, haze * (theme === 'light' ? 0.68 : 0.34))
+}
+
+/** How high up the light comes from: 0 with the sun low, 1 with it overhead. */
+export function getHeight({ altitude }: Sun): number {
+  const share = Math.max(0, Math.min(1, (altitude - 8) / 50))
+  return share * share * (3 - 2 * share)
 }
 
 /** How much light the sky has: 0 at night, 1 from just after sunrise. */

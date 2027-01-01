@@ -23,6 +23,10 @@ one thing at a time, and it has to be missed when it is gone.
 - **The sun you can drag** on the homepage. The whole sky follows the hand, like a
   film played fast: colors, stars, and clouds that travel and change shape. It
   glides after the hand and glides back, and never jumps. ✓
+- **The light moves** with the sun's real height: in from the left and silvery in the
+  morning, from overhead and nearly white at noon over the deepest blue, and golden
+  from the right in the hazy afternoon. Heavy clouds hide it. Only the light shows; the sun itself is on the
+  arc. ✓
 - **The sky arrives** when someone lands on the homepage. It starts at the last
   sunrise or sunset over Kerala and plays on to now, in five seconds, through the
   weather there really was: showers pass, clouds gather and clear, and the line under
