@@ -8,7 +8,14 @@ import { fetchRecentTrack, getShownTitle } from '~/utils/listenbrainz'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
 import { getNewYear } from '~/utils/shooting-stars'
-import { getCover, getMoonPhase, getSun } from '~/utils/sky'
+import {
+  getClearing,
+  getCover,
+  getHeight,
+  getMoonPhase,
+  getSkyVars,
+  getSun,
+} from '~/utils/sky'
 import { createView, parseStars } from '~/utils/stars'
 import { local } from '~/utils/storage'
 import { buildTagRelations } from '~/utils/tags'
@@ -286,4 +293,57 @@ test('the weather of the last day is known, and no other', () => {
   expect(at(-3)).toBeNull()
   expect(at(1)).toBeNull()
   expect(weatherAt({ ...weather, hours: undefined }, new Date(noon))).toBeNull()
+})
+
+test('the accent can be read on the sky, however high the sun', () => {
+  const read = (color: string) => color.match(/[\d.]+/g)!.map(Number)
+  const luminance = (rgb: number[]) => {
+    const [r = 0, g = 0, b = 0] = rgb.map((value) => {
+      const share = value / 255
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  for (const [theme, page] of [
+    ['light', 255],
+    ['dark', 5],
+  ] as const)
+    for (let altitude = -20; altitude <= 80; altitude++) {
+      const vars = getSkyVars({ altitude, arc: 0.5, lean: 0.5 }, theme, {
+        cloud: 0,
+        rain: 0,
+      })
+      const [r = 0, g = 0, b = 0, alpha = 0] = read(vars[`--sky-top-${theme}`]!)
+      const sky = [r, g, b].map((value) => page + (value - page) * alpha)
+      const accent = read(vars[`--sky-accent-${theme}`]!).slice(0, 3)
+      const [dim = 0, bright = 0] = [luminance(sky), luminance(accent)].sort(
+        (a, b) => a - b
+      )
+      expect(
+        (bright + 0.05) / (dim + 0.05),
+        `${theme} with the sun at ${altitude}°`
+      ).toBeGreaterThan(4.5)
+    }
+})
+
+test('the light is another one through the day, not only at its ends', () => {
+  const lookAt = (time: string) => {
+    const sun = getSun(new Date(`2026-01-10T${time}:00+05:30`), 10.3, 76.3)
+    const weather = { cloud: 0, rain: 0 }
+    const vars = getSkyVars(sun, 'light', weather)
+    const [red = 0, , blue = 0] =
+      vars['--sky-glow-light']!.match(/[\d.]+/g)!.map(Number)
+    return { ...sun, warmth: red - blue, high: getHeight(sun) }
+  }
+  const [morning, noon, afternoon] = ['09:00', '12:25', '16:30'].map(lookAt)
+  expect(noon!.high).toBeGreaterThan(0.9)
+  expect(morning!.high).toBeLessThan(0.5)
+  expect(afternoon!.high).toBeLessThan(0.5)
+  // Heavy clouds hide where the sun is.
+  expect(getClearing(afternoon!, 'light', 0)).toBeGreaterThan(0.5)
+  expect(getClearing(afternoon!, 'light', 1)).toBeLessThan(0.1)
+  // Nearly white at noon, and golden in the haze of the afternoon.
+  expect(noon!.warmth).toBeLessThan(30)
+  expect(morning!.warmth).toBeGreaterThan(noon!.warmth + 30)
+  expect(afternoon!.warmth).toBeGreaterThan(morning!.warmth + 20)
 })
