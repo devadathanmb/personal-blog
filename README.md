@@ -1,6 +1,6 @@
 # devadathanmb.in
 
-My personal blog — engineering notes, tools I use, things I think about.
+My personal site, where I write things down before they fade.
 
 Built with [Astro](https://astro.build) and deployed as a static site on Cloudflare Workers.
 

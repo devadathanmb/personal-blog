@@ -5,7 +5,7 @@ export const SITE: Site = {
   base: '/',
   title: 'Devadathan M B',
   description:
-    "Devadathan's corner of the internet. Engineering, curiosity, and things worth remembering.",
+    "I'm Devadathan, a backend engineer in Kerala, India. I write things down here before they fade.",
   author: 'Devadathan M B',
   lang: 'en',
   ogLocale: 'en_US',
