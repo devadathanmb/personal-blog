@@ -50,6 +50,11 @@ test('a title loses what an upload adds to it, and nothing else', () => {
     ['Rathinamo - Official Music Video | Vidhu |TamilIndie', 'Rathinamo'],
     ['Nostalgia (VISUALIZER) #stutterhouse #vibez', 'Nostalgia'],
     ['Talwiinder - Gallan 4 (Lyrical Video)', 'Gallan 4', 'Talwiinder'],
+    // The film comes first: all of it stays, as it is not sure which is the song.
+    [
+      'Shikkari Shambhu | Thaaram Video Song | Santhosh Varma',
+      'Shikkari Shambhu | Thaaram | Santhosh Varma',
+    ],
   ] as const)
     expect(show(title, artist)).toBe(shown)
   for (const title of [
@@ -57,9 +62,9 @@ test('a title loses what an upload adds to it, and nothing else', () => {
     'Angu Vaana Konilu (From "ARM")',
     'Teri Meri - Reprise',
     'Yellow (Live) [Remastered 2021]',
+    'Yellow (Live | Acoustic)',
     // Songs that are called this.
     ...['Video', 'Video Song', 'Video Games', 'Audio', 'Love Song', '#1'],
-    // The film comes first here.
     'Shikkari Shambhu | Thaaram Song Ft Sreejith Edavana | Santhosh Varma',
   ])
     expect(show(title)).toBe(title)

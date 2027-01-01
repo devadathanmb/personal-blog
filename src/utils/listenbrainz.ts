@@ -124,16 +124,21 @@ const TRAILING = new RegExp(
 )
 const HASHTAGS = /(?:\s+#\p{L}[\p{L}\p{M}\p{N}_]*)+$/u
 
+/** Not the one in "(Live | Acoustic)". */
+const SEPARATOR = /\|(?![^([]*[)\]])/
+
 const withoutLabels = (name: string) =>
   name.replace(HASHTAGS, '').replace(BRACKETED, '').replace(TRAILING, ' ')
 
 /** A title without what an upload adds to it: "Name - Official Video Song | Film |
     Actors" is "Name". Left as it is when that is not sure to be the song. */
 function cleanTitle({ title, artist }: Track): string {
-  const [first = '', ...rest] = withoutLabels(title).split('|')
-  // "Film | Name Song | Singer".
-  const isNamedLater = rest.some((part) => /\S\s+song\b/i.test(part))
-  let name = (isNamedLater ? withoutLabels(title) : first).trim()
+  const [first = '', ...rest] = title.split(SEPARATOR)
+  // "Film | Name Song | Singer", but not "Name | Video Song | Singer".
+  const isNamedLater = rest.some(
+    (part) => /\S\s+song\b/i.test(part) && withoutLabels(` ${part}`).trim()
+  )
+  let name = withoutLabels(isNamedLater ? title : first).trim()
   const prefix = `${artist} - `
   if (name.toLowerCase().startsWith(prefix.toLowerCase()))
     name = name.slice(prefix.length).trim()
