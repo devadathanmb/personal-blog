@@ -111,7 +111,7 @@ export const FEATURES: Features = {
   share: [
     true,
     {
-      twitter: [true, '@devadathanmb'],
+      twitter: false,
       bluesky: false,
       mastodon: false,
       facebook: false,
