@@ -1,5 +1,4 @@
-// Relative: unocss.config.ts loads this file, outside Vite and its `~/` alias.
-import { session } from './storage'
+import { session } from '~/utils/storage'
 
 export interface CurrentWeather {
   temp: number
@@ -57,13 +56,6 @@ export function weatherIcon({
   // The animated set has wide built-in margins; `weather-animated` undoes them.
   return `${isDay ? day : night}${still ? '' : ' weather-animated'}`
 }
-
-/** Imported by unocss.config.ts for the safelist. */
-export const WEATHER_ICON_CLASSES = [
-  ...new Set(
-    [...ICONS, ...STILL_ICONS].flatMap(([, day, night]) => [day, night])
-  ),
-]
 
 /** The weather in the words you'd use to someone on the phone. */
 export function describeWeather({

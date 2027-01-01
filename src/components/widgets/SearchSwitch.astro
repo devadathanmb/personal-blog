@@ -1,74 +1,50 @@
 ---
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 import { withBasePath } from '~/utils/path'
-import { parseTuple } from '~/utils/data'
 
-const search = getFeature(FEATURES.search)
-if (!search) return
-
-const { includes, filter, navHighlight, batchLoadSize, maxItemsPerPage } =
-  search
-if (includes.length === 0)
-  throw new Error(
-    "Search feature enabled, but `includes` array is empty. Please check 'src/config.ts' for the correct configuration."
-  )
-const filterEnabled = filter && includes.length > 1
-const batchSize = parseTuple(batchLoadSize, 'batchLoadSize')
-const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
+const COLLECTIONS = ['blog', 'thoughts']
 ---
 
-<!-- Search Switch -->
 <button
   type="button"
   id="search-switch"
-  class="tap op-85 hover:op-100 op-transition"
+  class="menu-item tap op-85"
   title="Search"
   aria-label="Search"
+  aria-expanded="false"
+  aria-controls="search-panel"
 >
   <div u-i-ph-magnifying-glass-duotone></div>
 </button>
 
-<!-- Search Panel -->
 <search-panel
   role="dialog"
   id="search-panel"
-  class="sheet hidden z-200 fixed top-15% left-50% translate-x--50%
-    grid grid-rows-[auto_1fr_auto]
-    w-42rem max-h-70vh p-3 rounded-lg"
+  class="sheet hidden"
   aria-modal="true"
   aria-labelledby="search-label"
   aria-keyshortcuts="ArrowUp,ArrowDown,Enter,Esc"
-  data-filter={filterEnabled}
-  data-batch-size={batchSize}
-  data-max-items={maxItems}
   data-index-url={withBasePath('/pagefind/pagefind.js')}
-  data-highlight={navHighlight}
 >
   <div class="flex flex-col gap-2">
-    <!-- Tab list -->
-    {filterEnabled && (
-      <div
-        role="tablist"
-        class="search-tabs flex gap-2 justify-start items-center text-xs"
-        aria-label="Search categories"
-      >
-        {includes.map((item) => (
-          <button
-            type="button"
-            role="tab"
-            class="px-1.5 py-0.5 rounded
-                bg-[#88888816] dark:bg-[#88888823]
-                aria-[selected=false]:op-40 aria-[selected=true]:op-100
-                aria-[selected=false]:hover:op-70 op-transition cursor-pointer"
-            data-type={item.toLowerCase()}
-          >
-            {item.charAt(0).toUpperCase() + item.slice(1)}
-          </button>
-        ))}
-      </div>
-    )}
-    <!-- Search Bar -->
+    <div
+      role="tablist"
+      class="search-tabs flex gap-2 justify-start items-center"
+      aria-label="Search categories"
+    >
+      {COLLECTIONS.map((collection) => (
+        <button
+          type="button"
+          role="tab"
+          class="rounded
+              bg-[#88888816] dark:bg-[#88888823]
+              aria-[selected=false]:op-40 aria-[selected=true]:op-100
+              aria-[selected=false]:hover:op-70 op-transition cursor-pointer"
+          data-type={collection}
+        >
+          {collection.charAt(0).toUpperCase() + collection.slice(1)}
+        </button>
+      ))}
+    </div>
     <div
       class="grid grid-cols-[auto_1fr] items-center
         h-10 px-3 rounded-md
@@ -93,7 +69,6 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
       />
     </div>
   </div>
-  <!-- Search Results -->
   <div
     role="listbox"
     id="search-results"
@@ -102,14 +77,11 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
     tabindex="-1"
     data-base={withBasePath('/')}
   >
-    <!-- Results -->
     <div id="search-content"></div>
-    <!-- Feedback -->
     <div
       id="search-feedback"
       class="hidden py-3 text-center text-sm op-40"
     ></div>
-    <!-- Pagination -->
     <div
       id="search-pagination"
       style="display: none"
@@ -131,7 +103,6 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
       </button>
     </div>
   </div>
-  <!-- Shortcuts Footer -->
   <footer role="note" aria-label="Keyboard shortcuts">
     <ul
       class="flex flex-wrap items-center gap-4.5 lt-md:hidden
@@ -164,3 +135,133 @@ const maxItems = parseTuple(maxItemsPerPage, 'maxItemsPerPage')
 <script>
   import '~/scripts/search-panel'
 </script>
+
+<style is:global>
+  /* Global, as the results come from a script. */
+  #search-panel {
+    position: fixed;
+    top: 15%;
+    left: 50%;
+    z-index: 200;
+    grid-template-rows: auto 1fr auto;
+    width: 42rem;
+    max-height: 70vh;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    transform: translateX(-50%);
+  }
+  #search-panel:not(.hidden) {
+    display: grid;
+  }
+  .search-tabs button {
+    padding: 0.125rem 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  /* On phones it comes down from the top: a sheet from the bottom would end up
+     behind the keyboard. */
+  @media (width < 1128px) {
+    #search-panel {
+      inset: 0 0 auto;
+      width: 100%;
+      max-width: 40rem;
+      max-height: 80svh;
+      margin-inline: auto;
+      padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
+      border-width: 0 0 1px;
+      border-radius: 0 0 1.25rem 1.25rem;
+      transform: none;
+    }
+    #search-panel.fade-in {
+      animation: search-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    #search-panel.fade-out {
+      animation: search-out 0.24s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+    }
+    .search-tabs button {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+    }
+  }
+  @keyframes search-in {
+    from {
+      translate: 0 -100%;
+    }
+  }
+  @keyframes search-out {
+    to {
+      translate: 0 -100%;
+    }
+  }
+
+  #search-input:focus {
+    outline: none;
+  }
+  #search-input::placeholder {
+    color: inherit;
+    opacity: 0.4;
+  }
+  #search-input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  /* The page a group of results is on. */
+  .search-result-h1 {
+    margin: 0.75rem 0 0.375rem;
+    padding: 0 0.625rem 0.375rem;
+    border-bottom: 1px solid #7d7d7d4d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    text-transform: uppercase;
+    opacity: 0.4;
+    user-select: none;
+  }
+  .search-result-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.375rem;
+    outline: none;
+  }
+  .search-result-item[aria-selected='true'] {
+    background-color: #88888811;
+  }
+  .dark .search-result-item[aria-selected='true'] {
+    background-color: #88888818;
+  }
+  .search-result-excerpt {
+    font-size: 0.875rem;
+    line-height: 1.3rem;
+    opacity: 0.5;
+  }
+  .search-result-excerpt mark,
+  mark.pagefind-highlight {
+    color: var(--c-text);
+    background-color: #88888830;
+  }
+  .dark :is(.search-result-excerpt mark, mark.pagefind-highlight) {
+    background-color: #8888884d;
+  }
+
+  .search-kbd-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.25rem;
+    padding: 0 0.375rem;
+    border: 1px solid #0000002e;
+    border-radius: 0.375rem;
+    background-color: #ffffffd9;
+    font-size: 0.625rem;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .dark .search-kbd-key {
+    border-color: #ffffff38;
+    background-color: #ffffff0f;
+  }
+</style>

@@ -6,71 +6,68 @@
 // and the sky go on from there to now, through the weather there really was.
 import MusicIcon from './MusicIcon.astro'
 import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
-const home = getFeature(FEATURES.location)
-const username = getFeature(FEATURES.nowPlaying)?.username
+const { timezone } = FEATURES.location
+const { username } = FEATURES.listenbrainz
 ---
 
-{home && (
-  <day-arc data-timezone={home.timezone} data-username={username}>
-    <div class="arc">
-      <svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <clipPath id="arc-day">
-            <rect x="0" y="-10" width="1440" height="0" />
-          </clipPath>
-        </defs>
-        <path class="arc-fill" clip-path="url(#arc-day)" />
-        <path class="arc-line" />
-        <path class="arc-line arc-line-day" clip-path="url(#arc-day)" />
-        <line class="arc-horizon" x1="0" x2="1440" />
+<day-arc data-timezone={timezone} data-username={username}>
+  <div class="arc">
+    <svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath id="arc-day">
+          <rect x="0" y="-10" width="1440" height="0" />
+        </clipPath>
+      </defs>
+      <path class="arc-fill" clip-path="url(#arc-day)" />
+      <path class="arc-line" />
+      <path class="arc-line arc-line-day" clip-path="url(#arc-day)" />
+      <line class="arc-horizon" x1="0" x2="1440" />
+    </svg>
+    <span class="arc-label" data-part="sunrise" />
+    <span class="arc-label" data-part="sunset" />
+    <span class="arc-sun sun">
+      <svg viewBox="-1 -1 2 2" aria-hidden="true">
+        <path data-part="moonlight" />
       </svg>
-      <span class="arc-label" data-part="sunrise" />
-      <span class="arc-label" data-part="sunset" />
-      <span class="arc-sun sun">
-        <svg viewBox="-1 -1 2 2" aria-hidden="true">
-          <path data-part="moonlight" />
-        </svg>
+    </span>
+    <input
+      type="range"
+      min="0"
+      max="1439"
+      step="5"
+      aria-label="Time of day in Kerala. Move it to see the sky change."
+    />
+    <span class="arc-hint" data-part="hint" aria-hidden="true">
+      drag me
+    </span>
+  </div>
+  <div class="readout">
+    <span class="readout-item">
+      <span data-part="weather-icon" aria-hidden="true" />
+      <span class="readout-text">
+        <strong data-part="time" />
+        <span class="readout-detail" data-part="weather" />
       </span>
-      <input
-        type="range"
-        min="0"
-        max="1439"
-        step="5"
-        aria-label="Time of day in Kerala. Move it to see the sky change."
-      />
-      <span class="arc-hint" data-part="hint" aria-hidden="true">
-        drag me
-      </span>
-    </div>
-    <div class="readout">
-      <span class="readout-item">
-        <span data-part="weather-icon" aria-hidden="true" />
-        <span class="readout-text">
-          <strong data-part="time" />
-          <span class="readout-detail" data-part="weather" />
+    </span>
+    <span class="readout-item" data-part="music" hidden>
+      <MusicIcon class="readout-icon" />
+      <span class="readout-text">
+        <span>
+          <a
+            href={`https://listenbrainz.org/user/${username}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            dir="auto"
+          >
+            ListenBrainz
+          </a>
         </span>
+        <span class="readout-detail song-by" />
       </span>
-      <span class="readout-item" data-part="music" hidden>
-        <MusicIcon class="readout-icon" />
-        <span class="readout-text">
-          <span>
-            <a
-              href={`https://listenbrainz.org/user/${username}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              dir="auto"
-            >
-              ListenBrainz
-            </a>
-          </span>
-          <span class="readout-detail song-by" />
-        </span>
-      </span>
-    </div>
-  </day-arc>
-)}
+    </span>
+  </div>
+</day-arc>
 
 <style>
   day-arc {
@@ -272,7 +269,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   [data-part='weather-icon'][class*='clear-night'] {
     margin-inline: -0.125rem 0.625rem;
   }
-  @container (min-width: 38rem) {
+  @container (width >= 38rem) {
     /* The weather on the left edge of the text, the song on the right one, each with
        its icon outermost. The weather has a width of its own: sized by its words, it
        would push the song about. */
@@ -296,7 +293,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
   }
   /* No margin to drift off into: the notes go up instead. */
-  @media (max-width: 56rem) {
+  @media (width <= 896px) {
     .readout-icon {
       --rise: 26;
       --lean: 4;
@@ -304,7 +301,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   }
 
   /* Stacked, there is only a gap between the lines for the notes to drift through. */
-  @container (max-width: 37.99rem) {
+  @container (width < 38rem) {
     .readout-icon {
       --rise: 20;
       --lean: 72;
@@ -325,6 +322,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 </style>
 
 <script>
+  import { FEATURES } from '~/config'
   import {
     fetchRecentTrack,
     getCachedTrack,
@@ -335,7 +333,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   import {
     HORIZON,
     describeSun,
-    getHomeCoords,
     getMoonPhase,
     getRedness,
     getSun,
@@ -367,7 +364,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   const SPELL_MS = 750
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const home = getHomeCoords()
+  const home = FEATURES.location
 
   /** Night is squeezed: how deep the sun goes matters less than that it's down. */
   const squeeze = (altitude: number) =>
@@ -408,7 +405,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     private spell = { code: 0, since: -Infinity }
 
     connectedCallback() {
-      if (!home) return
       this.drawDay()
       this.dataset.ready = ''
       if (!local.get(HINT_KEY)) this.dataset.hint = ''
@@ -478,7 +474,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 
     private sunAt(minute: number): Sun {
       const at = new Date(this.midnight + minute * MINUTE_MS)
-      return getSun(at, home!.lat, home!.lon)
+      return getSun(at, home.lat, home.lon)
     }
 
     /** Percent from the top of the drawing. */
@@ -486,7 +482,6 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       return ((this.peak - squeeze(altitude)) / (this.peak + 25)) * 88 + 8
     }
 
-    /** 0% with the sun high, 100% on the horizon: how red it should be. */
     private drawDay() {
       const now = new Date()
       now.setSeconds(0, 0)
@@ -676,7 +671,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
 
     private async loadWeather() {
-      const weather = await fetchWeather(home!.lat, home!.lon)
+      const weather = await fetchWeather(home.lat, home.lon)
       if (!weather) return
       this.weather = weather
       if (!this.dragging && !this.arriving) this.show(this.shown)

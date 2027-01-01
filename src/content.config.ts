@@ -3,8 +3,7 @@ import { defineCollection } from 'astro:content'
 
 import { pageSchema, postSchema } from '~/schema'
 
-// Schema-only collection — never queried at runtime via getCollection/getEntry.
-// Exists solely so astro check validates MDX page frontmatter against pageSchema.
+// Never read: it is here so that `astro check` checks the frontmatter of pages.
 const pages = defineCollection({
   loader: glob({ base: './src/pages', pattern: '**/*.mdx' }),
   schema: pageSchema,

@@ -4,7 +4,6 @@ import { pluginCollapsibleSections } from '@expressive-code/plugin-collapsible-s
 
 // https://expressive-code.com/reference/configuration/
 export default defineEcConfig({
-  /* Basics */
   defaultLocale: 'en-US',
   defaultProps: {
     wrap: false,
@@ -14,10 +13,8 @@ export default defineEcConfig({
   },
   minSyntaxHighlightingColorContrast: 0,
 
-  /* Plugins */
   plugins: [pluginLineNumbers(), pluginCollapsibleSections()],
 
-  /* Styles */
   styleOverrides: {
     uiFontFamily: "'DM Mono', 'Input Mono', 'Fira Code', monospace",
     uiFontSize: '1em',
@@ -29,7 +26,6 @@ export default defineEcConfig({
     codePaddingBlock: '0.8571429em',
     codePaddingInline: '1.1428571em',
 
-    /* Editor & Terminal Frames */
     frames: {
       frameBoxShadowCssValue: 'none',
       inlineButtonBackgroundActiveOpacity: '0.2',
@@ -40,13 +36,11 @@ export default defineEcConfig({
         setLuminance(theme.colors['terminal.ansiGreen'] || '#0dbc79', 0.22),
     },
 
-    /* Text & Line Markers */
     textMarkers: {
       backgroundOpacity: '0.25',
       borderOpacity: '0.5',
     },
 
-    /* Collapsible Sections */
     collapsibleSections: {
       closedBackgroundColor: ({ theme }) =>
         setAlpha(theme.colors['editor.foldBackground'], 0.06) ||
@@ -54,7 +48,6 @@ export default defineEcConfig({
     },
   },
 
-  /* Theme */
   themes: ['vitesse-dark', 'vitesse-light'],
   themeCssRoot: ':root',
   themeCssSelector: (theme) =>

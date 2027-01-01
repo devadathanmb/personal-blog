@@ -1,37 +1,18 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-
-  // Astro entry points: config files, plugins, and all pages
+  // For `npx fallow`, which finds dead code and duplicates.
   "entry": [
     "astro.config.ts",
     "unocss.config.ts",
     "ec.config.mjs",
-    "plugins/**/*.ts",
-    "src/content.config.ts",
-    "src/pages/**/*.{astro,mdx}"
+    "plugins/**/*.ts"
   ],
-
-  // public/ files are served by URL, plugins/fonts is read by UnoCSS — never imported
+  // Served by URL, and read by UnoCSS: never imported.
   "ignorePatterns": ["public/**", "plugins/fonts/**"],
-
-  // These packages are consumed outside of TypeScript imports:
-  //   @typescript-eslint/parser / eslint-plugin-jsx-a11y — referenced in ESLint config
-  "ignoreDependencies": ["@typescript-eslint/parser", "eslint-plugin-jsx-a11y"],
-
-  // Don't flag type/interface exports consumed only within the same file (e.g. RepoWithOwner in types.ts)
+  // The build and Stylelint run these.
+  "ignoreDependencies": ["pagefind", "postcss-html"],
   "ignoreExportsUsedInFile": true,
-
-  // usesTags and photoPost are declared with `export const` (required by MDX) and used within
-  // the same template — fallow can't trace MDX template consumption
-  "ignoreExports": [
-    { "file": "src/pages/uses.mdx", "exports": ["usesTags"] },
-    { "file": "src/pages/index.mdx", "exports": ["photoPost"] }
-  ],
-
-  "duplication": {
-    // Report pairs (2 instances) so TocPanel/TocSidebar duplication stays visible
-    "minOccurrences": 2
-  },
-
-  "rules": {}
+  // MDX needs `export const`, also for what only the page itself uses.
+  "ignoreExports": [{ "file": "src/pages/uses.mdx", "exports": ["usesTags"] }],
+  "duplication": { "minOccurrences": 2 }
 }

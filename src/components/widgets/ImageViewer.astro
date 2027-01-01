@@ -1,134 +1,40 @@
 ---
-import type Viewer from 'viewerjs'
-
-interface Props {
-  selector: string
-  options?: Viewer.Options
-  asyncInsert?: boolean
-  tabFocus?: boolean
-}
-
-const {
-  selector,
-  options,
-  asyncInsert = false,
-  tabFocus = false,
-} = Astro.props as Props
+// Opens the pictures of a post in full size on click.
 ---
 
-<image-viewer
-  data-selector={selector}
-  data-options={JSON.stringify(options)}
-  data-async-insert={asyncInsert ? '' : undefined}
-  data-tab-focus={tabFocus ? '' : undefined}
-></image-viewer>
+<image-viewer></image-viewer>
 
 <script>
   import Viewer from 'viewerjs'
   import { lockScroll, unlockScroll } from '~/utils/misc'
 
-  // global default config
-  Viewer.setDefaults({
-    button: false,
-    navbar: 2,
-    title: [
-      2,
-      (img: HTMLImageElement) => {
-        // prevent filling in alt with image URL when empty
-        const fn = img.src.split('/').pop()?.split(/[?#]/)[0]
-        return img.alt && img.alt !== fn ? img.alt : ''
-      },
-    ],
-    toolbar: false,
-    container: 'image-viewer',
-    initialCoverage: 1,
-    transition: false,
-    zIndexInline: 300,
-    filter: (image: HTMLImageElement) => {
-      return (
-        !image.classList.contains('no-zoom') &&
-        image.parentNode?.nodeName !== 'A' &&
-        image.parentNode?.parentNode?.nodeName !== 'A'
-      )
-    },
-  })
-
-  export class ImageViewer extends HTMLElement {
-    #viewer: InstanceType<typeof Viewer> | null = null
-    #mutationObserver: MutationObserver | null = null
-    #lastViewedImage: HTMLImageElement | null = null
+  class ImageViewer extends HTMLElement {
+    #viewer: Viewer | null = null
 
     connectedCallback() {
-      const selector = this.dataset.selector || 'img'
-      const container = document.querySelector(selector) as HTMLElement | null
-      if (!container) return
+      const article = document.querySelector('article')
+      if (!article?.querySelector('img')) return
 
-      let userOptions: Viewer.Options = {}
-      try {
-        if (this.dataset.options) userOptions = JSON.parse(this.dataset.options)
-      } catch (err) {
-        console.error('[ImageViewer] Failed to parse options:', err)
-      }
+      this.#viewer = new Viewer(article, {
+        button: false,
+        navbar: false,
+        title: false,
+        toolbar: false,
+        container: 'image-viewer',
+        initialCoverage: 1,
+        transition: false,
+        zIndexInline: 300,
+        filter: (image: HTMLImageElement) => !image.closest('a'),
+      })
 
-      const initOrUpdateViewer = () => {
-        if (this.#viewer) {
-          this.#viewer.update()
-          return
-        }
-
-        if (container.querySelector('img')) {
-          this.#viewer = new Viewer(container, {
-            ...userOptions,
-            ...(this.hasAttribute('data-tab-focus') && {
-              viewed: ({ detail }) => {
-                this.#lastViewedImage = detail.originalImage
-              },
-              hidden: () => {
-                if (this.#lastViewedImage) {
-                  const el = this.#lastViewedImage.parentNode
-                  if (el?.nodeName === 'FIGURE') {
-                    requestAnimationFrame(() => (el as HTMLElement)?.focus())
-                  }
-                  requestAnimationFrame(() => this.#lastViewedImage?.focus())
-                  this.#lastViewedImage = null
-                }
-              },
-            }),
-          })
-
-          // https://github.com/fengyuanchen/viewerjs/issues/197
-          // @ts-expect-error (ignore)
-          this.#viewer.open = function () {
-            lockScroll()
-          }
-          // @ts-expect-error (ignore)
-          this.#viewer.close = function () {
-            unlockScroll()
-          }
-        }
-      }
-
-      initOrUpdateViewer()
-
-      // watch for future DOM changes
-      if (this.hasAttribute('data-async-insert')) {
-        this.#mutationObserver = new MutationObserver(initOrUpdateViewer)
-        this.#mutationObserver.observe(container, {
-          childList: true,
-        })
-      }
+      // Its own way to keep the page still moves the page:
+      // https://github.com/fengyuanchen/viewerjs/issues/197
+      Object.assign(this.#viewer, { open: lockScroll, close: unlockScroll })
     }
 
     disconnectedCallback() {
-      if (this.#mutationObserver) {
-        this.#mutationObserver.disconnect()
-        this.#mutationObserver = null
-      }
-
-      if (this.#viewer) {
-        this.#viewer.destroy()
-        this.#viewer = null
-      }
+      this.#viewer?.destroy()
+      this.#viewer = null
     }
   }
 

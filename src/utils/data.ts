@@ -2,30 +2,7 @@ import { getCollection } from 'astro:content'
 
 import type { CollectionEntry } from 'astro:content'
 
-/**
- * Ensures that a value is a positive integer.
- */
-function ensurePositiveInteger(value: number, name: string) {
-  if (Number.isInteger(value) && value > 0) return value
-  throw new Error(
-    `'${name}' must be a positive integer. Please check 'src/config.ts' for the correct configuration.`
-  )
-}
-
-/**
- * Parses a tuple of boolean and number.
- */
-export function parseTuple(
-  tuple: boolean | [boolean, number] | undefined,
-  name: string
-) {
-  if (!tuple || !Array.isArray(tuple) || !tuple[0]) return undefined
-  return ensurePositiveInteger(tuple[1], name)
-}
-
-/**
- * Retrieves the minutes read for a post.
- */
+/** `minutesRead` in a post's frontmatter: false for none, a number to set it. */
 export function getMinutesRead(
   minutesRead: number | boolean,
   computedMinutesRead: number
@@ -37,21 +14,17 @@ export function getMinutesRead(
       : computedMinutesRead
 }
 
-/**
- * Retrieves filtered posts from the specified content collection.
- * In production, it filters out draft posts. `pnpm look` builds with them.
- */
+/** Without drafts in production. `pnpm look` builds with them. */
 export async function getFilteredPosts<K extends 'blog' | 'thoughts'>(
   collection: K
 ): Promise<CollectionEntry<K>[]> {
-  return await getCollection(collection, ({ data }) => {
-    return import.meta.env.DEV || !!process.env.DRAFTS || !data.draft
-  })
+  return await getCollection(
+    collection,
+    ({ data }) => import.meta.env.DEV || !!process.env.DRAFTS || !data.draft
+  )
 }
 
-/**
- * Sorts an array of posts by their publication date in descending order.
- */
+/** Newest first. */
 export function getSortedPosts<K extends 'blog' | 'thoughts'>(
   posts: CollectionEntry<K>[]
 ): CollectionEntry<K>[] {

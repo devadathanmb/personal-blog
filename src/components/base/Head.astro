@@ -85,23 +85,20 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
 )
 ---
 
-<!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="generator" content={Astro.generator} />
 
-<!-- Primary Metadata -->
 <title>{pageTitle}</title>
 <meta name="title" content={pageTitle} />
 <meta name="description" content={pageDescription} />
 <meta name="author" content={SITE.author} />
 <meta name="robots" content="index, follow" />
 
-<!-- Color -->
 <meta name="color-scheme" content="" />
 <meta name="theme-color" content="" />
-<!-- Initialize as inline scripts for faster response, avoiding FOUC  -->
+<!-- Inline, or the page would flash in the wrong theme. -->
 <script is:inline data-astro-rerun>
   ;(() => {
     let storedTheme = null
@@ -135,7 +132,6 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   })()
 </script>
 
-<!-- Open Graph & Facebook -->
 <meta property="og:type" content={pubDate ? 'article' : 'website'} />
 <meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={pageTitle} />
@@ -153,17 +149,14 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   </>
 )}
 
-<!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image" />
 <meta property="twitter:url" content={canonicalURL} />
 <meta property="twitter:title" content={pageTitle} />
 <meta property="twitter:description" content={pageDescription} />
 <meta property="twitter:image" content={ogImageURL} />
 
-<!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />
 
-<!-- Icon -->
 <link
   rel="icon"
   type="image/svg+xml"
@@ -180,13 +173,10 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
 <link rel="icon" sizes="32x32" href={withBasePath('/favicon.ico')} />
 <link rel="apple-touch-icon" href={withBasePath('/apple-touch-icon.png')} />
 
-<!-- Manifest -->
 <link rel="manifest" href={withBasePath('/app.webmanifest')} />
 
-<!-- Sitemap -->
 <link rel="sitemap" href={withBasePath('/sitemap-index.xml')} />
 
-<!-- RSS -->
 <link
   rel="alternate"
   type="application/rss+xml"
@@ -194,7 +184,6 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   href={withBasePath('/rss.xml')}
 />
 
-<!-- KaTeX (only on pages that render math) -->
 {hasMath && (
   <link
     rel="stylesheet"
@@ -202,6 +191,5 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   />
 )}
 
-<!-- Google JSON-LD Structured Data -->
 <script is:inline type="application/ld+json" set:html={jsonLd} />
 <ClientRouter />

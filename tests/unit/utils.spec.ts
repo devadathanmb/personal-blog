@@ -142,11 +142,13 @@ test('tags know which others they appear with', () => {
 
 test('contents nest by level and leave out levels that are not listed', () => {
   const heading = (depth: number, text: string) => ({ depth, text, slug: text })
-  const toc = generateToc(
-    [heading(1, 'title'), heading(2, 'a'), heading(3, 'b'), heading(2, 'c')],
-    2,
-    3
-  )
+  const toc = generateToc([
+    heading(1, 'title'),
+    heading(2, 'a'),
+    heading(3, 'b'),
+    heading(6, 'fine print'),
+    heading(2, 'c'),
+  ])
   expect(toc).toMatchObject([
     { text: 'a', children: [{ text: 'b' }] },
     { text: 'c', children: [] },

@@ -2,7 +2,6 @@
 title: Uses
 subtitle: The environment I've slowly assembled over the years.
 description: Hardware, software, services, and tools Devadathan uses daily.
-bgType: sky
 ogImage: true
 ---
 
@@ -20,7 +19,6 @@ export const usesTags = usesData.map((s) => [s.title])
   title={frontmatter.title}
   subtitle={frontmatter.subtitle}
   description={frontmatter.description}
-  bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
     <Fragment slot="article">
@@ -45,7 +43,7 @@ Every tool here solved a problem at some point. The ones that remain are the one
     href="https://github.com/devadathanmb/mac-dotfiles"
     external
     enableNewTabWarning
-    class="inline-flex items-center gap-2 border-b-none!"
+    class="inline-flex items-center gap-2 border-b-none op-85 hover:op-100"
   >
     <div class="i-ph-github-logo-duotone"></div>
     <span>Check out my dotfiles repository</span>

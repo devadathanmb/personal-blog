@@ -30,7 +30,7 @@ import { withBasePath } from '~/utils/path'
 
 <style>
   /* Breaks where the line above it in Footer.astro does. */
-  :global(.prose) .home-links {
+  .home-links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -40,18 +40,18 @@ import { withBasePath } from '~/utils/path'
     line-height: 1.25rem;
     white-space: nowrap;
   }
-  @media (min-width: 50rem) {
-    :global(.prose) .home-links {
+  @media (width >= 800px) {
+    .home-links {
       justify-content: space-between;
       margin-top: 0.5rem;
     }
   }
-  :global(.prose) .home-links a {
+  .home-links a {
     border-bottom: none;
     color: var(--fg);
     transition: color 0.2s ease;
   }
-  :global(.prose) .home-links a:is(:hover, :focus-visible) {
+  .home-links a:is(:hover, :focus-visible) {
     color: var(--accent);
   }
   /* A bigger tap area without moving anything. */
@@ -64,7 +64,7 @@ import { withBasePath } from '~/utils/path'
     gap: 0.6rem;
   }
   /* Side by side they would reach the back-to-top button in the corner. */
-  @media (max-width: 29.99rem) {
+  @media (width < 480px) {
     .webring {
       flex-basis: 100%;
       justify-content: center;

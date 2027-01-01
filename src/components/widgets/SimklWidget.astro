@@ -1,40 +1,34 @@
 ---
 import PillWidget from './PillWidget.astro'
-import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
-const profileUrl = getFeature(FEATURES.simkl)?.profileUrl
-const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.simkl
+const { profileUrl } = FEATURES.simkl
 ---
 
-{profileUrl && (
-  <PillWidget class="simkl-widget">
-    <div slot="icon" id="simkl-icon" class="simkl-icon shrink-0">
-      <div class={ICON_CLASS} />
-      <span class="simkl-live" aria-hidden="true" />
-    </div>
-    <a
-      href={profileUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="pill-widget-link pill-stack"
+<PillWidget class="simkl-widget">
+  <div slot="icon" id="simkl-icon" class="simkl-icon shrink-0">
+    <div class="i-ph-film-slate-duotone shrink-0" />
+  </div>
+  <a
+    href={profileUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="pill-widget-link pill-stack"
+  >
+    <span
+      id="simkl-title"
+      class="pill-primary leading-tight pill-loading truncate"
     >
-      <span
-        id="simkl-title"
-        class="pill-primary leading-tight pill-loading truncate"
-      >
-        Loading...
-      </span>
-      <span
-        id="simkl-meta"
-        class="pill-secondary leading-tight pill-loading truncate"
-      >
-        SIMKL
-      </span>
-    </a>
-  </PillWidget>
-)}
+      Loading...
+    </span>
+    <span
+      id="simkl-meta"
+      class="pill-secondary leading-tight pill-loading truncate"
+    >
+      SIMKL
+    </span>
+  </a>
+</PillWidget>
 
 <style>
   .simkl-icon {

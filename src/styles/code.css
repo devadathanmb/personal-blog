@@ -1,0 +1,46 @@
+/* Expressive Code comes with styles in no layer, so these aren't in one either.
+   `.frame` makes them count for more than its own. The rest is in ec.config.mjs. */
+.expressive-code .frame .copy {
+  align-items: center;
+}
+
+.expressive-code .frame .copy button {
+  width: 2rem;
+  height: 2rem;
+}
+
+.expressive-code .frame .copy button::before {
+  display: none;
+}
+
+.expressive-code .frame .copy button::after {
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.5;
+}
+
+.expressive-code .frame .copy button:is(:hover, :active)::after {
+  opacity: 1;
+}
+
+.expressive-code .frame .copy .feedback {
+  border-width: 0;
+  font-size: 0.875rem;
+}
+
+.expressive-code .frame .gutter .ln {
+  padding-inline: 1ch;
+}
+
+.expressive-code .frame .ec-section summary .code {
+  display: flex;
+  align-items: center;
+}
+
+.expressive-code .frame .ec-section summary svg {
+  display: inline-block;
+}
+
+.expressive-code .frame .collapsible-start .code {
+  height: 1.4em;
+}

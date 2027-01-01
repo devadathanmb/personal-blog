@@ -2,7 +2,6 @@
 title: Now
 subtitle: The projects, ideas, and rabbit holes I'm currently spending time on.
 description: What Devadathan is currently working on, reading, and thinking about.
-bgType: sky
 ogImage: true
 ---
 
@@ -17,10 +16,9 @@ import ProseNote from '~/components/base/ProseNote.astro'
   title={frontmatter.title}
   subtitle={frontmatter.subtitle}
   description={frontmatter.description}
-  bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
-    <div slot="head" class="pill-group slide-enter animate-delay-300!">
+    <div slot="head" class="pill-group slide-enter animate-delay-300">
       <LocationTimeWidget />
       <NowPlaying />
       <GitHubWidget />

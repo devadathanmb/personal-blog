@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { html } from 'satori-html'
-import backgroundBase64 from './base64'
 
-import type { OgBgType } from '../../src/types'
+import { SITE } from '../../src/config'
+import background from './background'
 
 // Embedded as an <img> data URI sized via `style`: satori-html passes
 // width/height attributes through as strings, which Satori rejects, so an
@@ -11,19 +11,14 @@ const logoDataUri = `data:image/svg+xml;base64,${Buffer.from(
   readFileSync('src/assets/logo.svg', 'utf8').replace('currentColor', '#fff')
 ).toString('base64')}`
 
-export const ogImageMarkup = (
-  authorOrBrand: string,
-  title: string,
-  bgType: OgBgType,
-  meta: string
-) => {
-  return html`<div
+export const ogImageMarkup = (title: string, meta: string) =>
+  html`<div
     tw="relative flex justify-center items-center w-full h-full"
     style="font-family: 'Inter'"
   >
     <img
       tw="absolute inset-0 w-full h-full"
-      src="${backgroundBase64[bgType]}"
+      src="${background}"
       alt="open graph"
     />
 
@@ -39,7 +34,7 @@ export const ogImageMarkup = (
       />
 
       <div tw="flex flex-col" style="gap: 14px">
-        <div tw="text-[#858585] text-2.1rem">${authorOrBrand}</div>
+        <div tw="text-[#858585] text-2.1rem">${SITE.author}</div>
         <div
           tw="text-white text-3.4rem leading-tight mr-18"
           style="font-weight: 700"
@@ -50,4 +45,3 @@ export const ogImageMarkup = (
       </div>
     </div>
   </div>`
-}

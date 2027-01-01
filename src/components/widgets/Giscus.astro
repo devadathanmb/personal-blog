@@ -5,21 +5,18 @@
 
 <script>
   import { FEATURES } from '~/config'
-  import { getFeature } from '~/utils/features'
 
   const giscusThemeLight = `${location.origin}/giscus/light.css`
   const giscusThemeDark = `${location.origin}/giscus/dark.css`
 
-  const giscusConfig = getFeature(FEATURES.giscus)
   const giscusTemplateScript = document.createElement('script')
 
   Object.entries({
-    ...giscusConfig,
+    ...FEATURES.giscus,
     ...{
       id: 'giscus-script',
       src: 'https://giscus.app/client.js',
       crossOrigin: 'anonymous',
-      // 'data-loading': 'lazy',
       async: '',
     },
   }).forEach(([key, value]) => {
@@ -39,8 +36,7 @@
   const addGiscusScript = () => {
     if (!document.querySelector('.giscus')) return
 
-    // Always clone a fresh <script> to ensure it executes again;
-    // reused or previously inserted scripts won't run
+    // A script that has run once doesn't run again, but a copy does.
     const clonedScript = giscusTemplateScript.cloneNode(
       true
     ) as HTMLScriptElement

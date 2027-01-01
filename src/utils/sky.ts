@@ -1,6 +1,3 @@
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
-
 import type { CloudLight } from '~/utils/clouds'
 import type { CurrentWeather } from '~/utils/weather'
 
@@ -380,9 +377,4 @@ export function getCover({
   const isPartly = code === 1 || code === 2
   const least = rain ? 0.7 + rain * 0.3 : isPartly ? PARTLY : 0
   return Math.max(least, cloudCover / 100)
-}
-
-export function getHomeCoords(): { lat: number; lon: number } | null {
-  const home = getFeature(FEATURES.location)
-  return home && { lat: home.lat, lon: home.lon }
 }
