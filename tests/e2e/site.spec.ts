@@ -550,15 +550,12 @@ for (const width of [320, 390, 768])
     await expect(button).toBeVisible()
     const corner = (await button.boundingBox())!
     const lines = new Map<number, { left: number; right: number }>()
-    for (const part of [
-      '.footer-copyright',
-      '.footer-built',
-      '.footer-commit',
-    ]) {
-      // The words themselves: a box can be wider than what it holds.
-      const { left, right, middle } = await page
-        .locator(part)
-        .evaluate((el) => {
+    // All at once, as the page above can still change height and move them.
+    const parts = await page
+      .locator('.footer-copyright, .footer-built, .footer-commit')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          // The words themselves: a box can be wider than what it holds.
           const boxes = [...el.childNodes]
             .filter(
               (node) =>
@@ -582,6 +579,9 @@ for (const width of [320, 390, 768])
             middle: Math.round((top + bottom) / 2),
           }
         })
+      )
+    expect(parts).toHaveLength(3)
+    for (const { left, right, middle } of parts) {
       expect(right).toBeLessThan(corner.x)
       const line = lines.get(middle)
       lines.set(middle, {
@@ -1144,6 +1144,81 @@ test('a long song that follows a short one lets the page glide down', async ({
     .toBeCloseTo(parseFloat(to!.height), 0)
 })
 
+for (const [path, part, start, artist] of [
+  ['/', 'day-arc .readout', null, 'Coldplay'],
+  ['/', 'day-arc .readout', 'Yellow', 'Many a singer, '.repeat(9)],
+  ['/now/', '.now-playing-widget', 'Yellow', 'Many a singer, '.repeat(9)],
+] as const)
+  test(`a song glides in on ${path} after ${start ?? 'none'}, never over what is below it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 1000 })
+    let title: string | null = start
+    // Every glide stops halfway, to be looked at.
+    await page.addInitScript((part) => {
+      const { animate } = Element.prototype
+      Element.prototype.animate = function (keyframes, options) {
+        const animation = animate.call(this, keyframes, options)
+        if (this.matches(part)) {
+          animation.pause()
+          animation.currentTime = 300
+          Object.assign(window, { glide: animation })
+        }
+        return animation
+      }
+    }, part)
+    await page.clock.install()
+    await page.route('https://api.listenbrainz.org/**', (route) =>
+      title
+        ? route.fulfill({
+            json: {
+              payload: {
+                listens: [
+                  {
+                    track_metadata: {
+                      track_name: title,
+                      artist_name: title === start ? 'Coldplay' : artist,
+                    },
+                  },
+                ],
+              },
+            },
+          })
+        : route.abort()
+    )
+    await page.goto(path)
+    const row = page.locator(part)
+    if (start) await expect(row).toContainText(start)
+    else await expect(page.locator('day-arc')).toHaveAttribute('data-songless')
+    // The arrival itself is a glide as well: let it end.
+    const end = () =>
+      page.evaluate(() => {
+        const { glide } = window as unknown as { glide?: Animation }
+        glide?.finish()
+        Object.assign(window, { glide: undefined })
+      })
+    await end()
+    const before = (await row.boundingBox())!.height
+
+    title = 'The next one'
+    await expect(async () => {
+      await page.clock.runFor(8000)
+      await expect(row).toContainText('The next one', { timeout: 200 })
+    }).toPass({ intervals: [20], timeout: 10_000 })
+    const halfway = (await row.boundingBox())!.height
+    const isCovered = await row.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el.querySelector('.song-when')!)
+      const { left, top, height } = range.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(left + 20, top + height / 2))
+    })
+    await end()
+    const after = (await row.boundingBox())!.height
+    expect(after).toBeGreaterThan(before + 20)
+    expect(halfway).toBeCloseTo((before + after) / 2, 0)
+    expect(isCovered).toBe(false)
+  })
+
 test('without a song or the weather there is no hole, and the time stays put', async ({
   page,
 }) => {
@@ -1160,8 +1235,9 @@ const TWELVE = [
   ...['One', 'Two', 'Three', 'Four', 'Five', 'Six'],
   ...['Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'],
 ]
-/** Names of every shape: they come from YouTube and phones as they are. */
-const SONGS: [title: string, artist: string][] = [
+/** Names of every shape: they come from YouTube and phones as they are. Some are shown
+    without what an upload added to them. */
+const SONGS: [title: string, artist: string, shown?: [string, string]][] = [
   ['Kanninima Neele', 'Gopi Sundar, Shreya Ghoshal, Narayanan Example'],
   ['Yellow', 'Coldplay'],
   ['7', 'U2'],
@@ -1177,8 +1253,9 @@ const SONGS: [title: string, artist: string][] = [
   [
     'Kanninima Neele - Official Video Song | Film Name | Actor One, Actor Two | 4K Remastered',
     'Some Music Label Malayalam',
+    ['Kanninima Neele', 'Some Music Label Malayalam'],
   ],
-  ['Punchiri Thanjum', 'Bijibal - Topic'],
+  ['Punchiri Thanjum', 'Bijibal - Topic', ['Punchiri Thanjum', 'Bijibal']],
   [
     'A very long live version title (Live at the Royal Albert Hall, London, 2011) [Remastered 2021]',
     'Adele',
@@ -1281,11 +1358,11 @@ for (const [path, parts] of [
         // shorter than the 10 seconds after which a request is given up.
         await expect(async () => {
           await page.clock.runFor(8000)
-          const start = song[0].slice(0, 20).trim()
+          const start = (song[2] ?? song)[0].slice(0, 20).trim()
           expect(await site.locator(parts.title).textContent()).toContain(start)
         }).toPass({ intervals: [20], timeout: 10_000 })
         const found = await site.evaluate(
-          ({ parts, song, isAbsurd, playing, sizes }) => {
+          ({ parts, song, shown, isAbsurd, playing, sizes }) => {
             const find = (part: string) =>
               document.querySelector<HTMLElement>(part)!
             const problemsAt = ([width, text]: [number, number]) => {
@@ -1374,13 +1451,13 @@ for (const [path, parts] of [
               )
 
               // Cut by a box, or by us.
-              for (const [name, el, shown, whole] of [
-                ['title', title, title.textContent!, song[0]],
+              for (const [name, el, inPage, whole] of [
+                ['title', title, title.textContent!, shown[0]],
                 [
                   'artist',
                   line,
                   names.map((el) => el.textContent).join(' '),
-                  song[1],
+                  shown[1],
                 ],
               ] as const) {
                 let box: HTMLElement | null = el
@@ -1392,7 +1469,7 @@ for (const [path, parts] of [
                       `${name} cut off`
                     )
                 const isWhole =
-                  shown.replaceAll('\u200b', '').trim() === whole.trim()
+                  inPage.replaceAll('\u200b', '').trim() === whole.trim()
                 check(isWhole || isAbsurd, `${name} not whole`)
               }
 
@@ -1412,6 +1489,7 @@ for (const [path, parts] of [
           },
           {
             ...{ parts, song, playing, sizes },
+            shown: song[2] ?? ([song[0], song[1]] as const),
             isAbsurd: song[0].length > ABSURD,
           }
         )
