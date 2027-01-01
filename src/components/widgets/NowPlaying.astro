@@ -19,14 +19,13 @@ const username = getFeature(FEATURES.nowPlaying)?.username
         rel="noopener noreferrer"
         class="pill-primary leading-tight pill-loading"
       >
-        <span>Loading...</span>
+        <span dir="auto">Loading...</span>
       </a>
       <div
-        id="np-artist-time"
-        class="pill-secondary leading-tight pill-loading"
+        id="np-artist"
+        class="song-by pill-secondary leading-tight pill-loading"
       >
-        <span id="np-artist">ListenBrainz</span>
-        <span id="np-status"></span>
+        ListenBrainz
       </div>
     </div>
   </PillWidget>
@@ -35,7 +34,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 <style>
   .np-icon {
     justify-content: center;
-    width: 1.75rem;
+    width: 1.8rem;
+    margin-top: 0.25rem;
     font-size: 1.375rem;
   }
   /* The weather is right above: pass between the two. */
@@ -46,25 +46,19 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     }
   }
 
-  #np-artist-time {
-    display: flex;
-    white-space: nowrap;
+  /* Names wrap like any other text, beside an icon that stays with the first two
+     lines. With two, all of it sits where the neighbours have theirs. */
+  .now-playing-widget {
+    align-items: flex-start;
+    padding-block: 0.75rem;
   }
-  #np-artist {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .now-playing-widget .pill-stack {
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
-  #np-status:not(:empty)::before {
-    content: '•';
-    margin-inline: 0.4em;
-  }
-
   #np-track {
     align-self: flex-start;
     max-width: 100%;
-    white-space: nowrap;
-    overflow: clip;
-    text-overflow: ellipsis;
   }
   #np-track:focus-visible {
     outline: 2px solid var(--accent);
@@ -72,7 +66,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     border-radius: 2px;
     color: var(--accent);
   }
+  /* While it plays, a long title keeps to one line and glides along it once. */
   @media (prefers-reduced-motion: no-preference) {
+    #np-track[data-playing] {
+      overflow: clip;
+      white-space: nowrap;
+    }
     #np-track[data-playing] span {
       display: block;
       width: max-content;
@@ -90,8 +89,14 @@ const username = getFeature(FEATURES.nowPlaying)?.username
 </style>
 
 <script>
-  import { fetchRecentTrack, getCachedTrack } from '~/utils/listenbrainz'
-  import { getRelativeTime } from '~/utils/datetime'
+  import {
+    fetchRecentTrack,
+    getCachedTrack,
+    getShownTitle,
+    writeSongBy,
+  } from '~/utils/listenbrainz'
+
+  import { glideHeight } from '~/utils/motion'
 
   import type { Track } from '~/utils/listenbrainz'
 
@@ -162,7 +167,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
         trackEl.textContent = 'Nothing recent'
       return
     }
-    showTrack(widget, track)
+    glideHeight(widget, () => showTrack(widget, track))
   }
 
   function stopLoading(widget: HTMLElement) {
@@ -179,13 +184,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     link.title = track.title
     link.toggleAttribute('data-playing', isPlaying)
     const label = link.querySelector('span')!
-    if (label.textContent !== track.title) label.textContent = track.title
+    const title = getShownTitle(track)
+    if (label.textContent !== title) label.textContent = title
 
     const artist = widget.querySelector<HTMLElement>('#np-artist')!
-    artist.textContent = track.artist
+    writeSongBy(artist, track)
     artist.title = track.artist
-    widget.querySelector('#np-status')!.textContent =
-      track.playedAt === null ? 'Now playing' : getRelativeTime(track.playedAt)
 
     widget
       .querySelector('music-icon')

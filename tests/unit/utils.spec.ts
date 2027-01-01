@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import type { CollectionEntry } from 'astro:content'
 
 import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
-import { fetchRecentTrack } from '~/utils/listenbrainz'
+import { fetchRecentTrack, getShownTitle } from '~/utils/listenbrainz'
 import { getOgImageName } from '~/utils/og'
 import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
 import { getNewYear } from '~/utils/shooting-stars'
@@ -32,6 +32,42 @@ test('dates are the day it was for the author, wherever the build runs', () => {
   const newYear = new Date('2026-01-01T01:30:00+05:30')
   expect(formatDate(newYear)).toBe('Jan 1, 2026')
   expect(getYear(newYear)).toBe('2026')
+})
+
+test('a title loses what an upload adds to it, and nothing else', () => {
+  const show = (title: string, artist = 'Somebody') =>
+    getShownTitle({ title, artist, url: '', playedAt: null })
+  for (const [title, shown, artist] of [
+    ['Fireflies (OFFICIAL MUSIC VIDEO)', 'Fireflies'],
+    ['Yellow [Official Video] [4K]', 'Yellow'],
+    [
+      'Love Me Now (Official Video) (feat. Zoe Wees)',
+      'Love Me Now (feat. Zoe Wees)',
+    ],
+    ['Nilamalare Video Song | Diamond Necklace | Vidyasagar', 'Nilamalare'],
+    ['ഞാൻ | Video Song HD | Anwar | Prithviraj', 'ഞാൻ'],
+    ['Oru Kinnaraganam HD 1080p | Dileep , Gajala', 'Oru Kinnaraganam'],
+    ['Rathinamo - Official Music Video | Vidhu |TamilIndie', 'Rathinamo'],
+    ['Nostalgia (VISUALIZER) #stutterhouse #vibez', 'Nostalgia'],
+    ['Talwiinder - Gallan 4 (Lyrical Video)', 'Gallan 4', 'Talwiinder'],
+    // The film comes first: all of it stays, as it is not sure which is the song.
+    [
+      'Shikkari Shambhu | Thaaram Video Song | Santhosh Varma',
+      'Shikkari Shambhu | Thaaram | Santhosh Varma',
+    ],
+  ] as const)
+    expect(show(title, artist)).toBe(shown)
+  for (const title of [
+    'Minungum Minnaminunge (Duet Version)',
+    'Angu Vaana Konilu (From "ARM")',
+    'Teri Meri - Reprise',
+    'Yellow (Live) [Remastered 2021]',
+    'Yellow (Live | Acoustic)',
+    // Songs that are called this.
+    ...['Video', 'Video Song', 'Video Games', 'Audio', 'Love Song', '#1'],
+    'Shikkari Shambhu | Thaaram Song Ft Sreejith Edavana | Santhosh Varma',
+  ])
+    expect(show(title)).toBe(title)
 })
 
 test('a clock that runs behind does not put things in the future', () => {

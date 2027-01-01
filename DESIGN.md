@@ -99,9 +99,10 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
   and boxes in a row are equally tall. ✓
 - **Live facts on Now**: `PillWidget.astro`. One box, two by two, or a row each on
   phones. A title over a detail, with an icon on the left. ✓
-- **Weather and song under the arc**: two lines each, always, one at each edge of the
-  text with its icon outermost. A name that is too long ends in "…"; "Now playing"
-  never does. On phones they stack, both from the left. ✓
+- **Weather and song under the arc**: one at each edge of the text with its icon
+  outermost. On phones they stack, both from the left. The names in a song are there in
+  full, on as many lines as they need, and "Now playing" stays in one piece after them.
+  Only an absurd name ends in "…". ✓
 - **The song on the homepage and on Now**: `MusicIcon.astro`. A record while it
   plays, two notes once it is over.
 - **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
@@ -148,7 +149,7 @@ Look at the page, not just the code, and ask of what you changed:
   text column. An edge that depends on how long a name is shares none.
 - **What if the words are longer, or fewer?** Try the shortest and the longest real ones
   (`--song`), in every state, and the widths between phone and desktop. Nothing may
-  jump, wrap into one line more or leave a hole.
+  jump, lose words or leave a hole.
 - **Does it hold while it moves?** `--film` it, from the moment the page arrives.
 - **What can go?** One good idea beats five. If you have to explain it, take it out.
   When something looks wrong, removing it comes before turning it down.
