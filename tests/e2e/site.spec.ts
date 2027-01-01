@@ -1524,3 +1524,38 @@ for (const width of [320, 412, 1280])
     expect(box.width / box.height).toBeCloseTo(width < 640 ? 3 / 2 : 21 / 9, 1)
     await expect(photo).not.toHaveCSS('border-radius', '0px')
   })
+
+test('the logo is written, erased and written again, across pages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.clock.install()
+  await page.goto('/blog/')
+  const letters = page.locator('.logo-fill')
+  const strokes = page.locator('.logo-strokes path:visible')
+  // Looked at once each time, as the clock goes on while a check waits.
+  const isFilled = () =>
+    letters.evaluate((path) => getComputedStyle(path).opacity === '1')
+  await page.clock.runFor(7000)
+  expect(await isFilled()).toBe(true)
+
+  // The next page has the same logo, and doesn't start over.
+  await page.locator('.main-nav a[href="/uses/"]').first().click()
+  await expect(page).toHaveURL(/\/uses\/$/)
+  expect(await isFilled()).toBe(true)
+
+  // It is erased, and written again.
+  let erased = false
+  for (let i = 0; i < 40 && !erased; i++) {
+    await page.clock.runFor(250)
+    erased = (await strokes.count()) === 0
+  }
+  expect(erased).toBe(true)
+  await page.clock.runFor(7500)
+  expect(await isFilled()).toBe(true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.runFor(8000)
+  expect(await isFilled()).toBe(true)
+  expect(await strokes.count()).toBe(0)
+})

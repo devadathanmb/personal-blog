@@ -299,7 +299,7 @@ async function open(browser: Browser, { width, theme }: View) {
     await page.addInitScript(() => {
       const sheet = new CSSStyleSheet()
       sheet.replaceSync(
-        '.logo-svg > g { display: none } .logo-fill { opacity: 1 !important }'
+        '.logo-svg > g { display: none } .logo-fill { opacity: 1 !important; mask: none !important }'
       )
       document.adoptedStyleSheets.push(sheet)
     })
