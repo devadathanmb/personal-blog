@@ -1,56 +1,32 @@
 ---
 import TocItem from '~/components/toc/TocItem.astro'
-import Link from '~/components/base/Link.astro'
 import { generateToc } from '~/utils/toc'
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
 import type { MarkdownHeading } from 'astro'
 
-type Props =
-  | {
-      headings: MarkdownHeading[]
-      anchors?: never
-      style?: string
-    }
-  | {
-      anchors: string[]
-      headings?: never
-      style?: string
-    }
+interface Props {
+  headings: MarkdownHeading[]
+}
 
-const { headings = [], anchors = [], style } = Astro.props
-
-const toc = getFeature(FEATURES.toc)
-if (!toc) return
-const { minHeadingLevel, maxHeadingLevel, displayPosition, displayMode } = toc
-const specHeadings = generateToc(headings, minHeadingLevel, maxHeadingLevel)
+const { headings } = Astro.props
 ---
 
-<!-- Greater than or equal to 1128px -->
 <nav
   id="toc-sidebar"
   class="flex flex-col w-15.625rem max-h-[74vh] overflow-hidden
-    op-0 op-transition-700 text-sm
-    data-[display-mode=always]:op-90
-    [.prose:hover_&[data-display-mode=content]]:op-90
-    group-hover/content:data-[display-mode=content]:op-90
-    data-[display-mode=hover]:hover:op-90"
+    op-0 op-transition-700 [.prose:hover_&]:op-90 text-sm"
   aria-label="Table of contents"
-  data-position={displayPosition}
-  data-display-mode={displayMode}
-  {style}
 >
-  <Link
+  <a
     href="#skip-toc"
-    class="sr-only focus:(not-sr-only fixed start-1 top-1.5 op-20)"
+    class="sr-only focus:(not-sr-only fixed start-1 top-1.5 border-b)"
   >
     Skip toc
-  </Link>
+  </a>
   <ul class="h-full first-of-type:mt--2 overflow-y-auto">
-    {!!specHeadings.length &&
-      specHeadings.map((heading) => <TocItem {heading} />)}
-    {!!anchors.length && <TocItem {anchors} />}
+    {generateToc(headings).map((heading) => (
+      <TocItem {heading} />
+    ))}
   </ul>
   <div id="skip-toc" class="hidden"></div>
 </nav>

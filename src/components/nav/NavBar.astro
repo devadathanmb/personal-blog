@@ -1,93 +1,88 @@
 ---
 import LogoButton from '~/components/widgets/LogoButton.astro'
 import RssLink from '~/components/widgets/RssLink.astro'
-import NavItems from '~/components/nav/NavItems.astro'
+import SearchSwitch from '~/components/widgets/SearchSwitch.astro'
+import ThemeSwitch from '~/components/widgets/ThemeSwitch.astro'
+import Divider from '~/components/base/Divider.astro'
 import NavItem from '~/components/nav/NavItem.astro'
 import NavSwitch from '~/components/nav/NavSwitch.astro'
 
 import { UI } from '~/config'
 
-const { navBarLayout, internalNavs, socialLinks } = UI
-const { left, right, mergeOnMobile } = navBarLayout
-
-for (const item of new Set(left)) {
-  if (new Set(right).has(item)) {
-    throw new Error(
-      `Duplicate '${item}' found in both 'UI.navBarLayout.left' and 'UI.navBarLayout.right'.`
-    )
-  }
-}
+const { internalNavs, socialLinks } = UI
 ---
 
-<header
-  class={`flex items-center gap-6 p-[1.75rem_2rem_2rem] text-gray-900 dark:text-gray-200 ${mergeOnMobile ? 'lt-md:px-7' : 'lt-md:(px-6 gap-3)'}`}
->
+<header class="flex items-center gap-6 p-[1.75rem_2rem_2rem] lt-md:px-7 text-gray-900 dark:text-gray-200">
   <LogoButton />
   <nav
-    class={`main-nav flex items-center gap-4.8 lt-md:gap-6.4 w-full lt-md:justify-end
-    ${left.length !== 0 ? (right.length !== 0 ? 'justify-between' : '') : 'justify-end'}`}
+    class="main-nav flex items-center justify-end gap-4.8 lt-md:gap-6.4 w-full"
     aria-label="Main menu"
   >
-    {left.length !== 0 && (
-      <div
-        class={`grid grid-flow-col items-center gap-4.8 print:op-0 ${mergeOnMobile ? '' : 'lt-md:(gap-3)'}`}
-      >
-        <NavItems items={left} {mergeOnMobile} />
-      </div>
-    )}
-    {right.length !== 0 && (
-      <div
-        class={`grid grid-flow-col items-center gap-4.8 lt-md:gap-6.4 print:op-0
-              ${!right.includes('themeButton') && !right.includes('searchButton') && 'lt-md:hidden'}
-              ${mergeOnMobile ? '' : 'lt-md:(gap-3)'}`}
-      >
-        <NavItems items={right} {mergeOnMobile} />
-      </div>
-    )}
-    {mergeOnMobile && (
-      <NavSwitch>
-        <Fragment slot="text">
-          {internalNavs.length !== 0 &&
-            internalNavs.map((item) => (
-              <NavItem
-                type="internal"
-                {item}
-                {mergeOnMobile}
-                mobileItemType="text"
-              />
-            ))}
-          {socialLinks.length !== 0 &&
-            socialLinks.map((item) => (
-              <NavItem
-                type="social"
-                {item}
-                {mergeOnMobile}
-                mobileItemType="text"
-              />
-            ))}
-        </Fragment>
-        <Fragment slot="icon">
-          {internalNavs.length !== 0 &&
-            internalNavs.map((item) => (
-              <NavItem
-                type="internal"
-                {item}
-                {mergeOnMobile}
-                mobileItemType="icon"
-              />
-            ))}
-          {socialLinks.length !== 0 &&
-            socialLinks.map((item) => (
-              <NavItem
-                type="social"
-                {item}
-                {mergeOnMobile}
-                mobileItemType="icon"
-              />
-            ))}
-          <RssLink />
-        </Fragment>
-      </NavSwitch>
-    )}
+    <div class="grid grid-flow-col items-center gap-4.8 lt-md:gap-6.4 print:op-0">
+      {internalNavs.map((item) => (
+        <NavItem {item} class="menu-item lt-md:hidden" />
+      ))}
+      <Divider class="lt-md:hidden" />
+      {socialLinks.map((item) => (
+        <NavItem {item} class="menu-item lt-md:hidden" />
+      ))}
+      <Divider class="lt-md:hidden" />
+      <SearchSwitch />
+      <ThemeSwitch />
+      <RssLink class="menu-item lt-md:hidden" />
+    </div>
+    <NavSwitch>
+      <Fragment slot="text">
+        {internalNavs.map((item) => (
+          <li>
+            <NavItem {item} />
+          </li>
+        ))}
+      </Fragment>
+      <Fragment slot="icon">
+        {socialLinks.map((item) => (
+          <NavItem {item} class="block" />
+        ))}
+        <RssLink />
+      </Fragment>
+    </NavSwitch>
   </nav>
 </header>
+
+<style>
+  .main-nav :global([aria-current='page']) {
+    color: var(--accent);
+  }
+
+  /* Phosphor's lines are finer than the words beside them, so a little bigger. */
+  .main-nav :global(.menu-item > div) {
+    display: block;
+    font-size: 1.125em;
+  }
+
+  /* The menu answers the pointer: words and icons turn the sky's color, and icons
+     rise a little. */
+  .main-nav :global(.menu-item) {
+    transition:
+      color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .main-nav :global(.menu-item:focus-visible) {
+    color: var(--accent);
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .main-nav :global(.menu-item:hover) {
+      color: var(--accent);
+      opacity: 1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .main-nav :global(.menu-item > div) {
+        transition: translate 0.2s ease;
+      }
+      .main-nav :global(.menu-item:hover > div) {
+        translate: 0 -2px;
+      }
+    }
+  }
+</style>

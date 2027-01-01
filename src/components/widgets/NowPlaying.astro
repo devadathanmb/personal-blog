@@ -2,34 +2,31 @@
 import MusicIcon from './MusicIcon.astro'
 import PillWidget from './PillWidget.astro'
 import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
-const username = getFeature(FEATURES.nowPlaying)?.username
+const { username } = FEATURES.listenbrainz
 ---
 
-{username && (
-  <PillWidget class="now-playing-widget" data-username={username}>
-    <MusicIcon slot="icon" class="np-icon" />
+<PillWidget class="now-playing-widget" data-username={username}>
+  <MusicIcon slot="icon" class="np-icon" />
 
-    <div class="pill-stack">
-      <a
-        id="np-track"
-        href={`https://listenbrainz.org/user/${username}/`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="pill-primary leading-tight pill-loading"
-      >
-        <span dir="auto">Loading...</span>
-      </a>
-      <div
-        id="np-artist"
-        class="song-by pill-secondary leading-tight pill-loading"
-      >
-        ListenBrainz
-      </div>
+  <div class="pill-stack">
+    <a
+      id="np-track"
+      href={`https://listenbrainz.org/user/${username}/`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="pill-primary leading-tight pill-loading"
+    >
+      <span dir="auto">Loading...</span>
+    </a>
+    <div
+      id="np-artist"
+      class="song-by pill-secondary leading-tight pill-loading"
+    >
+      ListenBrainz
     </div>
-  </PillWidget>
-)}
+  </div>
+</PillWidget>
 
 <style>
   .np-icon {
@@ -39,7 +36,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     font-size: 1.375rem;
   }
   /* The weather is right above: pass between the two. */
-  @media (max-width: 47.99rem) {
+  @media (width < 768px) {
     .np-icon {
       --rise: 18;
       --lean: 72;
@@ -160,9 +157,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     if (!track) {
       stopLoading(widget)
       const trackEl = widget.querySelector('#np-track span')
-      // First fetch failed: replace the placeholder so "Loading..." can't
-      // become the pill's permanent text. Later interval failures keep
-      // whatever track was last shown.
+      // Or it would say "Loading..." for good. Later on, the last track stays.
       if (trackEl?.textContent?.trim() === 'Loading...')
         trackEl.textContent = 'Nothing recent'
       return

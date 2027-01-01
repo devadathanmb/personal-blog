@@ -1,7 +1,6 @@
 :root {
   --c-bg: #fff;
   --c-scrollbar: #ddd;
-  --c-scrollbar-hover: #bbb;
   --c-text: #000;
   /* Follows the sky (Sky.astro); grey until it is known. */
   --accent: var(--sky-accent-light, #666);
@@ -10,7 +9,6 @@
 :root.dark {
   --c-bg: #050505;
   --c-scrollbar: #222;
-  --c-scrollbar-hover: #444;
   --c-text: #fff;
   --accent: var(--sky-accent-dark, #aaa);
 }
@@ -30,47 +28,6 @@ body {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-#nav-panel a[aria-current='page'],
-nav a[aria-current='page'] {
-  color: var(--accent);
-}
-
-/* Phosphor's lines are finer than the words beside them, so a little bigger. */
-.main-nav :is(a, button):not(.sheet *) > div {
-  display: block;
-  font-size: 1.125em;
-}
-
-/* The menu answers the pointer: words and icons turn the sky's color, and icons
-   rise a little. The sheets opened from it have hover styles of their own. */
-.main-nav :is(a, button):not(.sheet *) {
-  transition:
-    color 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.main-nav :is(a, button):focus-visible:not(.sheet *) {
-  color: var(--accent);
-  opacity: 1 !important;
-}
-
-@media (hover: hover) {
-  .main-nav :is(a, button):hover:not(.sheet *) {
-    color: var(--accent);
-    opacity: 1 !important;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .main-nav :is(a, button):not(.sheet *) > div {
-      transition: translate 0.2s ease;
-    }
-
-    .main-nav :is(a, button):hover:not(.sheet *) > div {
-      translate: 0 -2px;
-    }
-  }
-}
-
 :focus-visible:not(input) {
   outline: 2px solid transparent;
   outline-offset: 2px;
@@ -84,8 +41,8 @@ summary::-webkit-details-marker {
   display: none;
 }
 
-/* Small headings over a group: years, "Recently", "Computers", "Older". Sized
-   for `.prose h2` too, which the years are. */
+/* Small headings over a group: years, "Recently", "Computers", "Older". With
+   `.prose`, or the years would look like its other h2s. */
 .prose .group-label {
   color: var(--accent);
   font-family:
@@ -99,7 +56,7 @@ summary::-webkit-details-marker {
 
 /* Post titles in every list, with an underline in the sky's color on hover. */
 .post-link-title {
-  color: var(--fg-deeper);
+  color: var(--c-text);
   font-weight: 400;
   text-decoration: underline 1px transparent;
   text-underline-offset: 0.25em;
@@ -179,7 +136,7 @@ a:focus-visible .post-link-title {
   scale: 1.6;
 }
 
-/* NProgress */
+/* The line across the top while a page loads. */
 #nprogress {
   pointer-events: none;
 }
@@ -197,29 +154,18 @@ a:focus-visible .post-link-title {
   opacity: 0.75;
 }
 
-/* Scrollbar */
-@supports (scrollbar-width: auto) {
-  * {
-    scrollbar-width: auto;
-  }
-
-  #search-results,
-  #nav-panel,
-  #toc-panel,
-  #tag-panel,
-  #toc-sidebar > ul,
-  #tag-sidebar > div {
-    scrollbar-width: none;
-  }
+* {
+  scrollbar-color: var(--c-scrollbar) var(--c-bg);
 }
 
-@supports (scrollbar-color: auto) {
-  * {
-    scrollbar-color: var(--c-scrollbar) var(--c-bg);
-  }
+.sheet,
+#search-results,
+#toc-sidebar > ul,
+#tag-sidebar > div {
+  scrollbar-width: none;
 }
 
-/* Slide Enter Animation */
+/* ── Parts of a page rise into place one after another ── */
 @keyframes slide-enter {
   0% {
     translate: 0 10px;
@@ -233,56 +179,43 @@ a:focus-visible .post-link-title {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body:not([data-no-sliding]) .slide-enter,
-  body:not([data-no-sliding])
-    .slide-enter-content
-    > *:not(.desktop-aside):not(#mobile-control) {
-    --enter-initial: 0ms;
-    --enter-stage: 0;
-    animation: slide-enter 1s both 1;
-    /* Stagger is capped at stage 9: on content-heavy pages everything past
-       the fold enters together instead of trickling in for seconds. */
-    animation-delay: calc(
-      var(--enter-initial) + var(--enter-step) * min(var(--enter-stage), 9)
-    );
+  .slide-enter,
+  .slide-enter-content > :not(.desktop-aside, #mobile-control) {
+    animation: slide-enter 1s both;
+    animation-delay: calc(60ms * min(var(--enter-stage, 0), 9));
   }
 
-  .slide-enter-content > *:nth-child(1) {
-    --enter-stage: 1 !important;
+  /* All from the ninth on come together, or a long page would trickle in. */
+  .slide-enter-content > * {
+    --enter-stage: 9;
   }
-  .slide-enter-content > *:nth-child(2) {
-    --enter-stage: 2 !important;
+  .slide-enter-content > :nth-child(1) {
+    --enter-stage: 1;
   }
-  .slide-enter-content > *:nth-child(3) {
-    --enter-stage: 3 !important;
+  .slide-enter-content > :nth-child(2) {
+    --enter-stage: 2;
   }
-  .slide-enter-content > *:nth-child(4) {
-    --enter-stage: 4 !important;
+  .slide-enter-content > :nth-child(3) {
+    --enter-stage: 3;
   }
-  .slide-enter-content > *:nth-child(5) {
-    --enter-stage: 5 !important;
+  .slide-enter-content > :nth-child(4) {
+    --enter-stage: 4;
   }
-  .slide-enter-content > *:nth-child(6) {
-    --enter-stage: 6 !important;
+  .slide-enter-content > :nth-child(5) {
+    --enter-stage: 5;
   }
-  .slide-enter-content > *:nth-child(7) {
-    --enter-stage: 7 !important;
+  .slide-enter-content > :nth-child(6) {
+    --enter-stage: 6;
   }
-  .slide-enter-content > *:nth-child(8) {
-    --enter-stage: 8 !important;
+  .slide-enter-content > :nth-child(7) {
+    --enter-stage: 7;
   }
-  .slide-enter-content > *:nth-child(9) {
-    --enter-stage: 9 !important;
-  }
-  /* Everything from the 10th child on shares one stage (the delay calc caps
-     at 9 anyway) — this also keeps children past the old hard-coded 20th from
-     popping in with no delay at all. */
-  .slide-enter-content > *:nth-child(n + 10) {
-    --enter-stage: 10 !important;
+  .slide-enter-content > :nth-child(8) {
+    --enter-stage: 8;
   }
 }
 
-/* View Transition API */
+/* ── The new theme spreads over the old one: ThemeSwitch.astro ── */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -305,7 +238,7 @@ a:focus-visible .post-link-title {
   z-index: 1;
 }
 
-/* Panel Animation */
+/* ── Panels ── */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -325,16 +258,15 @@ a:focus-visible .post-link-title {
 }
 
 .fade-in {
-  animation: fade-in var(--fade-in-duration, 0.3s) forwards;
+  animation: fade-in 0.3s forwards;
 }
 
 .fade-out {
-  animation: fade-out var(--fade-out-duration, 0.3s) forwards;
+  animation: fade-out 0.3s forwards;
 }
 
-/* Sheets: the menu, tags and contents rise from the bottom of the screen, near
-   the thumb. Search comes down from the top instead, or the phone's keyboard
-   would cover it. All of them are tinted by the sky. */
+/* A box over the page, tinted by the sky. On phones the menu, tags and contents
+   rise from the bottom of the screen, near the thumb. */
 .sheet {
   --sheet-tint: var(--sky-top-light, transparent);
   color: var(--c-text);
@@ -384,18 +316,6 @@ a:focus-visible .post-link-title {
   }
 }
 
-@keyframes sheet-top-in {
-  from {
-    translate: 0 -100%;
-  }
-}
-
-@keyframes sheet-top-out {
-  to {
-    translate: 0 -100%;
-  }
-}
-
 .sheet-bottom.fade-in {
   animation: sheet-bottom-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -404,61 +324,8 @@ a:focus-visible .post-link-title {
   animation: sheet-bottom-out 0.24s cubic-bezier(0.32, 0, 0.67, 0) forwards;
 }
 
-@media (max-width: 1127.9px) {
-  #search-panel {
-    inset: 0 0 auto;
-    width: 100%;
-    max-width: 40rem;
-    max-height: 80svh;
-    margin-inline: auto;
-    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
-    border-width: 0 0 1px;
-    border-radius: 0 0 1.25rem 1.25rem;
-    transform: none;
-  }
-
-  #search-panel.fade-in {
-    animation: sheet-top-in 0.38s cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
-  #search-panel.fade-out {
-    animation: sheet-top-out 0.24s cubic-bezier(0.32, 0, 0.67, 0) forwards;
-  }
-
-  .search-tabs button {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-  }
-
-  #tag-panel button {
-    min-height: 2.5rem;
-    padding: 0.25rem 0.75rem;
-    border-radius: 0.5rem;
-  }
-}
-
-#nav-panel li {
-  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
-}
-
-#nav-panel li a {
-  display: block;
-  padding-block: 0.875rem;
-  font-size: 1.125rem;
-}
-
-#nav-panel .nav-icons {
-  display: flex;
-  margin: 0.75rem 0 0 -0.75rem;
-}
-
-#nav-panel .nav-icons a {
-  padding: 0.75rem;
-  font-size: 1.25rem;
-}
-
 /* A finger-sized target around a small icon, without moving anything. */
-@media (max-width: 767.9px) {
+@media (width < 768px) {
   .tap {
     position: relative;
   }
@@ -468,195 +335,4 @@ a:focus-visible .post-link-title {
     position: absolute;
     inset: -0.625rem -0.8rem;
   }
-}
-
-/* Buttons that float over the page get out of the way while someone reads on,
-   and return when they scroll back or reach the end. */
-.floating {
-  transition:
-    opacity 0.25s ease,
-    translate 0.25s ease,
-    visibility 0.25s;
-}
-
-@media (max-width: 1127.9px) {
-  [data-reading] .floating:not(:focus-visible) {
-    visibility: hidden;
-    opacity: 0 !important;
-    translate: 0 0.75rem;
-  }
-}
-
-/* Search */
-#search-input:focus {
-  outline: none;
-}
-
-#search-input::placeholder {
-  color: inherit;
-  opacity: 0.4;
-}
-
-#search-input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.search-result-h1 {
-  padding: 0 0.625rem 0.375rem;
-  border-bottom: 1px solid #7d7d7d4d;
-  margin: 0.75rem 0 0.375rem;
-
-  opacity: 0.4;
-
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1rem;
-  text-transform: uppercase;
-
-  user-select: none;
-}
-
-.search-result-item {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-
-  padding: 0.5rem 0.625rem;
-  border-radius: 6px;
-
-  background: transparent;
-  outline: none;
-
-  font-size: 1rem;
-  transition: opacity 0.2s ease;
-}
-
-.search-result-item:first-child {
-  margin-top: 8px;
-}
-
-.search-result-item[aria-selected='true'] {
-  background-color: #88888811;
-}
-
-html.dark .search-result-item[aria-selected='true'] {
-  background-color: #88888818;
-}
-
-.search-result-excerpt {
-  font-size: 0.875rem;
-  line-height: 1.3rem;
-  font-weight: 400;
-
-  opacity: 0.5;
-}
-
-.search-result-excerpt mark,
-mark.pagefind-highlight {
-  color: var(--c-text);
-  background-color: #88888830;
-}
-
-html.dark .search-result-excerpt mark,
-html.dark mark.pagefind-highlight {
-  background-color: #8888884d;
-}
-
-.search-kbd-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-width: 1.5rem;
-  height: 1.25rem;
-  padding: 0 0.375rem;
-  border-radius: 0.375rem;
-  border-width: 1px;
-
-  font-size: 0.625rem;
-  line-height: 1;
-  text-transform: uppercase;
-  border-color: #0000002e;
-  background-color: #ffffffd9;
-}
-
-html.dark .search-kbd-key {
-  border-color: #ffffff38;
-  background-color: #ffffff0f;
-}
-
-/* Toc */
-#toc-panel ul {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-#toc-sidebar ul > li::before,
-#toc-panel ul > li::before {
-  display: none;
-}
-
-#toc-sidebar ul > li,
-#toc-panel ul > li {
-  padding-left: 0.8rem;
-  margin-top: 0.5em;
-
-  line-height: 1.6em;
-}
-
-#toc-sidebar > ul > li,
-#toc-panel > ul > li {
-  padding-left: 0rem;
-}
-
-#toc-sidebar ul > li > a,
-#toc-panel ul > li > a {
-  display: block;
-  overflow-x: hidden;
-
-  border-bottom: 0px;
-
-  color: var(--c-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  opacity: 0.75;
-
-  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-#toc-panel ul > li {
-  margin-block: 0;
-}
-
-/* Room for a finger, and for the whole heading. */
-#toc-panel ul > li > a {
-  padding-block: 0.5rem;
-  color: inherit;
-  line-height: 1.4;
-  white-space: normal;
-  opacity: 0.75;
-}
-
-#toc-sidebar ul > li > a:hover,
-#toc-panel ul > li > a:hover {
-  border-bottom: 0px;
-}
-
-#toc-sidebar [aria-current='true'],
-#toc-panel [aria-current='true'] {
-  opacity: 1;
-}
-
-/* Thin rail beside the TOC; the active entry gets a solid marker so the
-   current section reads at a glance, not just by a brightness change. */
-#toc-sidebar ul > li > a,
-#toc-panel ul > li > a {
-  padding-left: 0.625rem;
-  box-shadow: inset 1px 0 0 #8883;
-}
-
-#toc-sidebar ul > li > a[aria-current='true'],
-#toc-panel ul > li > a[aria-current='true'] {
-  box-shadow: inset 2px 0 0 var(--accent);
 }

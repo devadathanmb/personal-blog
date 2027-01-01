@@ -1,5 +1,4 @@
 ---
-import Link from '~/components/base/Link.astro'
 import { getPostPath } from '~/utils/path'
 import type { SeriesNavData } from '~/utils/post-nav'
 
@@ -11,27 +10,27 @@ const { seriesNav } = Astro.props
 const { seriesName, position, total, prevPost, nextPost } = seriesNav
 ---
 
-<div class="not-prose flex flex-col items-end gap-1 text-right text-sm">
+<div class="flex flex-col items-end gap-1 text-right text-sm">
   <span class="op-85 text-xs mb-0.5">
     {seriesName} · {position}/{total}
   </span>
   {prevPost ? (
-    <Link
+    <a
       href={getPostPath(prevPost)}
-      class="op-85! hover:op-100! transition-opacity no-underline! block"
+      class="op-85 hover:op-100 transition-opacity block"
     >
       ← {prevPost.data.title}
-    </Link>
+    </a>
   ) : (
     <span class="op-85">← first in series</span>
   )}
   {nextPost ? (
-    <Link
+    <a
       href={getPostPath(nextPost)}
-      class="op-85! hover:op-100! transition-opacity no-underline! block"
+      class="op-85 hover:op-100 transition-opacity block"
     >
       {nextPost.data.title} →
-    </Link>
+    </a>
   ) : (
     <span class="op-85">last in series →</span>
   )}

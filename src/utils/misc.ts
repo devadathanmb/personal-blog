@@ -1,6 +1,4 @@
-/**
- * Locks the scroll position of the document.
- */
+/** Keeps the page still behind a panel, without a jump where the scrollbar was. */
 export function lockScroll() {
   const bodyEl = document.body
 
@@ -9,9 +7,6 @@ export function lockScroll() {
   bodyEl.style.overflow = 'hidden'
 }
 
-/**
- * Unlocks the scroll position of the document.
- */
 export function unlockScroll() {
   const bodyEl = document.body
 
@@ -19,15 +14,14 @@ export function unlockScroll() {
   bodyEl.style.removeProperty('padding-right')
 }
 
-/**
- * Controls the fading animation of an element,
- * showing or hiding it based on visibility.
- */
-export function toggleFadeEffect(
-  elementId: string,
-  visible: boolean,
-  hiddenClass: string
-) {
+/** Calls back once the page has nothing better to do. Safari can't tell. */
+export function onIdle(callback: () => void) {
+  if ('requestIdleCallback' in window) requestIdleCallback(callback)
+  else setTimeout(callback, 1)
+}
+
+/** Opens or closes a panel, or the backdrop behind it, in its own animation. */
+export function toggleFadeEffect(elementId: string, visible: boolean) {
   const element = document.getElementById(elementId)
   if (!element) return
   for (const button of document.querySelectorAll(
@@ -36,13 +30,13 @@ export function toggleFadeEffect(
     button.setAttribute('aria-expanded', String(visible))
 
   if (visible) {
-    element.classList.remove(hiddenClass, 'fade-out')
+    element.classList.remove('hidden', 'fade-out')
     if (elementId === 'backdrop') lockScroll()
     if (window.matchMedia('(prefers-reduced-motion)').matches) return
     element.classList.add('fade-in')
   } else {
     if (window.matchMedia('(prefers-reduced-motion)').matches) {
-      element.classList.add(hiddenClass)
+      element.classList.add('hidden')
       if (elementId === 'backdrop') unlockScroll()
       return
     }
@@ -55,7 +49,7 @@ export function toggleFadeEffect(
       // Opened again before it had finished closing.
       if (!element.classList.contains('fade-out')) return
       element.classList.remove('fade-out')
-      element.classList.add(hiddenClass)
+      element.classList.add('hidden')
       if (elementId === 'backdrop') unlockScroll()
     }
     element.addEventListener('animationend', finish)

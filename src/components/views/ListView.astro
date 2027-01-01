@@ -1,13 +1,10 @@
 ---
 import { render } from 'astro:content'
 
-import Categorizer from '~/components/base/Categorizer.astro'
 import ListItem from '~/components/views/ListItem.astro'
 import DesktopAside from '~/components/base/DesktopAside.astro'
 import MobileControl from '~/components/base/MobileControl.astro'
 
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 import { getYear } from '~/utils/datetime'
 import { getFilteredPosts, getSortedPosts, getMinutesRead } from '~/utils/data'
 
@@ -15,11 +12,9 @@ import type { CollectionEntry } from 'astro:content'
 
 interface Props {
   collectionType: 'blog' | 'thoughts'
-  pageToc?: boolean
-  pageTag?: boolean
 }
 
-const { collectionType, pageToc = false, pageTag = false } = Astro.props
+const { collectionType } = Astro.props
 
 interface ListPost {
   idx: number
@@ -51,26 +46,24 @@ const posts: ListPost[] = await Promise.all(
 // Newest first, so posts from the same year are always next to each other.
 const postsByYear = Map.groupBy(posts, ({ year }) => year)
 
-const tocEnabled = pageToc && getFeature(FEATURES.toc) !== null
-const years = tocEnabled ? [...postsByYear.keys()] : []
-
-const tagEnabled = pageTag && getFeature(FEATURES.tag) !== null
-const tags = tagEnabled
-  ? posts.map(({ data }) => data.tags).filter((tags) => tags.length > 0)
-  : []
+const tags = posts
+  .map(({ data }) => data.tags)
+  .filter((tags) => tags.length > 0)
 ---
 
-<DesktopAside anchors={years} {tags} />
-<MobileControl anchors={years} {tags} />
+<DesktopAside {tags} />
+<MobileControl {tags} />
 
 <div aria-label="Post list">
   {posts.length === 0 && <div class="py-2 op-50">nothing here yet</div>}
   {[...postsByYear].map(([year, items]) => (
-    <section
-      class="[&:not(:has([data-tags]:not(.hidden)))]:hidden"
-      data-year={year}
-    >
-      <Categorizer idx={items[0]?.idx} needId={tocEnabled} text={year} />
+    <section class="[&:not(:has([data-tags]:not(.hidden)))]:hidden">
+      <h2
+        class="group-label slide-enter mt-10 mb-4"
+        style={{ '--enter-stage': items[0]!.idx - 2 }}
+      >
+        {year}
+      </h2>
 
       {items.map(({ data, id, minutesRead, idx }) => (
         <ListItem
@@ -82,9 +75,6 @@ const tags = tagEnabled
           tags={data.tags}
           date={data.pubDate}
           {minutesRead}
-          radio={data.radio}
-          video={data.video}
-          platform={data.platform}
           redirect={data.redirect}
           photo={data.photo}
         />

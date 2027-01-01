@@ -54,13 +54,9 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
   .recent-posts-label {
     margin-bottom: 0.75rem;
   }
-
   .recent-posts ul {
     margin: 0;
-    padding: 0;
-    list-style: none;
   }
-
   .recent-posts li {
     display: flex;
     flex-wrap: wrap;
@@ -70,35 +66,23 @@ const KIND = { blog: 'Blog', thoughts: 'Thought' } as const
     margin: 0 0 0.6rem;
     padding: 0;
   }
-
   .recent-posts li::before {
     display: none;
   }
-
   .recent-posts a {
     border-bottom: none;
-    opacity: 1;
-    transition: opacity 0.2s ease;
   }
-
-  .recent-posts a:hover {
-    border-bottom: none;
-    opacity: 1;
-  }
-
   /* View-transition snapshots need a box, not a fragmented inline run. */
   .recent-posts-title {
     display: inline-block;
   }
-
   .recent-posts-meta {
     font-size: 0.875rem;
     white-space: nowrap;
     opacity: 0.85;
   }
-
   /* Phones: every date below its title, also where a short one leaves room. */
-  @media (max-width: 39.99rem) {
+  @media (width < 640px) {
     .recent-posts-meta {
       flex-basis: 100%;
     }

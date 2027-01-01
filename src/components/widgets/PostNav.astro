@@ -38,7 +38,6 @@ const { newerPost, olderPost } = Astro.props
 )}
 
 <style>
-  /* Plain CSS so the structure always ships with the component. */
   .post-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -50,7 +49,7 @@ const { newerPost, olderPost } = Astro.props
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-    border-bottom: none !important;
+    border-bottom: none;
   }
 
   .post-nav-next {
@@ -63,7 +62,7 @@ const { newerPost, olderPost } = Astro.props
     line-height: 1.4;
   }
 
-  @media (max-width: 639.9px) {
+  @media (width < 640px) {
     .post-nav {
       grid-template-columns: 1fr;
       gap: 1.25rem;

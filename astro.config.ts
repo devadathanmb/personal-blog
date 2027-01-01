@@ -7,7 +7,6 @@ import { unified } from '@astrojs/markdown-remark'
 import { remarkPlugins, rehypePlugins } from './plugins'
 import { SITE } from './src/config'
 
-// https://docs.astro.build/en/reference/configuration-reference/
 export default defineConfig({
   site: SITE.website,
   base: SITE.base,
@@ -20,7 +19,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.includes('/404'),
     }),
-    unocss({ injectReset: true }),
+    unocss(),
     astroExpressiveCode(),
     mdx(),
   ],
@@ -31,28 +30,22 @@ export default defineConfig({
   },
 
   image: {
-    domains: SITE.imageDomains,
-    // https://docs.astro.build/en/guides/images/#responsive-image-behavior
-    // Used for all local (except `/public`) and authorized remote images using `![]()` syntax; not configurable per-image
-    // Used for all `<Image />` and `<Picture />` components unless overridden with `layout` prop
     layout: 'constrained',
     responsiveStyles: true,
   },
 
   vite: {
     server: {
-      // Forward the Worker API to `pnpm dev:worker` (wrangler dev) so the
-      // widgets exercise the real /api/watching handler during `astro dev`.
+      // The Worker, with `pnpm dev:worker`.
       proxy: { '/api': 'http://127.0.0.1:8787' },
       headers: {
-        // Allow Giscus iframe to load local styles in dev
+        // Giscus loads its theme from here.
         'Access-Control-Allow-Origin': 'https://giscus.app',
       },
     },
     build: { chunkSizeWarningLimit: 1200 },
   },
 
-  // https://docs.astro.build/en/reference/experimental-flags/
   experimental: {
     contentIntellisense: true,
     chromeDevtoolsWorkspace: true,

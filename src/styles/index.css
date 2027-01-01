@@ -1,0 +1,11 @@
+/* Everything global is in a layer, and what is in a layer loses to what isn't. So a
+   class on an element and a component's own \3c style> always win over these files,
+   without !important. */
+@layer astro, reset, base;
+
+@import '@unocss/reset/tailwind.css' layer(reset);
+@import 'viewerjs/dist/viewer.css' layer(base);
+@import 'rehype-callouts/theme/vitepress' layer(base);
+@import './main.css' layer(base);
+@import './prose.css' layer(base);
+@import './code.css';

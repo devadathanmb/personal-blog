@@ -2,7 +2,6 @@
 title: Thoughts
 subtitle: Some ideas are too small for a blog post, yet too interesting to forget.
 description: Short notes on engineering, systems, and ideas by Devadathan.
-bgType: sky
 ogImage: true
 ---
 
@@ -14,8 +13,7 @@ import ListView from '~/components/views/ListView.astro'
   title={frontmatter.title}
   subtitle={frontmatter.subtitle}
   description={frontmatter.description}
-  bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
-  <ListView collectionType="thoughts" pageTag={true} />
+  <ListView collectionType="thoughts" />
 </PageLayout>

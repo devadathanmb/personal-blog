@@ -1,180 +1,97 @@
 ---
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
-
-interface Props {
-  isArticle: boolean
-}
-
-const { isArticle } = Astro.props
-
-const toc = getFeature(FEATURES.toc)
-if (!toc) return
-const { minHeadingLevel, maxHeadingLevel } = toc
+// Marks the heading someone is at in the contents it wraps.
 ---
 
-<table-of-contents
-  data-min-h={isArticle ? minHeadingLevel : undefined}
-  data-max-h={isArticle ? maxHeadingLevel : undefined}
-  data-pagefind-ignore="all"
->
+<table-of-contents data-pagefind-ignore="all">
   <slot />
 </table-of-contents>
 
-<script>
-  class Toc extends HTMLElement {
-    #minH: number | undefined
-    #maxH: number | undefined
-    #observer: IntersectionObserver | null = null
-    #headingMapToc = new Map<Element, HTMLAnchorElement[]>()
+<style is:global>
+  table-of-contents li {
+    margin-top: 0.5em;
+    padding-left: 0;
+    line-height: 1.6em;
+  }
+  table-of-contents li li {
+    padding-left: 0.8rem;
+  }
+  table-of-contents li::before {
+    display: none;
+  }
+  /* A thin line along the contents, thicker where someone is reading: that says it
+     at a glance, and not by its brightness alone. */
+  table-of-contents li > a {
+    display: block;
+    overflow-x: hidden;
+    padding-left: 0.625rem;
+    border-bottom: 0;
+    box-shadow: inset 1px 0 0 #8883;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.75;
+    transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  table-of-contents li > a[aria-current='true'] {
+    box-shadow: inset 2px 0 0 var(--accent);
+    opacity: 1;
+  }
+</style>
 
-    #currentActiveHeading: Element | null = null
-    #previousActiveLinks: HTMLAnchorElement[] = []
+<script>
+  import { onIdle } from '~/utils/misc'
+
+  class Toc extends HTMLElement {
+    #observer: IntersectionObserver | null = null
+    /** In the order of the page. */
+    #links = new Map<Element, HTMLAnchorElement[]>()
+    #current: Element | null = null
 
     connectedCallback() {
-      this.#onIdle(() => this.#init())
+      onIdle(() => this.#init())
     }
 
     disconnectedCallback() {
-      this.#cleanup()
+      this.#observer?.disconnect()
+      this.#links.clear()
+      this.#current = null
     }
 
-    #init = () => {
+    #init() {
       // Left the page before the browser was idle.
       if (!this.isConnected) return
 
-      this.#minH = this.#getHeadingLevel(this.dataset.minH)
-      this.#maxH = this.#getHeadingLevel(this.dataset.maxH)
-
-      // map heading elements to their corresponding toc links
-      const tocLinks = this.#getElements('a', false) as HTMLAnchorElement[]
-      this.#generateHeadingMapToc(tocLinks)
-
-      // get all belonging heading elements on the page
-      const headings =
-        this.#minH && this.#maxH
-          ? this.#getElements(
-              this.#getTocHeadingsSelector(this.#minH, this.#maxH)
-            )
-          : this.#getElements('.toc-heading')
-
-      // observe heading elements to trigger highlight change
-      this.#observer = new IntersectionObserver(this.#onIntersect, {
-        root: null,
-        rootMargin: '0% 0% -75% 0%',
-        threshold: 0,
-      })
-
-      for (const headingEl of headings) {
-        this.#observer.observe(headingEl)
+      for (const link of this.querySelectorAll('a')) {
+        const id = decodeURIComponent(link.hash.slice(1))
+        const heading = document.getElementById(id)
+        if (!heading) continue
+        this.#links.set(heading, [...(this.#links.get(heading) ?? []), link])
       }
-    }
 
-    #onIdle = (cb: IdleRequestCallback) =>
-      (window.requestIdleCallback || ((cb) => setTimeout(cb, 1)))(cb)
+      this.#observer = new IntersectionObserver(this.#onIntersect, {
+        rootMargin: '0% 0% -75% 0%',
+      })
+      for (const heading of this.#links.keys()) this.#observer.observe(heading)
+    }
 
     #onIntersect = (entries: IntersectionObserverEntry[]) => {
       if (!entries.length) return
-
-      // get latest trigger heading element
       const latest = entries.reduce((a, b) => (b.time > a.time ? b : a))
-      const latestTriggerHeading = latest.target
-      if (!latestTriggerHeading) return
 
-      // get need to highlight heading element
-      // (if current heading is located below 1/4 of the viewport,
-      // highlight previous heading)
-      // (avoid highlight next heading when scrolling up)
-      const isLocatedBelow =
-        latest.boundingClientRect.top > window.innerHeight / 4
-      const targetHeading = isLocatedBelow
-        ? this.#getPreviousHeading(this.#headingMapToc, latestTriggerHeading)
-        : latestTriggerHeading
+      // Scrolling up, a heading leaves through the line a quarter down the window:
+      // what is being read then belongs to the one before it.
+      const headings = [...this.#links.keys()]
+      const isBelow = latest.boundingClientRect.top > window.innerHeight / 4
+      const at = headings.indexOf(latest.target) - (isBelow ? 1 : 0)
+      const heading = headings[at]
+      if (!heading || heading === this.#current) return
 
-      // if target heading is not changed, return
-      if (!targetHeading || targetHeading === this.#currentActiveHeading) return
-
-      // diff update aria-current
-      const newLinks = this.#headingMapToc.get(targetHeading) ?? []
-
-      if (this.#previousActiveLinks && this.#previousActiveLinks.length) {
-        for (const tocLinkEl of this.#previousActiveLinks) {
-          tocLinkEl.removeAttribute('aria-current')
-        }
+      for (const link of this.#links.get(this.#current!) ?? [])
+        link.removeAttribute('aria-current')
+      for (const link of this.#links.get(heading)!) {
+        link.setAttribute('aria-current', 'true')
+        link.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
-      for (const tocLinkEl of newLinks) {
-        tocLinkEl.setAttribute('aria-current', 'true')
-
-        // when toc is too long, scroll active toc link into viewport
-        tocLinkEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
-
-      this.#currentActiveHeading = targetHeading
-      this.#previousActiveLinks = newLinks
-    }
-
-    #getHeadingLevel = (level: string | undefined) => {
-      return level ? parseInt(level, 10) : undefined
-    }
-
-    #getElements = (selector: string, fromDocument = true) => {
-      return fromDocument
-        ? Array.from(document.querySelectorAll(selector))
-        : Array.from(this.querySelectorAll(selector))
-    }
-
-    #generateHeadingMapToc = (tocLinks: HTMLAnchorElement[]) => {
-      for (const link of tocLinks) {
-        const { hash } = new URL(link.href)
-        const id = decodeURIComponent(hash.replace(/^#/, ''))
-        const headingEl = document.getElementById(id)
-
-        if (headingEl) {
-          if (this.#headingMapToc.has(headingEl)) {
-            this.#headingMapToc.get(headingEl)?.push(link)
-          } else {
-            this.#headingMapToc.set(headingEl, [link])
-          }
-        }
-      }
-    }
-
-    // returns a CSS selector string for the specified heading levels
-    #getTocHeadingsSelector = (
-      minH: number,
-      maxH: number,
-      baseSelector = ''
-    ) => {
-      const levelSelectors = []
-      for (let i = minH; i <= maxH; i++) {
-        baseSelector
-          ? levelSelectors.push(`${baseSelector} h${i}`)
-          : levelSelectors.push(`h${i}`)
-      }
-
-      return levelSelectors.join(', ')
-    }
-
-    #getPreviousHeading = (
-      headingMapToc: Map<Element, HTMLAnchorElement[]>,
-      curHeading: Element
-    ) => {
-      let prevHeading = null
-
-      for (const h of headingMapToc.keys()) {
-        if (h === curHeading) return prevHeading
-        prevHeading = h
-      }
-
-      return null
-    }
-
-    #cleanup = () => {
-      this.#observer?.disconnect()
-      this.#observer = null
-      this.#headingMapToc.clear()
-      this.#currentActiveHeading = null
-      this.#previousActiveLinks = []
+      this.#current = heading
     }
   }
 

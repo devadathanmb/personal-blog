@@ -1,58 +1,47 @@
 ---
 import TocItem from '~/components/toc/TocItem.astro'
 import { generateToc } from '~/utils/toc'
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
 import type { MarkdownHeading } from 'astro'
 
-type Props =
-  | {
-      headings: MarkdownHeading[]
-      anchors?: never
-      style?: string
-    }
-  | {
-      anchors: string[]
-      headings?: never
-      style?: string
-    }
+interface Props {
+  headings: MarkdownHeading[]
+}
 
-const { headings = [], anchors = [], style } = Astro.props
-
-const toc = getFeature(FEATURES.toc)
-if (!toc) return
-const { minHeadingLevel, maxHeadingLevel } = toc
-const specHeadings = generateToc(headings, minHeadingLevel, maxHeadingLevel)
+const { headings } = Astro.props
 ---
 
-<!-- less than 1128px -->
-<nav id="toc-panel" class="hidden! sheet sheet-bottom" {style}>
+<nav id="toc-panel" class="hidden sheet sheet-bottom">
   <div class="sheet-title">Contents</div>
   <ul class="text-sm">
-    {!!specHeadings.length &&
-      specHeadings.map((heading) => <TocItem {heading} />)}
-    {!!anchors.length && <TocItem {anchors} />}
+    {generateToc(headings).map((heading) => (
+      <TocItem {heading} />
+    ))}
   </ul>
 </nav>
+
+<style>
+  #toc-panel :global(:is(ul, li)) {
+    margin-block: 0;
+  }
+  /* Room for a finger, and for the whole heading. */
+  #toc-panel :global(a) {
+    padding-block: 0.5rem;
+    color: inherit;
+    line-height: 1.4;
+    white-space: normal;
+  }
+</style>
 
 <script>
   import { toggleFadeEffect } from '~/utils/misc'
 
   document.addEventListener('astro:page-load', () => {
-    /* Close toc panel when user click on link */
-    const handleClickToClose = (event: MouseEvent) => {
-      const target = event.target
-      const isClickedOnLink =
-        target instanceof HTMLElement && target.closest('a')
-
-      if (isClickedOnLink) {
-        toggleFadeEffect('toc-panel', false, 'hidden!')
-        toggleFadeEffect('backdrop', false, 'hidden')
-      }
-    }
-
-    const tocPanel = document.getElementById('toc-panel')
-    tocPanel?.addEventListener('click', handleClickToClose)
+    document.getElementById('toc-panel')?.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element && event.target.closest('a')))
+        return
+      toggleFadeEffect('toc-panel', false)
+      toggleFadeEffect('backdrop', false)
+    })
   })
 </script>

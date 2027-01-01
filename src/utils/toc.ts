@@ -1,21 +1,11 @@
 import type { MarkdownHeading } from 'astro'
-import type { HeadingLevel } from '~/types'
 
 export interface TocHeading extends MarkdownHeading {
   children: TocHeading[]
 }
 
-/**
- * Converts a given text into a URL-friendly slug.
- */
-export function slug(text: string) {
-  return text.toLowerCase().replace(/[\s\\/]+/g, '-')
-}
-
-/**
- * Injects a Table of Contents (ToC) entry into the correct position
- * within the tree structure based on its `depth` property.
- */
+/** Puts a heading under the last one above its level. A level that was skipped
+ *  becomes an empty entry, so that the indent still matches the level. */
 function injectChild(items: TocHeading[], item: TocHeading): void {
   const lastItem = items.at(-1)
 
@@ -48,28 +38,11 @@ function injectChild(items: TocHeading[], item: TocHeading): void {
   }
 }
 
-/**
- * Generates a ToC from an array of Markdown headings,
- * including only those within the specified heading levels.
- */
-export function generateToc(
-  headings: readonly MarkdownHeading[],
-  minHeadingLevel: HeadingLevel,
-  maxHeadingLevel: HeadingLevel
-) {
-  if (minHeadingLevel > maxHeadingLevel) {
-    throw new Error(
-      '`minHeadingLevel` must be less than or equal to `maxHeadingLevel`'
-    )
-  }
-
-  const bodyHeadings = headings.filter(
-    ({ depth }) => depth >= minHeadingLevel && depth <= maxHeadingLevel
-  )
-
+/** The contents of a post as a tree: its headings from level 2 to 5. */
+export function generateToc(headings: readonly MarkdownHeading[]) {
   const toc: TocHeading[] = []
-  for (const heading of bodyHeadings)
-    injectChild(toc, { ...heading, children: [] })
-
+  for (const heading of headings)
+    if (heading.depth >= 2 && heading.depth <= 5)
+      injectChild(toc, { ...heading, children: [] })
   return toc
 }

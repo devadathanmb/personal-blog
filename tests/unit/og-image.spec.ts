@@ -16,7 +16,7 @@ async function brightShare(
 // committed images hide it until the next new post.
 test('preview cards show the logo and title over the background', async () => {
   const file = test.info().outputPath('card.png')
-  await generateOgImage('Author', 'A title to look for', 'dot', file)
+  await generateOgImage('A title to look for', file)
 
   const { width, height } = await sharp(file).metadata()
   expect([width, height]).toEqual([1200, 630])

@@ -1,4 +1,5 @@
 ---
+// Behind an open panel: dims the page, and a click on it closes the panel.
 ---
 
 <div
@@ -11,58 +12,45 @@
   import { toggleFadeEffect } from '~/utils/misc'
 
   const PANELS = [
-    { id: 'nav-panel', button: 'nav-open-button', hiddenClass: 'hidden!' },
-    { id: 'toc-panel', button: 'toc-open-button', hiddenClass: 'hidden!' },
-    { id: 'tag-panel', button: 'tag-open-button', hiddenClass: 'hidden!' },
-    { id: 'search-panel', button: 'search-switch', hiddenClass: 'hidden' },
+    { id: 'nav-panel', button: 'nav-open-button' },
+    { id: 'toc-panel', button: 'toc-open-button' },
+    { id: 'tag-panel', button: 'tag-open-button' },
+    { id: 'search-panel', button: 'search-switch' },
   ]
 
-  /* Close panel when user click on backdrop */
+  const isOpen = (panel: HTMLElement | null): panel is HTMLElement =>
+    !!panel && !panel.classList.contains('hidden')
+
   document.addEventListener('astro:page-load', () => {
-    const handleClick = () => {
-      for (const { id, hiddenClass } of PANELS) {
-        const panel = document.getElementById(id)
-        if (panel && !panel.classList.contains(hiddenClass)) {
-          toggleFadeEffect(id, false, hiddenClass)
-          break
-        }
-      }
-      toggleFadeEffect('backdrop', false, 'hidden')
-    }
-    const backdrop = document.getElementById('backdrop')
-    backdrop?.addEventListener('click', handleClick)
+    document.getElementById('backdrop')?.addEventListener('click', () => {
+      const open = PANELS.find(({ id }) => isOpen(document.getElementById(id)))
+      if (open) toggleFadeEffect(open.id, false)
+      toggleFadeEffect('backdrop', false)
+    })
   })
 
-  /* Close panel and backdrop when 'Tab' shifts focus outside the panel
-    or 'Escape' is pressed, if backdrop is present */
-  const handleKeyUp = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' && event.key !== 'Escape') return
+  // Escape closes a panel, and so does Tab once it leaves it.
+  document.addEventListener('keyup', ({ key }) => {
+    if (key !== 'Tab' && key !== 'Escape') return
 
-    const focusEl = document.activeElement
-    PANELS.forEach(({ id, button, hiddenClass }) => {
+    const focused = document.activeElement
+    for (const { id, button } of PANELS) {
       const panel = document.getElementById(id)
+      if (!isOpen(panel)) continue
       // Contents has two buttons on a post: at its top, and floating over it.
       const openers = [
         ...document.querySelectorAll<HTMLElement>(
           `#${button}, button[aria-controls="${id}"]`
         ),
       ]
-      const isFocusOutside =
-        !panel?.contains(focusEl) &&
-        !openers.some((opener) => opener === focusEl)
+      const isInside = panel.contains(focused)
+      const hasLeft = !isInside && !openers.some((opener) => opener === focused)
+      if (key !== 'Escape' && !hasLeft) continue
 
-      if (
-        panel &&
-        !panel.classList.contains(hiddenClass) &&
-        (isFocusOutside || event.key === 'Escape')
-      ) {
-        toggleFadeEffect(id, false, hiddenClass)
-        toggleFadeEffect('backdrop', false, 'hidden')
-        if (panel.contains(focusEl)) {
-          openers.findLast((opener) => opener.checkVisibility())?.focus()
-        }
-      }
-    })
-  }
-  document.addEventListener('keyup', handleKeyUp)
+      toggleFadeEffect(id, false)
+      toggleFadeEffect('backdrop', false)
+      if (isInside)
+        openers.findLast((opener) => opener.checkVisibility())?.focus()
+    }
+  })
 </script>

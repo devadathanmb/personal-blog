@@ -4,25 +4,30 @@ import { buildTagRelations } from '~/utils/tags'
 
 interface Props {
   tags: string[][]
-  style?: string
 }
 
-const { tags, style } = Astro.props
-const { unique, relations } = buildTagRelations(tags)
+const { unique, relations } = buildTagRelations(Astro.props.tags)
 ---
 
-<!-- less than 1128px -->
-<div id="tag-panel" class="hidden! sheet sheet-bottom" {style}>
+<div id="tag-panel" class="hidden sheet sheet-bottom">
   <div class="sheet-title">Tags</div>
   <div
     role="listbox"
     class="flex flex-wrap justify-start items-start content-start
-      gap-2 overflow-y-auto
-      op-90 op-transition-700 text-sm color-[var(--c-text)]"
+      gap-2 overflow-y-auto op-90 text-sm color-[var(--c-text)]"
     aria-multiselectable="true"
   >
     {unique.map((tag) => (
-      <Tag {tag} {relations} interactive={true} />
+      <Tag {tag} {relations} />
     ))}
   </div>
 </div>
+
+<style>
+  /* Big enough for a finger. */
+  #tag-panel :global(button) {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+</style>

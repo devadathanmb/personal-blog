@@ -1,6 +1,3 @@
----
----
-
 <button id="to-top-button" class="floating" hidden title="Scroll to top">
   <div u-i-ph-arrow-up></div>
 </button>
@@ -16,7 +13,7 @@
     border-radius: 50%;
     opacity: 0.85;
   }
-  @media (min-width: 1128px) {
+  @media (width >= 1128px) {
     button {
       opacity: 0.6;
     }
@@ -33,19 +30,30 @@
 </style>
 
 <style is:global>
-  /* Solid enough to read over whatever is underneath. */
-  @media (max-width: 1127.9px) {
+  /* Any button that floats over the page. On small screens it covers the text: it is
+     solid enough to read, and gone while someone reads on. */
+  .floating {
+    transition:
+      opacity 0.25s ease,
+      translate 0.25s ease,
+      visibility 0.25s;
+  }
+  @media (width < 1128px) {
     .floating {
       border: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
       background: color-mix(in srgb, var(--accent) 14%, var(--c-bg));
+    }
+    [data-reading] .floating:not(:focus-visible) {
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 0.75rem;
     }
   }
 </style>
 
 <script>
   // Floating buttons (this one, and the contents button on posts) stay away near
-  // the top of the page. On small screens they would cover the text, so they also
-  // hide while someone scrolls down: see `.floating` in main.css.
+  // the top of the page. `data-reading` is there while someone scrolls down.
   const START = 300
   /** Ignore the jitter of a resting finger. */
   const MIN_SCROLL = 8
