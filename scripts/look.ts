@@ -40,7 +40,8 @@ What to look at (default: / on desktop and phone, in dark and light)
 
 What is going on
   --at <time>         the hour in Kerala, 18:20, or a day too, 2027-01-01T00:03
-  --weather <kind>    clear (default), partly, cloudy, fog, drizzle, rain, storm
+  --weather <kind>    clear (default), partly, cloudy, fog, drizzle, rain, storm;
+                      or how the last twelve hours went: rain,cloudy,clear
   --playing           a song is playing
   --song <song>       another one than the long one it makes up: "Title | Artist"
   --still             the visitor prefers reduced motion
@@ -198,7 +199,12 @@ const isFile = (path: string) =>
 function makeUp(url: string, now: Date): unknown {
   const ago = (hours: number) => Math.floor(now.getTime() / 1000) - hours * 3600
   if (url.startsWith('https://api.open-meteo.com/')) {
-    const [code, cover] = WEATHER[options.weather]!
+    const spells = options.weather.split(',').map((kind) => WEATHER[kind]!)
+    const [code, cover] = spells.at(-1)!
+    const hours = Array.from({ length: 13 }, (_, i) => {
+      const spell = spells[Math.floor((i / 13) * spells.length)]!
+      return { time: now.getTime() / 1000 - (12 - i) * 3600, spell }
+    })
     const hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24
     return {
       current: {
@@ -206,6 +212,13 @@ function makeUp(url: string, now: Date): unknown {
         weather_code: code,
         is_day: hour > 6.5 && hour < 18.5 ? 1 : 0,
         cloud_cover: cover,
+      },
+      hourly: {
+        time: hours.map(({ time }) => time),
+        // From a cool start up to now.
+        temperature_2m: hours.map((_, i) => 21 + i / 2),
+        weather_code: hours.map(({ spell }) => spell[0]),
+        cloud_cover: hours.map(({ spell }) => spell[1]),
       },
     }
   }
@@ -554,7 +567,7 @@ if (options.help) {
   console.log(HELP)
   process.exit()
 }
-if (!WEATHER[options.weather])
+if (options.weather.split(',').some((kind) => !WEATHER[kind]))
   fail(`--weather is one of ${Object.keys(WEATHER).join(', ')}`)
 if (options.at && !/^(\d{4}-\d\d-\d\dT)?\d{1,2}:\d\d$/.test(options.at))
   fail('--at is a time such as 18:20 or 2027-01-01T18:20')

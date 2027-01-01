@@ -335,7 +335,7 @@
     getSkyVars,
     getSun,
   } from '~/utils/sky'
-  import { fetchWeather } from '~/utils/weather'
+  import { fetchWeather, weatherAt } from '~/utils/weather'
 
   import type { Sun, Theme } from '~/utils/sky'
   import type { CurrentWeather } from '~/utils/weather'
@@ -376,8 +376,8 @@
   const CLOUD_TRAVEL = 24
   /** How closely the sky follows the hand: most of the way in this time. */
   const FOLLOW_MS = 110
-  /** A dragged sun shows another hour, whose weather nobody knows: some cloud,
-      and no rain. */
+  /** An hour that is still to come, or that we couldn't ask about: some cloud, and no
+      rain. */
   const SCRUB_COVER = 0.35
 
   const root = document.documentElement
@@ -509,6 +509,9 @@
     private jump = (event: Event) => {
       this.scrubbed = (event as CustomEvent<Date>).detail
       this.scrub(event)
+      this.cover = this.targetCover
+      this.rain = this.targetRain
+      this.paint()
     }
 
     private scrub = (event: Event) => {
@@ -565,19 +568,24 @@
       const weather = skyTime
         ? null
         : this.scrubbed && this.weather
-          ? {
-              ...this.weather,
+          ? (weatherAt(this.weather, at) ?? {
               code: 0,
               cloudCover: Math.min(this.weather.cloudCover, SCRUB_COVER * 100),
-            }
+            })
           : this.weather
-      const cover = weather ? getCover(weather) : 0
+      this.targetCover = weather ? getCover(weather) : 0
+      this.targetRain = weather ? getRain(weather.code) : 0
       this.at = at
       this.sun = sun
 
+      // While hours fly by, colors have no transition of their own. They go with the
+      // clouds and the rain then, so a shower darkens the sky and doesn't switch it.
+      const isGliding = this.scrubbed && !reduceMotion.matches
+      const cover = isGliding ? this.cover : this.targetCover
+      const rain = isGliding ? this.rain : this.targetRain
       const vars = {
-        ...getSkyVars(sun, 'light', weather),
-        ...getSkyVars(sun, 'dark', weather),
+        ...getSkyVars(sun, 'light', { cloud: cover, rain }),
+        ...getSkyVars(sun, 'dark', { cloud: cover, rain }),
         '--sky-x': `${50 + sun.arc * 38}%`,
         '--sky-clearing': getClearing(sun).toFixed(3),
         // Under cloud, light comes from everywhere.
@@ -589,8 +597,6 @@
         root.style.setProperty(name, value)
       root.toggleAttribute('data-night', sun.altitude < HORIZON)
 
-      this.targetRain = weather ? getRain(weather.code) : 0
-      this.targetCover = cover
       this.fitRain()
       this.showStars()
       if (reduceMotion.matches) {
@@ -664,9 +670,11 @@
       this.drawRain(now)
     }
 
+    /** Quicker while hours fly by, to keep up with the words on the homepage. */
     private ease(value: number, target: number) {
       const missing = target - value
-      return Math.abs(missing) < 0.01 ? target : value + missing * 0.07
+      const share = this.scrubbed ? 0.14 : 0.07
+      return Math.abs(missing) < 0.01 ? target : value + missing * share
     }
 
     // ── Stars and clouds ───────────────────────────────────────────────────

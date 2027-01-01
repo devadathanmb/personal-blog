@@ -13,6 +13,7 @@ import { createView, parseStars } from '~/utils/stars'
 import { local } from '~/utils/storage'
 import { buildTagRelations } from '~/utils/tags'
 import { generateToc } from '~/utils/toc'
+import { weatherAt } from '~/utils/weather'
 
 type Post = CollectionEntry<'blog'>
 
@@ -262,4 +263,27 @@ test('storage that is blocked reads as empty', () => {
   expect(local.get('theme')).toBeNull()
   expect(() => local.set('theme', 'dark')).not.toThrow()
   expect(() => local.remove('theme')).not.toThrow()
+})
+
+test('the weather of the last day is known, and no other', () => {
+  const noon = Date.UTC(2026, 0, 10, 12)
+  const hour = 60 * 60_000
+  const weather = {
+    ...{ temp: 27, code: 0, isDay: true, cloudCover: 0 },
+    hours: [
+      { at: noon - 2 * hour, temp: 20, code: 63, cloudCover: 100 },
+      { at: noon - hour, temp: 24, code: 3, cloudCover: 60 },
+      { at: noon, temp: 27, code: 0, cloudCover: 0 },
+    ],
+  }
+  const at = (hours: number) =>
+    weatherAt(weather, new Date(noon + hours * hour))
+  expect(at(-2)).toMatchObject({ code: 63, cloudCover: 100 })
+  expect(at(-1.75)).toEqual({ temp: 21, code: 63, cloudCover: 90 })
+  expect(at(-0.25)).toMatchObject({ code: 0, cloudCover: 15 })
+  // A few minutes later it is still the newest there is.
+  expect(at(0.1)).toMatchObject({ code: 0, cloudCover: 0 })
+  expect(at(-3)).toBeNull()
+  expect(at(1)).toBeNull()
+  expect(weatherAt({ ...weather, hours: undefined }, new Date(noon))).toBeNull()
 })
