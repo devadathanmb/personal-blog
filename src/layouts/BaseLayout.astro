@@ -108,7 +108,9 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
     </main>
 
     <!-- Footer -->
-    <Footer />
+    <Footer>
+      <slot name="footer" />
+    </Footer>
     <ToTopButton />
 
     <!-- Panel Backdrop (on mobile) -->

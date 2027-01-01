@@ -8,12 +8,8 @@ ogImage: false
 import PageLayout from '~/layouts/PageLayout.astro'
 import RenderPage from '~/components/views/RenderPage.astro'
 import DayArc from '~/components/widgets/DayArc.astro'
-import PhotoPost from '~/components/widgets/PhotoPost.astro'
 import RecentPosts from '~/components/widgets/RecentPosts.astro'
 import HomeLinks from '~/components/widgets/HomeLinks.astro'
-import { getPhotoPost } from '~/utils/data'
-
-export const photoPost = await getPhotoPost()
 
 <PageLayout
   title={frontmatter.title}
@@ -25,8 +21,7 @@ export const photoPost = await getPhotoPost()
   <Fragment slot="article">
     <RenderPage collectionType="home" id="index" />
     <hr />
-    <RecentPosts photoPost={photoPost} />
-    <PhotoPost post={photoPost} />
-    <HomeLinks />
+    <RecentPosts />
   </Fragment>
+  <HomeLinks slot="footer" />
 </PageLayout>

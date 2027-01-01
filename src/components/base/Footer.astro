@@ -53,7 +53,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
             aria-hidden="true"
           />
           <a
-            class="font-mono decoration-dashed hover:decoration-solid underline underline-offset-2"
+            class="commit-hash font-mono"
             href={`${githubRepo}/commit/${commitHash}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -64,6 +64,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
         </div>
       )}
     </div>
+    <slot />
   </div>
 </footer>
 
@@ -136,12 +137,79 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     }
   }
 
+  /* ── Commit hash ── */
+  :global(.prose) .commit-hash {
+    --glint: color-mix(in srgb, var(--accent) 55%, #fff);
+    border-bottom: none;
+    color: var(--accent);
+    transition: color 0.2s ease;
+  }
+  :global(.dark .prose) .commit-hash {
+    --glint: color-mix(in srgb, var(--accent) 15%, #fff);
+  }
+
+  /* A glint about three letters wide crosses the hash, then rests. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.prose) .commit-hash {
+      color: transparent;
+      background: linear-gradient(
+        100deg,
+        var(--accent) 41%,
+        var(--glint) 50%,
+        var(--accent) 59%
+      );
+      background-size: 300% 100%;
+      background-clip: text;
+      animation: glint 5s linear infinite;
+    }
+  }
+
+  /* From just before the first letter to just after the last. */
+  @keyframes glint {
+    from {
+      background-position: 100% 0;
+    }
+    70%,
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  /* The color covers the glint behind it. */
+  :global(.prose) .commit-hash:is(:hover, :focus-visible) {
+    color: var(--fg-deeper);
+  }
+
   /* ── Heart icon ── */
   .heart-icon {
     color: #ef4444;
     width: 0.9rem;
     height: 0.9rem;
     flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .heart-icon {
+      animation: heartbeat 1.6s ease-in-out infinite;
+    }
+  }
+
+  /* Two beats, the second one softer, and a rest. */
+  @keyframes heartbeat {
+    0%,
+    35%,
+    100% {
+      transform: scale(1);
+    }
+    8% {
+      transform: scale(1.14);
+    }
+    16% {
+      transform: scale(0.97);
+    }
+    24% {
+      transform: scale(1.08);
+    }
   }
 
   /* ── Astro icon & text ── */

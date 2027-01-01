@@ -96,7 +96,7 @@ test('small headings and post titles look the same on every page', async ({
   }
   expect([...looks['.group-label']]).toEqual(['accent "DM Mono" 400'])
   expect([...looks['.post-link-title']]).toEqual([
-    'rgb(255, 255, 255) Inter 600',
+    'rgb(255, 255, 255) Inter 400',
   ])
 })
 
@@ -303,4 +303,47 @@ test('the menu turns the color of the sky when pointed at', async ({
     await expect(link).toHaveCSS('color', accent)
     await expect(link).toHaveCSS('opacity', '1')
   }
+})
+
+test('the links that close the homepage are quiet until pointed at', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const accent = await getAccent(page)
+  const links = page.locator('.footer-inner .home-links a')
+  await expect(links).toHaveCount(4)
+  for (const link of await links.all()) {
+    await expect(link).toHaveCSS('border-bottom-width', '0px')
+    await expect(link).not.toHaveCSS('color', accent)
+    await link.hover()
+    await expect(link).toHaveCSS('color', accent)
+  }
+})
+
+test('the heart beats and light runs through the commit, unless motion is unwanted', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const hash = page.locator('.commit-hash')
+  const isBeating = () =>
+    page
+      .locator('.heart-icon')
+      .evaluate((el) => el.getAnimations()[0]?.playState === 'running')
+  const getShine = () =>
+    hash.evaluate((el) => {
+      const [animation] = el.getAnimations()
+      const { backgroundClip } = getComputedStyle(el)
+      return [animation?.playState, backgroundClip]
+    })
+  await expect(hash).toHaveText(/^[0-9a-f]{7,}$/)
+  const accent = await getAccent(page)
+  await expect(hash).toHaveCSS('color', accent)
+  expect(await getShine()).toEqual([undefined, 'border-box'])
+  expect(await isBeating()).toBe(false)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  expect(await getShine()).toEqual(['running', 'text'])
+  expect(await isBeating()).toBe(true)
+
+  await hash.hover()
+  await expect(hash).toHaveCSS('color', 'rgb(255, 255, 255)')
 })
