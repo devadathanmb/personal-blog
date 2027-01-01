@@ -362,9 +362,6 @@ async function open(
     reducedMotion: isStill ? 'reduce' : 'no-preference',
     deviceScaleFactor: options.zoom ? 3 : isOne ? 2 : 1,
   })
-  // A selector that finds nothing in `--do` should say so soon.
-  context.setDefaultTimeout(5000)
-  context.setDefaultNavigationTimeout(30_000)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.stack ?? error.message))
@@ -451,8 +448,12 @@ async function act(page: Page, { screen }: View) {
   if (!options.do) return
   const before = page.url()
   const run = new Function('page', `return (async () => { ${options.do} })()`)
+  // A selector that finds nothing should say so soon. Everything else may take its
+  // time on a busy computer.
+  page.setDefaultTimeout(5000)
   try {
     await (run as (page: Page) => Promise<void>)(page)
+    page.setDefaultTimeout(30_000)
   } catch (error) {
     const message = stripVTControlCharacters((error as Error).message)
     // Playwright adds every try to a long log.
