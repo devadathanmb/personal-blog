@@ -2,37 +2,30 @@
 
 devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker for `/api/*`. `v2` is production, and pushing it deploys. `main` is the old site.
 
-## Working on it
+## Changing how something looks
 
-1. **Look** at whatever shows, before and after you change it. `pnpm look /now/` builds the site as it ships, takes ten seconds and prints the path of a picture: the page on desktop and phone, in dark and light. Open it. `pnpm look --help` has the rest.
+Requests are often vague: "this part looks bad". They tell you where, not what.
 
-   ```bash
-   pnpm look /uses/ --zoom body                       # a whole page, not just its top
-   pnpm look --playing --zoom "[data-part=music]"     # one part, enlarged
-   pnpm look --at 18:20 --weather rain                # another hour, another sky
-   pnpm look --width 320 --width 700 --width 1000     # between phone and desktop
-   pnpm look --film 6 --desktop --dark                # how it moves
-   pnpm look --do "await page.keyboard.press('Tab')"  # any Playwright code first
-   ```
+1. **Look.** `pnpm look /now/` builds the site and prints the path of a picture, on desktop and phone, in dark and light. `--zoom body` shows the whole page, `--film 6` how it moves, and `pnpm look --help` the rest. Look at the part and at what is around it.
+2. **Name what is wrong**, all of it, with [DESIGN.md](DESIGN.md), before you write code. Distrust what is there: a size, a color or the comment that explains it is only what someone chose last. For what "is gone" or "used to" be better, ask `git log -S`, and see it with `--before <commit>`.
+3. **Compare** two or three different answers side by side, with `--css "…" --css "…"`, and choose by eye. The first idea is rarely the best.
+4. **Look again**, with `--before HEAD`: at its real size, between phone and desktop (`--width 700`), with the longest and shortest words, and filmed if it moves. `--everywhere` lists the other pages you changed.
+5. **Judge it as a stranger.** What they wouldn't notice without being told isn't there yet. If the part isn't plainly better than before, go back to 2. Passing checks say nothing about a look.
 
-   Read [DESIGN.md](DESIGN.md) before you change a look. Try the shortest and longest real words (`--song`), and the widths between phone and desktop. When there is more than one way to lay something out, compare them in place first: `--do "await page.addStyleTag({ content: '…' })"`.
+Don't solve it by removing a detail, an animation or a word, unless that was the request.
 
-2. **Test**: `pnpm test:unit` takes a second, `pnpm test:e2e -g "part of a test's name"` builds first. New behavior and fixed bugs get a test that you have seen fail. Looks alone don't need one.
+## Finishing
 
-3. **Verify** before you call it done: `pnpm verify` formats the code and runs what CI checks, in half a minute. Go by its exit code, which a pipe into `tail` hides. New files it leaves in `public/` belong in the commit.
-
-4. **Report** what you looked at and what you didn't check. Look at the part you changed at its real size, and film it if it moves.
-
-5. **Ship** only when asked, and a new look only after the author has seen it, with `pnpm dev`. It is live once CI has passed, about three minutes later: `pnpm look https://devadathanmb.in/` shows it, and the footer says which commit it is.
+- `pnpm verify` formats the code and runs what CI checks. Go by its exit code, which a pipe into `tail` hides. What it leaves in `public/` belongs in the commit.
+- New behavior and fixed bugs get a test that you have seen fail, in `tests/unit` if it can be there. A browser test is for what a visitor would call broken and no other test notices. A look gets none: a test can only hold it in place, not say if it is good.
+- Say what you looked at, what you chose between, and what you didn't check.
+- Push to `v2` only when asked, and a new look only once the author has seen it.
 
 ## What the code doesn't tell you
 
 - Pages change without a reload, so a script outlives the page it started on. Tie requests, timers and listeners to the element on the page, never to a flag in the module, and stop them when it goes.
 - CI builds in UTC. Dates go through `src/utils/datetime.ts`, which knows the author's timezone.
 - A post's preview card in `public/og-images/` is drawn once. After changing a title, delete its card and build again.
-- In MDX, Prettier can split a line that mixes prose and tags into paragraphs. `ProseNote.astro` is for an italic note with a link.
 - The words on the site are the author's. Keep their voice.
 
-## Keeping these files short
-
-AGENTS.md and DESIGN.md hold rules for future work. Leave out feedback from a conversation, who liked what, what was tried, and how one component works. That goes in the commit message or the component. A new feature rarely needs a line here.
+This file and DESIGN.md are for what every future task would get wrong without them. What someone said, what was tried and how one part works go in the commit message or the component.

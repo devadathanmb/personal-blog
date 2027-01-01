@@ -1,86 +1,33 @@
 # Design
 
-Rules that hold across the site. How one component works is explained in its own file.
-`tests/e2e/design.spec.ts` and `tests/unit/design.spec.ts` check many of these. Change a
-rule and its test together.
+How to judge a look. What it looks like now is in the code, and is only the current choice: don't defend it because it is there.
 
-## Principles
+## The feel
 
-- A calm page under a live sky. The sky is the one big thing, and everything else is small.
-- Improve what is there before adding something new.
-- Calm doesn't mean bare. Ask before removing a detail or an animation.
-- Every edge lines up with another one, usually the text column's.
+A quiet page under a live sky. The sky over Kerala is the one big thing. The words come first, set plainly, with room around them. Everything else is small, and some of it is alive, like the logo that writes itself: found, not shown off. It should feel like one person made it with care, and never like a template or a dashboard.
 
-## Page
+## Fixed
 
-- One column of text, in Inter.
-- `#050505` in dark mode and white in light mode, never tinted behind the text.
-- The sky shows Kerala's real time, weather and stars, in both themes.
+The author has decided these. Ask before you go against one.
 
-## Color
+- One column of text, on near-black or white, never tinted behind the words.
+- The sky is real: Kerala's time, weather and stars. `--accent` is its color. Never put a fixed color in its place.
+- The living details stay: the logo, the notes of a song, the heart and the commit hash in the footer. Make them better, not fewer, and don't add others unasked.
+- No patterns, gradients or glows of your own behind the page, and nothing in the sky that isn't up there.
+- Uses keeps its boxes.
 
-`--accent` follows the sky, and `src/utils/sky.ts` keeps it readable at every hour. Never
-replace it with a fixed color. Check text over clouds in light mode, where contrast is lowest.
+## Judging
 
-| Use | Color |
-| --- | --- |
-| Small headings, icons, the commit hash, the current menu item, anything pointed at | `--accent` |
-| Titles, and links within text | `--fg-deeper` |
-| Section headings, bold and italic words | `--fg-deep` |
-| Body text, descriptions, links outside text | `--fg` |
-| Dates and other small facts | `--fg` at 0.85 opacity |
+**Hierarchy.** Squint. One thing comes first, then a second. When everything is loud, quiet the rest rather than raise one more. Size, weight, color and space each set something apart. One of them is usually enough, and all of them at once is heavy.
 
-Boxes on Uses and Colophon turn the item's own color when pointed at, unless it is grey.
+**Grouping.** What belongs together is plainly closer to each other than to anything else. A part looks messy when its gaps are all alike, when a piece of it belongs to nothing, or when neighbors are each built their own way. Every edge lines up with another one.
 
-## Text
+**Contrast.** Quiet isn't faint: small words have to be easy to read, also in light mode over clouds. Two things are either the same or plainly different. Almost the same size, grey or gap looks like a mistake.
 
-| Size | Weight | For |
-| --- | --- | --- |
-| 36px | 800 | The page title, once per page |
-| 25.6px | 700 | Sections (`h2`) |
-| 22.4px, 19.2px | 600 | Smaller sections inside posts (`h3`, `h4`) |
-| 18px | 400 | Post titles on Blog and Thoughts |
-| 16px | 400 | Body text, post titles in shorter lists |
-| 15px | 400 | Descriptions under post titles, the homepage readout |
-| 14px | 400 | Dates, small headings, the footer; names in boxes, at 500 |
-| 12px | 400 | Details in boxes. Nothing is smaller |
+**Emphasis.** `--accent` says where you are, what a group is called and what you are pointing at. On everything at once, it says nothing.
 
-Italic words are in the serif at 16.8px, and code inside a heading is 20.2px. DM Mono is for
-small headings, code, `cd ..`, the commit hash and the clock on Now.
+**Motion.** Small and slow, soft at both ends, and one thing at a time. But someone who doesn't know of it has to see it within a few seconds: light between two shades that are nearly the same is in the code, and not on the screen. With reduced motion, all of it holds still.
 
-## Shared pieces
+**Sameness.** The same kind of thing looks the same on every page, and answers the pointer and the keyboard alike. `.group-label` names a group, and `.post-link-title` is a post in a list. Change the class, not one use of it.
 
-| Piece | Where |
-| --- | --- |
-| Small heading over a group | `.group-label` |
-| Post title in a list | `.post-link-title` |
-| Boxes on Uses and Colophon | `UsesSection.astro` |
-| Live facts on Now | `PillWidget.astro` |
-| The song | `MusicIcon.astro` |
-| The sun, and the moon after dark | `.sun` |
-
-## Icons
-
-- Things and buttons: Phosphor duotone, `i-ph-…-duotone`. Plain arrows and the phone menu
-  use regular, `i-ph-…`. The heart and the floating notes use `-fill`.
-- Brands: Simple Icons, `i-simple-icons-…`. LinkedIn, and GitHub in the menu and on Now,
-  use Phosphor to match the icons beside them.
-- Weather: Meteocons, through `src/utils/weather.ts`.
-- VS Code's logo and the turtle come from two other sets. Don't add another.
-
-## Motion
-
-- Whatever can be clicked turns `--accent` in 0.2s, on hover and on keyboard focus. The
-  commit hash already has that color, so it turns `--fg-deeper`.
-- Outside the sky, movement is small and slow. Nothing bounces or flashes.
-- Four things loop: the logo, the heart and the commit hash in the footer, and the record
-  while a song plays.
-- With reduced motion, all of it holds still.
-
-## Left out on purpose
-
-- In the sky: constellations, the Milky Way, planets, nebulae, and more than one shooting
-  star at a time.
-- Behind the page: other dark colors, patterns, and glows at the foot of the page or behind
-  headings. Light in the margins is for dark mode only.
-- Plain rows instead of the boxes on Uses.
+**Icons.** Phosphor duotone for things, Simple Icons for brands, Meteocons for weather. Side by side, all from one set.
