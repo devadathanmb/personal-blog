@@ -6,7 +6,7 @@ import { createGenerator } from 'unocss'
 
 import unoConfig from '../../unocss.config'
 
-/** See "Icons" in DESIGN.md. The first line is for new icons. */
+/** The first line is for new icons. The second has one each: VS Code, and the turtle. */
 const ICON_SETS = [
   ...['ph', 'simple-icons', 'meteocons'],
   ...['mdi', 'fluent-emoji-high-contrast'],
@@ -43,4 +43,15 @@ test('a class after a value in a template gets its rule', async () => {
     { preflights: false }
   )
   expect(css).toContain('.text-2xl')
+})
+
+// Every session adds a little, until the rules are lost among the stories. A size or a
+// color that is written down as a rule also keeps a bad one from being changed.
+test('the files for agents stay short, and DESIGN.md has no measures', () => {
+  const agents = readFileSync('AGENTS.md', 'utf8')
+  const design = readFileSync('DESIGN.md', 'utf8')
+  const countWords = (text: string) => text.split(/\s+/).length
+  expect(countWords(agents), 'words in AGENTS.md').toBeLessThanOrEqual(530)
+  expect(countWords(design), 'words in DESIGN.md').toBeLessThanOrEqual(500)
+  expect(design).not.toMatch(/\d(px|r?em|m?s|%)(?!\w)|#[\da-f]{3}/i)
 })
