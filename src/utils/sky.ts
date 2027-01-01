@@ -203,15 +203,14 @@ function getColors(sun: Sun, theme: Theme): SkyColors {
 const toCss = ([r, g, b, a]: Rgba) =>
   `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)} / ${a.toFixed(3)})`
 
-/** Custom properties for one theme's sky, muted by whatever cloud there is. */
+/** Custom properties for one theme's sky, muted by whatever cloud and rain there is,
+    both from 0 to 1. */
 export function getSkyVars(
   sun: Sun,
   theme: Theme,
-  weather: CurrentWeather | null
+  { cloud, rain }: { cloud: number; rain: number }
 ): Record<string, string> {
   const { top, glow, accent } = getColors(sun, theme)
-  const cloud = weather ? getCover(weather) : 0
-  const rain = weather ? getRain(weather.code) : 0
   // Clouds at night are dark, so they only grey the sky while it has light.
   const daylight = getDaylight(sun)
   const overcast = mix(top, OVERCAST[theme], cloud * 0.7 * daylight)

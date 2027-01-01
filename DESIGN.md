@@ -24,8 +24,11 @@ one thing at a time, and it has to be missed when it is gone.
   film played fast: colors, stars, and clouds that travel and change shape. It
   glides after the hand and glides back, and never jumps. ✓
 - **The sky arrives** when someone lands on the homepage. It starts at the last
-  sunrise or sunset over Kerala and plays on to now, in five seconds: by night the
-  colors drain, the stars come out, and one shooting star falls. It happens once a
+  sunrise or sunset over Kerala and plays on to now, in five seconds, through the
+  weather there really was: showers pass, clouds gather and clear, and the line under
+  the clock says so. It is one sentence all along ("24° and raining in Kerala") in which
+  only the facts change, so it comes to rest on now. By night the colors drain, the stars
+  come out, and one shooting star falls. It happens once a
   visit, and nothing waits for it. This is the site's one big moment. ✓
 - **The page under the sky**: `#050505` in dark mode, white in light mode. Behind
   the text it is never tinted. ✓

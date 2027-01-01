@@ -949,13 +949,13 @@ test('the song on the homepage keeps its place while the hours go by', async ({
     return [Math.round(x), Math.round(width)]
   }
   // A short word on the way, and a long line in the end.
-  await expect(weather).toHaveText('night')
+  await expect(weather).toHaveText('night in Kerala')
   const before = await place()
   await expect(weather).toContainText('partly cloudy', { timeout: 10_000 })
   expect(await place()).toEqual(before)
 
   await page.locator('day-arc input').fill('720')
-  await expect(weather).toHaveText('midday')
+  await expect(weather).toHaveText('midday in Kerala')
   expect(await place()).toEqual(before)
 })
 
@@ -1558,4 +1558,53 @@ test('the logo is written, erased and written again, across pages', async ({
   await page.clock.runFor(8000)
   expect(await isFilled()).toBe(true)
   expect(await strokes.count()).toBe(0)
+})
+
+test('the sky arrives through the weather there was, from a single request', async ({
+  page,
+}) => {
+  const now = new Date('2026-01-10T22:30:00+05:30')
+  await page.clock.setFixedTime(now)
+  let requests = 0
+  await page.route('https://api.open-meteo.com/**', (route) => {
+    requests++
+    // Rain until half past seven, and a clear night since.
+    const hours = Array.from({ length: 12 }, (_, i) => 11 - i)
+    return route.fulfill({
+      json: {
+        current: {
+          temperature_2m: 25,
+          weather_code: 0,
+          is_day: 0,
+          cloud_cover: 0,
+        },
+        hourly: {
+          time: hours.map((ago) => now.getTime() / 1000 - ago * 3600),
+          temperature_2m: hours.map((ago) => (ago >= 3 ? 21 : 25)),
+          weather_code: hours.map((ago) => (ago >= 3 ? 63 : 0)),
+          cloud_cover: hours.map((ago) => (ago >= 3 ? 95 : 0)),
+        },
+      },
+    })
+  })
+  await page.goto('/')
+  const words = page.locator('day-arc [data-part="weather"]')
+  const icon = page.locator('day-arc [data-part="weather-icon"]')
+  const rain = page.locator('.sky-rain')
+  await expect(words).toHaveText('21° and raining in Kerala')
+  await expect(icon).toHaveClass(/rain/)
+  await expect(rain).toBeVisible()
+  await expect(words).toHaveText('25° and clear in Kerala', { timeout: 10_000 })
+  await expect(icon).toHaveClass(/clear-night/)
+  await expect(rain).toBeHidden()
+  expect(requests).toBe(1)
+
+  // Back to half past five by hand: it rains there too. Later today nobody knows.
+  const sun = page.locator('day-arc input')
+  await sun.fill('1050')
+  await expect(words).toHaveText('21° and raining in Kerala')
+  await expect(rain).toBeVisible()
+  await sun.fill('1435')
+  await expect(words).toHaveText('night in Kerala')
+  await expect(rain).toBeHidden()
 })

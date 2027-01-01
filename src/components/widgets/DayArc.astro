@@ -3,7 +3,7 @@
 // the sun where it is now, or the moon in its real phase after dark. Dragging it
 // takes the page's sky along (Sky.astro listens for `sky:scrub`); letting go
 // returns to the present. Whoever lands here first sees the last sunrise or sunset,
-// and the sky go on from there to now.
+// and the sky go on from there to now, through the weather there really was.
 import MusicIcon from './MusicIcon.astro'
 import { FEATURES } from '~/config'
 import { getFeature } from '~/utils/features'
@@ -250,7 +250,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     outline: 3px solid #8884;
     box-shadow: none;
   }
-  .readout strong {
+  .readout strong,
+  [data-part='weather'] {
     font-variant-numeric: tabular-nums;
   }
   .readout-detail {
@@ -340,7 +341,12 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     getSun,
   } from '~/utils/sky'
   import { local } from '~/utils/storage'
-  import { describeWeather, fetchWeather, weatherIcon } from '~/utils/weather'
+  import {
+    describeWeather,
+    fetchWeather,
+    weatherAt,
+    weatherIcon,
+  } from '~/utils/weather'
 
   import type { Track } from '~/utils/listenbrainz'
   import type { Sun } from '~/utils/sky'
@@ -357,6 +363,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
   const ARRIVAL_MS = 5200
   const BEFORE_HORIZON = 42
   const COLORFUL_MINUTES = 125
+  /** Hours fly by, but a word takes this long to read, and an icon would flicker. */
+  const SPELL_MS = 750
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const home = getHomeCoords()
@@ -396,6 +404,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
     private dragging = false
     private arriving = false
     private weather: CurrentWeather | null = null
+    /** The weather in words and icon while hours go by, and since when. */
+    private spell = { code: 0, since: -Infinity }
 
     connectedCallback() {
       if (!home) return
@@ -448,7 +458,7 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       await this.play(ARRIVAL_MS, (t) => {
         const later = easeInOut(Math.max(0, (t - 0.45) / 0.55))
         const minute = from + colorful * easeOut(t) + rest * later
-        this.show((minute + DAY_MINUTES) % DAY_MINUTES)
+        this.show(minute)
         this.scrub(minute)
       })
       this.arriving = false
@@ -525,7 +535,9 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       label.style.top = `${top}%`
     }
 
-    private show(minute: number) {
+    /** A minute of today, or of yesterday if it is below zero. */
+    private show(at: number) {
+      const minute = (at + DAY_MINUTES) % DAY_MINUTES
       this.shown = minute
       const sun = this.sunAt(minute)
       const left = `${(minute / DAY_MINUTES) * 100}%`
@@ -541,18 +553,35 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       this.slider.value = String(Math.round(minute))
       this.slider.setAttribute('aria-valuetext', time)
       this.find('time').textContent = time
+      // One sentence, whatever the hour: only what it says changes, so that a replay
+      // comes to rest on now and doesn't switch to it.
       const isElsewhere = this.dragging || this.arriving
+      const weather = isElsewhere ? this.getPast(at) : this.weather
+      const isDay =
+        !isElsewhere && this.weather
+          ? this.weather.isDay
+          : sun.altitude > HORIZON
       // The sun or the moon stands in for a weather nobody knows.
-      const sky = (!isElsewhere && this.weather) || {
-        code: 0,
-        isDay: sun.altitude > HORIZON,
-      }
-      this.find('weather-icon').className = weatherIcon(sky)
-      this.find('weather').textContent = isElsewhere
-        ? describeSun(sun)
-        : this.weather
-          ? `${this.weather.temp}° and ${describeWeather(this.weather)} in Kerala`
-          : 'in Kerala'
+      this.find('weather-icon').className = weatherIcon({
+        code: weather?.code ?? 0,
+        isDay,
+      })
+      const words = weather
+        ? `${weather.temp}° and ${describeWeather({ code: weather.code, isDay })}`
+        : describeSun(sun)
+      this.find('weather').textContent = `${words} in Kerala`
+    }
+
+    /** The weather at a minute of another hour, if we know it. What it is called stays
+        for a moment, whatever the next hours bring. */
+    private getPast(minute: number) {
+      const date = new Date(this.midnight + minute * MINUTE_MS)
+      const past = this.weather && weatherAt(this.weather, date)
+      if (!past) return null
+      const now = performance.now()
+      if (past.code !== this.spell.code && now - this.spell.since > SPELL_MS)
+        this.spell = { code: past.code, since: now }
+      return { temp: past.temp, code: this.spell.code }
     }
 
     private clock(minute: number) {
@@ -571,6 +600,8 @@ const username = getFeature(FEATURES.nowPlaying)?.username
       delete this.dataset.hint
       local.set(HINT_KEY, '1')
       const from = this.shown
+      // A hand goes as slowly as it likes.
+      this.spell.since = -Infinity
       this.show(Number(this.slider.value))
       this.tick(from, this.shown)
       this.scrub(this.shown)

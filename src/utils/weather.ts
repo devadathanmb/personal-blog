@@ -7,6 +7,16 @@ export interface CurrentWeather {
   isDay: boolean
   /** Percent of the sky covered. */
   cloudCover: number
+  /** The last day, hour by hour, up to now. */
+  hours?: PastWeather[]
+}
+
+export interface PastWeather extends Pick<
+  CurrentWeather,
+  'temp' | 'code' | 'cloudCover'
+> {
+  /** In ms. */
+  at: number
 }
 
 // [upper WMO code, day, night]. Animated line icons, drawn as masks so they take
@@ -56,7 +66,10 @@ export const WEATHER_ICON_CLASSES = [
 ]
 
 /** The weather in the words you'd use to someone on the phone. */
-export function describeWeather({ code, isDay }: CurrentWeather): string {
+export function describeWeather({
+  code,
+  isDay,
+}: Pick<CurrentWeather, 'code' | 'isDay'>): string {
   if (code >= 95) return 'thundering'
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'raining'
   if (code >= 51 && code <= 57) return 'drizzling'
@@ -67,6 +80,29 @@ export function describeWeather({ code, isDay }: CurrentWeather): string {
 }
 
 const CACHE_MS = 15 * 60 * 1000
+
+/** What it was like at a moment of the last day, or null if nobody knows. */
+export function weatherAt(
+  { hours = [] }: CurrentWeather,
+  date: Date
+): Omit<PastWeather, 'at'> | null {
+  const time = date.getTime()
+  const latest = hours.at(-1)
+  // The newest weather we have may be a few minutes old.
+  if (latest && time >= latest.at)
+    return time - latest.at <= CACHE_MS ? latest : null
+  const next = hours.findIndex(({ at }) => at > time)
+  const before = hours[next - 1]
+  const after = hours[next]
+  if (!before || !after) return null
+  const share = (time - before.at) / (after.at - before.at)
+  const mix = (from: number, to: number) => from + (to - from) * share
+  return {
+    temp: Math.round(mix(before.temp, after.temp)),
+    code: (share < 0.5 ? before : after).code,
+    cloudCover: mix(before.cloudCover, after.cloudCover),
+  }
+}
 const pending = new Map<string, Promise<CurrentWeather | null>>()
 
 function readCache(key: string): CurrentWeather | null {
@@ -89,19 +125,41 @@ async function requestWeather(
       latitude: String(lat),
       longitude: String(lon),
       current: 'temperature_2m,weather_code,is_day,cloud_cover',
+      // How it got here, for the sky to replay: a few hundred bytes more.
+      hourly: 'temperature_2m,weather_code,cloud_cover',
+      past_hours: '24',
+      forecast_hours: '1',
+      timeformat: 'unixtime',
       timezone: 'auto',
     }).toString()
 
     const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
     if (!res.ok) return null
-    const { current } = await res.json()
-    const weather: CurrentWeather = {
+    const { current, hourly } = await res.json()
+    const now = Date.now()
+    const latest = {
       temp: Math.round(current.temperature_2m),
       code: current.weather_code,
-      isDay: current.is_day === 1,
       cloudCover: current.cloud_cover,
     }
-    session.set(key, JSON.stringify({ at: Date.now(), weather }))
+    const hours: PastWeather[] = (hourly?.time ?? [])
+      .map((seconds: number, i: number) => ({
+        at: seconds * 1000,
+        temp: hourly.temperature_2m[i],
+        code: hourly.weather_code[i],
+        cloudCover: hourly.cloud_cover[i],
+      }))
+      .filter(
+        ({ at, temp, code, cloudCover }: PastWeather) =>
+          at < now && [temp, code, cloudCover].every(Number.isFinite)
+      )
+    if (hours.length) hours.push({ at: now, ...latest })
+    const weather: CurrentWeather = {
+      ...latest,
+      isDay: current.is_day === 1,
+      hours,
+    }
+    session.set(key, JSON.stringify({ at: now, weather }))
     return weather
   } catch {
     return null
@@ -113,7 +171,7 @@ export function fetchWeather(
   lat: number,
   lon: number
 ): Promise<CurrentWeather | null> {
-  const key = `weather:${lat},${lon}`
+  const key = `weather-by-hour:${lat},${lon}`
   const cached = readCache(key)
   if (cached) return Promise.resolve(cached)
 
