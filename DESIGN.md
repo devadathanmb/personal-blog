@@ -105,6 +105,11 @@ Each of these has one look, wherever it shows up. Use the class, don't copy it.
   Only an absurd name ends in "…". ✓
 - **The song on the homepage and on Now**: `MusicIcon.astro`. A record while it
   plays, two notes once it is over.
+- **The logo**: `LogoButton.astro`. Its outline is drawn letter by letter, slower in bends
+  than on straights. The fill runs through it from the D to the v, and it glows. Then the
+  fill drains out, the line traces itself back close behind, and it starts again, on
+  every page without a break. The author loves it: the bold line, the fill, the erasing.
+  Thinner lines, handwriting, and writing it only once were tried. ✓
 - **The sun**: `.sun`, on the homepage and on the reading line in posts. After dark
   it is the moon.
 
@@ -131,7 +136,7 @@ Don't add another.
   (`src/utils/night-sky.ts`): stars come out brightest first, turn with the real
   sky, and only the very brightest glint, one at a time and rarely. Elsewhere it is
   small, such as a menu icon rising 2px. Nothing bounces, flashes or loops beside
-  text.
+  text. Only the logo loops, above it.
 - In the first hour of a new year in Kerala there is a shooting star every ten seconds
   or so, still one at a time. It is the only thing in the sky that is made up.
 - The one exception to small and quiet is a song that is playing right now: a

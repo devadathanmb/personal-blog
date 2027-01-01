@@ -16,7 +16,7 @@ import { SITE } from '~/config'
     Only the filled glyph lives in the markup. The handwriting animation
     (script below) reads its `d`, splits it into per-letter subpaths, and
     builds stroked copies whose stroke-dasharray simulates a pen writing
-    each letter along its actual contour, once per visit.
+    and un-writing each letter along its actual contour.
   -->
   <svg
     class="logo-svg"
@@ -43,18 +43,26 @@ import { SITE } from '~/config'
    *
    * The glyph's compound path is split into its subpaths (D, e, e-inner, v)
    * so each letter is written as a separate pen stroke: duration proportional
-   * to the stroke's real length (constant pen speed), a gentle in/out ease per
-   * stroke, and a short pen lift between letters. A small "nib" dot rides the
-   * stroke tip via getPointAtLength — it must share the exact eased progress
+   * to the stroke's real length, slower in bends and faster on straights, and a
+   * short pen lift between letters. A small "nib" dot rides the stroke tip via getPointAtLength — it must share the exact eased progress
    * value with the dash animation, which is why this uses rAF instead of
    * WAAPI/CSS (their eased output can't be read back per frame).
    *
-   * Written once: write (per stroke, ~4s) → fill fades in → stay. The logo is
-   * persisted across navigations, so it isn't rewritten on every page.
+   * Cycle: write (per stroke, ~4s) → fill runs through the name → brightness
+   * rises → hold → fill drains back out, strokes un-write behind it → blank
+   * pause → repeat. The logo is persisted across navigations,
+   * so the next page carries on where this one was.
    */
   const SVG_NS = 'http://www.w3.org/2000/svg'
   const WRITE_MS = 3400 // total pen-on-paper time, shared across strokes
-  const LIFT_MS = 180 // pen travel between letters
+  const ERASE_MS = 2100 // for the whole name, in one go
+  const LIFT_MS = 130 // pen travel between letters
+  const FILL_MS = 1250 // for the fill to run through the name
+  const DRAIN_MS = 750 // and back out of it
+  const ERASE_AFTER = 500 // once the fill has left the v
+  const HOLD_MS = 3200 // for the name to be read
+  const BLANK_MS = 600
+  const FILL_EDGE = 70 // how soft its front is, in the glyph's units
 
   function initLogo() {
     // Re-assigned to fresh consts so TS keeps the non-null narrowing
@@ -65,10 +73,22 @@ import { SITE } from '~/config'
     const fillPath = fillEl
     const svg = svgEl
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      fillPath.style.opacity = '1'
-      return
-    }
+    let alive = true
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+    still.addEventListener(
+      'change',
+      () => {
+        alive = false
+        svg.querySelector('.logo-strokes')?.remove()
+        svg.style.filter = ''
+        fillPath.removeAttribute('mask')
+        initLogo()
+      },
+      { once: true }
+    )
+
+    fillPath.style.opacity = still.matches ? '1' : '0'
+    if (still.matches) return
 
     // ── Build one stroke path per letter from the filled glyph's subpaths ──
     const group = document.createElementNS(SVG_NS, 'g')
@@ -106,41 +126,161 @@ import { SITE } from '~/config'
 
     const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2
 
-    const sleep = (ms: number) =>
-      new Promise<void>((resolve) => setTimeout(resolve, ms))
+    // One clock for the whole cycle. What a phase runs over by counts for the next,
+    // so nothing is lost where they meet. A busy page or a hidden tab makes the pen
+    // wait instead of jump.
+    let clock = 0
+    let lastFrame = performance.now()
+    let phaseStart = 0
 
     /** Runs onFrame with eased progress 0→1 over `duration` ms. */
-    const tween = (duration: number, onFrame: (p: number) => void) =>
+    const tween = (
+      duration: number,
+      onFrame: (p: number) => void,
+      ease = easeInOutSine
+    ) =>
       new Promise<void>((resolve) => {
-        const t0 = performance.now()
         const frame = (now: number) => {
-          const t = Math.min((now - t0) / duration, 1)
-          onFrame(easeInOutSine(t))
+          if (!alive) return resolve()
+          clock += Math.min(Math.max(now - lastFrame, 0), 50)
+          lastFrame = now
+          const t = Math.min((clock - phaseStart) / duration, 1)
+          onFrame(ease(t))
           if (t < 1) requestAnimationFrame(frame)
-          else resolve()
+          else {
+            phaseStart += duration
+            resolve()
+          }
         }
         requestAnimationFrame(frame)
       })
+
+    const sleep = (ms: number) => tween(ms, () => undefined)
 
     const movePen = (x: number, y: number) => {
       pen.setAttribute('cx', String(x))
       pen.setAttribute('cy', String(y))
     }
 
+    /** Points about 3 units apart along a contour, which is all M and Q. Asking the
+     *  browser for that many with getPointAtLength holds up a phone as it loads. */
+    const outline = (d: string) => {
+      const n = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
+      const line = [{ x: n[0]!, y: n[1]!, at: 0 }]
+      for (let i = 2; i + 3 < n.length; i += 4) {
+        const from = line.at(-1)!
+        for (let k = 1; k <= 8; k++) {
+          const t = k / 8
+          const mix = (a: number, b: number, c: number) =>
+            (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c
+          const x = mix(from.x, n[i]!, n[i + 2]!)
+          const y = mix(from.y, n[i + 1]!, n[i + 3]!)
+          const last = line.at(-1)!
+          line.push({ x, y, at: last.at + Math.hypot(x - last.x, y - last.y) })
+        }
+      }
+      const total = line.at(-1)!.at
+      const steps = Math.ceil(total / 3)
+      let next = 1
+      return Array.from({ length: steps + 1 }, (_, step) => {
+        const at = (step / steps) * total
+        while (next < line.length - 1 && line[next]!.at < at) next++
+        const a = line[next - 1]!
+        const b = line[next]!
+        const t = (at - a.at) / (b.at - a.at || 1)
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+      })
+    }
+
+    /** How far along a stroke the pen is at each moment (0→1). A hand slows down in
+     *  bends and hurries along straights, and never quite stops at the ends. */
+    const paces = strokes.map((path) => {
+      const points = outline(path.getAttribute('d')!)
+      const steps = points.length - 1
+      let speeds = points.map((point, n) => {
+        const a = points[Math.max(n - 1, 0)]!
+        const b = points[Math.min(n + 1, steps)]!
+        const turn =
+          Math.atan2(b.y - point.y, b.x - point.x) -
+          Math.atan2(point.y - a.y, point.x - a.x)
+        const isEnd = n === 0 || n === steps
+        const bend = isEnd
+          ? 0
+          : Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))
+        return 1 / (1 + 2.2 * Math.min(bend, 0.6))
+      })
+      for (let round = 0; round < 8; round++)
+        speeds = speeds.map(
+          (speed, n) =>
+            ((speeds[n - 1] ?? speed) + 2 * speed + (speeds[n + 1] ?? speed)) /
+            4
+        )
+      const times = [0]
+      for (let n = 1; n <= steps; n++) {
+        const gentle = Math.min(1, 0.4 + n / 12, 0.4 + (steps - n) / 12)
+        times.push(times[n - 1]! + 1 / (speeds[n]! * gentle))
+      }
+      return (t: number) => {
+        const time = t * times[steps]!
+        const n = Math.max(
+          1,
+          times.findIndex((at) => at >= time)
+        )
+        const from = times[n - 1]!
+        return (n - 1 + (time - from) / (times[n]! - from)) / steps
+      }
+    })
+
+    // The fill runs through the letters behind a soft edge, as slanted as they are.
+    const edge = document.createElementNS(SVG_NS, 'linearGradient')
+    edge.id = 'logo-fill-edge'
+    edge.setAttribute('gradientUnits', 'userSpaceOnUse')
+    edge.setAttribute('y1', '0')
+    edge.setAttribute('y2', String(FILL_EDGE * 0.34))
+    edge.innerHTML =
+      '<stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>'
+    const mask = document.createElementNS(SVG_NS, 'mask')
+    mask.id = 'logo-fill-mask'
+    mask.setAttribute('maskUnits', 'userSpaceOnUse')
+    const cover = document.createElementNS(SVG_NS, 'rect')
+    cover.setAttribute('fill', 'url(#logo-fill-edge)')
+    for (const element of [mask, cover]) {
+      element.setAttribute('x', '-10')
+      element.setAttribute('y', '-90')
+      element.setAttribute('width', '180')
+      element.setAttribute('height', '120')
+    }
+    mask.append(cover)
+    group.append(edge, mask)
+
+    /** Fills this much of the name, from the D (0) to the end of the v (1). */
+    const fillTo = (p: number) => {
+      const x = -FILL_EDGE - 30 + p * (190 + FILL_EDGE)
+      edge.setAttribute('x1', String(x))
+      edge.setAttribute('x2', String(x + FILL_EDGE))
+      if (p < 1) fillPath.setAttribute('mask', 'url(#logo-fill-mask)')
+      else fillPath.removeAttribute('mask')
+      fillPath.style.opacity = p > 0 ? '1' : '0'
+    }
+
     async function drawStroke(i: number) {
       const path = strokes[i]!
       const L = lengths[i]!
-      // Constant pen speed: share WRITE_MS by length, with a little human
-      // variance so no two visits are identical.
+      // Share WRITE_MS by length, with a little human
+      // variance so no two loops are identical.
       const duration =
-        Math.max(320, (L / totalLen) * WRITE_MS) * (0.94 + Math.random() * 0.12)
+        Math.max(240, (L / totalLen) * WRITE_MS) * (0.94 + Math.random() * 0.12)
       path.style.visibility = 'visible'
-      await tween(duration, (p) => {
-        const at = p * L
-        path.style.strokeDasharray = `${at} ${L}`
-        const pt = path.getPointAtLength(at)
-        movePen(pt.x, pt.y)
-      })
+      await tween(
+        duration,
+        (p) => {
+          const at = p * L
+          path.style.strokeDasharray = `${at} ${L}`
+          const pt = path.getPointAtLength(at)
+          movePen(pt.x, pt.y)
+        },
+        paces[i]
+      )
     }
 
     /** Pen hops from the end of one stroke to the start of the next: it
@@ -151,30 +291,95 @@ import { SITE } from '~/config'
       await tween(LIFT_MS, (p) => {
         const hover = Math.sin(p * Math.PI)
         movePen(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p - hover * 5)
-        pen.style.opacity = String(0.95 - hover * 0.65)
+        pen.style.opacity = String(0.95 - hover * 0.95)
       })
       pen.style.opacity = '0.95'
     }
 
-    async function write() {
-      await sleep(600) // brief pause before the pen touches down
-
-      const start = strokes[0]!.getPointAtLength(0)
-      movePen(start.x, start.y)
-      await tween(150, (p) => (pen.style.opacity = String(p * 0.95)))
-      for (let i = 0; i < strokes.length; i++) {
-        await drawStroke(i)
-        if (i < strokes.length - 1) await penLift(strokes[i]!, strokes[i + 1]!)
-      }
-      const end = strokes.at(-1)!.getPointAtLength(lengths.at(-1)!)
-      await tween(160, (p) => {
-        movePen(end.x + p * 8, end.y - p * 7) // flick up and away
-        pen.style.opacity = String(0.95 * (1 - p))
+    /** Strokes retreat in reverse writing order, in one unbroken pull. */
+    const eraseTo = (p: number) => {
+      let left = (1 - p) * totalLen
+      strokes.forEach((path, i) => {
+        const L = lengths[i]!
+        const shown = Math.min(Math.max(left, 0), L)
+        path.style.strokeDasharray = `${shown} ${L}`
+        // Round linecaps render a dot on a zero-length dash — hide fully.
+        if (shown === 0) path.style.visibility = 'hidden'
+        left -= L
       })
-      await tween(500, (p) => (fillPath.style.opacity = String(p)))
     }
 
-    write()
+    const linear = (t: number) => t
+    /** Eased progress of something that starts `after` ms into a longer phase. */
+    const part = (ms: number, after: number, duration: number) =>
+      easeInOutSine(Math.min(Math.max((ms - after) / duration, 0), 1))
+
+    async function runLoop() {
+      await sleep(600) // brief pause before the first write
+
+      while (alive) {
+        // ── 1. Write: pen touches down, writes each letter, flicks away ────
+        const start = strokes[0]!.getPointAtLength(0)
+        movePen(start.x, start.y)
+        await tween(150, (p) => (pen.style.opacity = String(p * 0.95)))
+        for (let i = 0; i < strokes.length && alive; i++) {
+          await drawStroke(i)
+          if (alive && i < strokes.length - 1)
+            await penLift(strokes[i]!, strokes[i + 1]!)
+        }
+        if (!alive) break
+        const end = strokes.at(-1)!.getPointAtLength(lengths.at(-1)!)
+        // ── 2. Fill runs in from the D while the pen flicks up and away ────
+        await tween(
+          FILL_MS,
+          (p) => {
+            const flick = part(p * FILL_MS, 0, 160)
+            movePen(end.x + flick * 8, end.y - flick * 7)
+            pen.style.opacity = String(0.95 * (1 - flick))
+            fillTo(part(p * FILL_MS, 0, FILL_MS))
+          },
+          linear
+        )
+        if (!alive) break
+
+        // ── 3. Brightness rises slowly after fill lands ────────────────────
+        const isDark = document.documentElement.classList.contains('dark')
+        const peak = isDark ? 1.6 : 0.5
+        await tween(
+          2000,
+          (p) => (svg.style.filter = `brightness(${1 + (peak - 1) * p})`)
+        )
+        if (!alive) break
+
+        // ── 4. Hold: fully written, filled, at peak brightness, and for as
+        //      long as it is scrolled out of sight ─────────────────────────
+        do await sleep(HOLD_MS)
+        while (alive && svg.getBoundingClientRect().bottom < 0)
+        if (!alive) break
+
+        // ── 5. Back to where it began, in one movement: the brightness
+        //      goes, the fill drains out from the v, and close behind it the
+        //      strokes retreat in reverse writing order ─────────────────────
+        const back = ERASE_AFTER + ERASE_MS
+        await tween(
+          back,
+          (p) => {
+            const ms = p * back
+            const dim = part(ms, 0, 500)
+            svg.style.filter = `brightness(${peak + (1 - peak) * dim})`
+            fillTo(1 - part(ms, 150, DRAIN_MS))
+            eraseTo(part(ms, ERASE_AFTER, ERASE_MS))
+          },
+          linear
+        )
+        if (!alive) break
+
+        // ── 6. Pause blank ─────────────────────────────────────────────────
+        await sleep(BLANK_MS)
+      }
+    }
+
+    runLoop()
   }
 
   initLogo()
