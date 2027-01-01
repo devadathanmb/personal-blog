@@ -308,14 +308,14 @@ const CLOUD_LIGHT: Record<
   Record<'day' | 'low' | 'night', CloudLight>
 > = {
   light: {
-    day: { lit: [255, 255, 255], shade: [170, 187, 210], alpha: 0.7 },
-    low: { lit: [255, 226, 204], shade: [188, 160, 184], alpha: 0.6 },
-    night: { lit: [206, 210, 230], shade: [184, 189, 214], alpha: 0.45 },
+    day: { lit: [255, 255, 255], shade: [170, 187, 210], alpha: 0.88 },
+    low: { lit: [255, 246, 236], shade: [226, 184, 180], alpha: 0.8 },
+    night: { lit: [250, 250, 255], shade: [180, 184, 210], alpha: 0.8 },
   },
   dark: {
     day: { lit: [186, 206, 228], shade: [58, 78, 106], alpha: 0.32 },
     low: { lit: [244, 158, 126], shade: [82, 62, 98], alpha: 0.38 },
-    night: { lit: [74, 84, 124], shade: [26, 32, 58], alpha: 0.4 },
+    night: { lit: [104, 116, 164], shade: [30, 37, 68], alpha: 0.46 },
   },
 }
 
@@ -334,7 +334,7 @@ function mixLight(from: CloudLight, to: CloudLight, t: number): CloudLight {
 }
 
 /** What the clouds look like in this light: white, then lit from below, then
-    dim. Rain (0 to 1) makes them heavier. */
+    in moonlight. Rain (0 to 1) makes them heavier. */
 export function getCloudLight(sun: Sun, theme: Theme, rain = 0): CloudLight {
   const { day, low, night } = CLOUD_LIGHT[theme]
   const { altitude } = sun
@@ -366,14 +366,19 @@ export function getRain(code: number): number {
   return 0
 }
 
+/** What a sky has to have at least to be called partly cloudy. */
+const PARTLY = 0.3
+
 /** Share of the sky covered, from 0 to 1. The forecast sometimes reports rain
-    and next to no cloud, but rain never falls out of a clear sky. */
+    and next to no cloud, but rain never falls out of a clear sky. Nor does the page say
+    "partly cloudy" under one. */
 export function getCover({
   code,
   cloudCover,
 }: Pick<CurrentWeather, 'code' | 'cloudCover'>): number {
   const rain = getRain(code)
-  const least = rain && 0.7 + rain * 0.3
+  const isPartly = code === 1 || code === 2
+  const least = rain ? 0.7 + rain * 0.3 : isPartly ? PARTLY : 0
   return Math.max(least, cloudCover / 100)
 }
 

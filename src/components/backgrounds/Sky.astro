@@ -710,8 +710,10 @@
     private drawClouds(now: number) {
       const canvas = this.find('clouds')
       const { rain, sun, hoursAway } = this
-      // They grow and thin out as the hours go by.
-      const cover = this.cover * (1 + 0.3 * Math.sin(hoursAway * 0.8))
+      // They grow and shrink back as the hours go by, never to less than the weather
+      // has. A closed sky stays closed.
+      const growth = 0.5 * (1 - this.cover) * Math.sin(hoursAway * 0.4) ** 2
+      const cover = this.cover * (1 + growth)
       canvas.hidden = cover < 0.03
       if (canvas.hidden) return
 

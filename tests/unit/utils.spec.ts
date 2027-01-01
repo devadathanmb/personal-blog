@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import type { CollectionEntry } from 'astro:content'
 
+import { CLOUD_HEIGHT, CLOUD_WIDTH, paintClouds } from '~/utils/clouds'
 import { formatDate, getRelativeTime, getYear } from '~/utils/datetime'
 import { fetchRecentTrack, getShownTitle } from '~/utils/listenbrainz'
 import { getOgImageName } from '~/utils/og'
@@ -10,6 +11,7 @@ import { getAdjacentPosts, getSeriesNavigation } from '~/utils/post-nav'
 import { getNewYear } from '~/utils/shooting-stars'
 import {
   getClearing,
+  getCloudLight,
   getCover,
   getHeight,
   getMoonPhase,
@@ -263,6 +265,93 @@ test('rain never falls out of a clear sky', () => {
   // Dry weather is taken at its word.
   expect(getCover({ code: 0, cloudCover: 0 })).toBe(0)
   expect(getCover({ code: 2, cloudCover: 45 })).toBe(0.45)
+  // Except that what is called partly cloudy has clouds in it.
+  expect(getCover({ code: 1, cloudCover: 5 })).toBeGreaterThan(0.25)
+})
+
+/** How solid the clouds are, from 0 to 255, pixel by pixel. */
+function getSolidity(cover: number) {
+  let pixels = new Uint8ClampedArray()
+  const canvas = {
+    getContext: () => ({
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      }),
+      putImageData: (image: ImageData) => (pixels = image.data),
+    }),
+  } as unknown as HTMLCanvasElement
+  paintClouds(canvas, cover, {
+    lit: [255, 255, 255],
+    shade: [0, 0, 0],
+    alpha: 1,
+  })
+  return pixels.filter((_, i) => i % 4 === 3)
+}
+
+test('a phone, which sees half the clouds, always has some when there are few', () => {
+  const solidity = getSolidity(getCover({ code: 1, cloudCover: 5 }))
+  /** Percent of each column that is solid cloud. */
+  const columns = Array.from({ length: CLOUD_WIDTH }, (_, x) => {
+    let solid = 0
+    for (let y = 0; y < CLOUD_HEIGHT; y++)
+      if (solidity[y * CLOUD_WIDTH + x]! > 127) solid++
+    return (solid / CLOUD_HEIGHT) * 100
+  })
+  const seen = Math.round(CLOUD_WIDTH * 0.45)
+  const views = columns.map((_, from) => {
+    let sum = 0
+    for (let i = 0; i < seen; i++) sum += columns[(from + i) % CLOUD_WIDTH]!
+    return sum / seen
+  })
+  expect(Math.min(...views)).toBeGreaterThan(1)
+})
+
+test('clouds gather and clear without a jump, and close an overcast sky', () => {
+  const means = Array.from({ length: 101 }, (_, percent) => {
+    const solidity = getSolidity(percent / 100)
+    return solidity.reduce((sum, value) => sum + value, 0) / solidity.length
+  })
+  const steps = means.slice(1).map((mean, i) => mean - means[i]!)
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0)
+  // The steepest one is the last, when the sky closes.
+  expect(Math.max(...steps)).toBeLessThan(5)
+  expect(getSolidity(1.3)).toEqual(getSolidity(1))
+})
+
+test('by day, clouds are greyer than the sky, or an overcast one looks blue', () => {
+  const noon = { altitude: 60, arc: 0, lean: 0 }
+  const blueness = ([r, , b]: number[]) => b! - r!
+  for (const theme of ['light', 'dark'] as const) {
+    const sky = getSkyVars(noon, theme, { cloud: 0, rain: 0 })
+    const top = sky[`--sky-top-${theme}`]!.match(/\d+/g)!.map(Number)
+    const { shade } = getCloudLight(noon, theme)
+    expect(blueness(shade)).toBeLessThan(blueness(top) * 0.33)
+  }
+})
+
+test('the accent is readable on the darkest cloud of a white page', () => {
+  type Color = number[]
+  const over = (color: Color, below: Color, alpha: number) =>
+    below.map((channel, i) => channel + (color[i]! - channel) * alpha)
+  const luminance = (color: Color) => {
+    const [r, g, b] = color.map((channel) =>
+      channel <= 10 ? channel / 3294 : ((channel / 255 + 0.055) / 1.055) ** 2.4
+    )
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  for (const altitude of [-40, -16, -9, -5, -2, 1, 3, 8, 17, 30, 60]) {
+    const sun = { altitude, arc: 1, lean: 1 }
+    const vars = getSkyVars(sun, 'light', { cloud: 1, rain: 0 })
+    const read = (name: string) =>
+      vars[`--sky-${name}-light`]!.match(/[\d.]+/g)!.map(Number)
+    const { shade, alpha } = getCloudLight(sun, 'light')
+    const [r, g, b, tint] = read('top')
+    const sky = over([r!, g!, b!], [255, 255, 255], tint!)
+    const cloud = over(shade, sky, alpha)
+    const contrast =
+      (luminance(cloud) + 0.05) / (luminance(read('accent').slice(0, 3)) + 0.05)
+    expect(contrast, `sun at ${altitude}°`).toBeGreaterThan(4)
+  }
 })
 
 test('storage that is blocked reads as empty', () => {
