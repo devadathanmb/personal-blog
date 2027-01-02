@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import worker from '../../worker'
+import { serveCard } from '../../worker/cards'
 import { latestWatched } from '../../worker/simkl'
 import { handleWebhook } from '../../worker/webhook'
 
@@ -166,6 +167,50 @@ test.describe('history refresh', () => {
     )
     expect(error).toBeInstanceOf(Error)
     expect(written).toEqual([])
+  })
+})
+
+test.describe('share cards', () => {
+  const noon = new Date('2027-01-01T12:00:00+05:30')
+  const night = new Date('2027-01-01T21:30:00+05:30')
+  const ask = (path: string) => new Request(`https://site.test${path}`)
+
+  /** Static files that answer with their own path. */
+  const assets = (...files: string[]) => ({
+    ASSETS: {
+      fetch: async (request: Request) => {
+        const { pathname } = new URL(request.url)
+        return files.includes(pathname)
+          ? new Response(pathname)
+          : new Response('Not found', { status: 404 })
+      },
+    },
+  })
+  const both = assets('/og-images/cs50.png', '/og-images/night/cs50.png')
+
+  for (const [name, at, file] of [
+    ['the sunset by day', noon, '/og-images/cs50.png'],
+    ['the stars once it is dark in Kerala', night, '/og-images/night/cs50.png'],
+  ] as const) {
+    test(`show ${name}`, async () => {
+      const response = await serveCard(ask('/og-images/cs50.png'), both, at)
+      expect(await response.text()).toBe(file)
+    })
+  }
+
+  test('fall back to the one there is', async () => {
+    const response = await serveCard(
+      ask('/og-images/custom.png'),
+      assets('/og-images/custom.png'),
+      night
+    )
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('/og-images/custom.png')
+  })
+
+  test('are missing when there is none', async () => {
+    const response = await serveCard(ask('/og-images/no.png'), both, night)
+    expect(response.status).toBe(404)
   })
 })
 

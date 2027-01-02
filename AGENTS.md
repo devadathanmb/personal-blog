@@ -18,7 +18,7 @@ Check desktop and phone in both themes, then the states at risk: either side of 
 
 - Astro navigates without a reload. Scope pending work to the current element and clean up timers and listeners on removal. Check leaving and returning mid-request.
 - CI builds in UTC. Use `src/utils/datetime.ts` for dates in the author's timezone.
-- Changing a title? Delete its card in `public/og-images/` before building. Cards are drawn only once.
+- Changing a title? Delete its two cards, in `public/og-images/` and `public/og-images/night/`, before building. Cards are drawn only once. The Worker picks one by the light in Kerala.
 - Prettier can turn mixed MDX prose and tags into separate paragraphs. Use `ProseNote.astro` for an italic note with a link.
 
 ## Finishing a change

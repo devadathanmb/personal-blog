@@ -2,7 +2,7 @@
 // (Hipparcos, to magnitude 5.3, about as faint as eyes can see, via
 // github.com/ofrohn/d3-celestial) is flat groups of right ascension, declination,
 // magnitude and color index, each times ten, brightest first.
-import { getSiderealDegrees } from '~/utils/sky'
+import { getSiderealDegrees } from './sky'
 
 type Vector = readonly [x: number, y: number, z: number]
 

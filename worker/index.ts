@@ -1,11 +1,12 @@
+import { serveCard } from './cards'
 import { latestWatched } from './simkl'
 import { handleWebhook } from './webhook'
+import type { CardsEnv } from './cards'
 import type { WebhookEnv } from './webhook'
 import type { LiveWatch, WatchedItem } from '../src/utils/simkl'
 export { LiveWatching } from './live-watching'
 
-interface Env extends WebhookEnv {
-  ASSETS: { fetch(request: Request): Promise<Response> }
+interface Env extends WebhookEnv, CardsEnv {
   WATCH_HISTORY: {
     get(key: string, type: 'json'): Promise<Snapshot | null>
     put(key: string, value: string): Promise<void>
@@ -80,6 +81,8 @@ export default {
 
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    if (/^\/og-images\/[^/]+\.png$/.test(url.pathname))
+      return serveCard(request, env)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (url.pathname === '/api/watching/webhook')
       return handleWebhook(request, env)

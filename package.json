@@ -71,7 +71,6 @@
     "rehype-wrap-all": "^1.1.0",
     "remark-math": "^6.0.0",
     "satori": "^0.67.1",
-    "satori-html": "^0.3.2",
     "sharp": "^0.35.6",
     "simple-git-hooks": "^2.14.0",
     "stylelint": "^18.3.0",

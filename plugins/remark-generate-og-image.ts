@@ -2,7 +2,6 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 
-import { decode } from 'html-entities'
 import satori from 'satori'
 import sharp from 'sharp'
 import chalk from 'chalk'
@@ -11,18 +10,21 @@ import { formatDate, getCurrentFormattedTime } from '../src/utils/datetime'
 import { checkFileExistsInDir } from '../src/utils/fs'
 import { getOgImageName } from '../src/utils/og'
 import { ogImageMarkup } from './og-template/markup'
+import { HEIGHT, WIDTH, paintSky } from './og-template/sky'
 import { SITE } from '../src/config'
 
 import type { RemarkPlugin } from '@astrojs/markdown-remark'
 import type { SatoriOptions } from 'satori'
-import type { html } from 'satori-html'
+import type { Card } from './og-template/markup'
+
+const DIRECTORY = 'public/og-images'
 
 const Inter = readFileSync('plugins/og-template/Inter-Regular-24pt.ttf')
 const InterBold = readFileSync('plugins/og-template/Inter-Bold.ttf')
 
 const satoriOptions: SatoriOptions = {
-  width: 1200,
-  height: 630,
+  width: WIDTH,
+  height: HEIGHT,
   fonts: [
     {
       name: 'Inter',
@@ -39,33 +41,8 @@ const satoriOptions: SatoriOptions = {
   ],
 }
 
-/**
- * Recursively unescapes HTML entities in a given virtual DOM node's children.
- *
- * Fix accidental HTML entity escaping in 'satori-html'.
- * @see https://github.com/natemoo-re/satori-html/issues/20#issuecomment-1999332693
- */
-function unescapeHTML(node: ReturnType<typeof html>) {
-  const children = node?.props?.children
-  if (!children) {
-    return
-  } else if (Array.isArray(children)) {
-    for (const n of children) {
-      unescapeHTML(n)
-    }
-  } else if (typeof children === 'object') {
-    unescapeHTML(children)
-  } else if (typeof children === 'string') {
-    node.props.children = decode(children)
-  }
-}
-
-/** Draws the preview card of a page, with a line of small print under the title. */
-export async function generateOgImage(
-  title: string,
-  output: string,
-  meta: string = new URL(SITE.website).hostname
-) {
+/** Draws the preview card of a page, under the sky at a moment. */
+export async function drawCard(card: Card, output: string, at: Date) {
   await mkdir(dirname(output), { recursive: true })
 
   console.log(
@@ -73,16 +50,14 @@ export async function generateOgImage(
   )
 
   try {
-    const node = ogImageMarkup(title, meta)
-    unescapeHTML(node)
+    const words = await satori(ogImageMarkup(card), satoriOptions)
 
-    const svg = await satori(node, satoriOptions)
-
-    const compressedPngBuffer = await sharp(Buffer.from(svg))
-      .png({
-        compressionLevel: 9,
-        quality: 100,
-      })
+    const compressedPngBuffer = await sharp(paintSky(at), {
+      raw: { width: WIDTH, height: HEIGHT, channels: 3 },
+    })
+      .composite([{ input: Buffer.from(words) }])
+      // In full color: a palette leaves smudges in the sky.
+      .png({ compressionLevel: 9 })
       .toBuffer()
 
     writeFileSync(output, compressedPngBuffer)
@@ -91,6 +66,26 @@ export async function generateOgImage(
       `${chalk.black(getCurrentFormattedTime())} ${chalk.red(`[ERROR] Failed to generate og image for '${basename(output)}'.`)}`
     )
     throw e
+  }
+}
+
+/**
+ * Draws the two cards of a page that are not there yet: a sunset, and the stars over
+ * home on the night of `date`. The Worker picks one when the page is shared
+ * (worker/cards.ts). Drawn once, and kept after that.
+ */
+async function generateCards(name: string, card: Card, date = '2027-01-01') {
+  const skies = [
+    [DIRECTORY, '2027-01-01T18:16'],
+    [`${DIRECTORY}/night`, `${date}T21:30`],
+  ] as const
+  for (const [directory, time] of skies) {
+    if (checkFileExistsInDir(directory, `${name}.png`)) continue
+    await drawCard(
+      card,
+      `${directory}/${name}.png`,
+      new Date(`${time}:00+05:30`)
+    )
   }
 }
 
@@ -108,8 +103,13 @@ function getPagePath(file: string): string {
 const remarkGenerateOgImage: RemarkPlugin = () => {
   return async (_tree, file) => {
     // The card of pages without one of their own.
-    if (!checkFileExistsInDir('public/og-images', 'og-image.png'))
-      await generateOgImage(SITE.description, 'public/og-images/og-image.png')
+    await generateCards('og-image', {
+      title: SITE.author,
+      intro: [
+        'A backend engineer in Kerala, India.',
+        'I write things down here before they fade.',
+      ],
+    })
 
     if (!/\.mdx?$/.test(file.path ?? '')) return
 
@@ -122,11 +122,6 @@ const remarkGenerateOgImage: RemarkPlugin = () => {
     if (!title?.trim()) return
     if (ogImage === false) return
 
-    // Drawn once, and kept after that.
-    const nameWithoutExt = getOgImageName(getPagePath(file.path))
-    if (checkFileExistsInDir('public/og-images', `${nameWithoutExt}.png`))
-      return
-
     if (ogImage && ogImage !== true) {
       if (checkFileExistsInDir('public/og-images', basename(ogImage))) return
       console.warn(
@@ -135,23 +130,16 @@ const remarkGenerateOgImage: RemarkPlugin = () => {
       return
     }
 
-    // meta line: domain · date · reading time (posts only)
-    const { pubDate, minutesRead } = frontmatter
-    const meta = [
-      new URL(SITE.website).hostname,
-      pubDate && formatDate(new Date(pubDate)),
-      pubDate &&
-        typeof minutesRead === 'number' &&
-        minutesRead > 0 &&
-        `${minutesRead} min read`,
-    ]
-      .filter(Boolean)
-      .join('  ·  ')
-
-    await generateOgImage(
-      title.trim(),
-      `public/og-images/${nameWithoutExt}.png`,
-      meta
+    const published = frontmatter.pubDate && new Date(frontmatter.pubDate)
+    await generateCards(
+      getOgImageName(getPagePath(file.path)),
+      {
+        title: title.trim(),
+        meta: [SITE.author, published && formatDate(published)]
+          .filter(Boolean)
+          .join('  ·  '),
+      },
+      published?.toLocaleDateString('en-CA', { timeZone: SITE.timezone })
     )
   }
 }

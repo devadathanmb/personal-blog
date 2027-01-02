@@ -1,47 +1,72 @@
 import { readFileSync } from 'node:fs'
-import { html } from 'satori-html'
+import type satori from 'satori'
 
-import { SITE } from '../../src/config'
-import background from './background'
-
-// Embedded as an <img> data URI sized via `style`: satori-html passes
-// width/height attributes through as strings, which Satori rejects, so an
-// inline <svg> (or an attribute-sized <img>) gets dropped from the card.
-const logoDataUri = `data:image/svg+xml;base64,${Buffer.from(
-  readFileSync('src/assets/logo.svg', 'utf8').replace('currentColor', '#fff')
+const logo = `data:image/svg+xml;base64,${Buffer.from(
+  readFileSync('src/assets/logo.svg', 'utf8').replaceAll('currentColor', '#fff')
 ).toString('base64')}`
 
-export const ogImageMarkup = (title: string, meta: string) =>
-  html`<div
-    tw="relative flex justify-center items-center w-full h-full"
-    style="font-family: 'Inter'"
-  >
-    <img
-      tw="absolute inset-0 w-full h-full"
-      src="${background}"
-      alt="open graph"
-    />
+export interface Card {
+  title: string
+  /** Sentences under the title, one to a line. */
+  intro?: string[]
+  /** Small print at the foot. */
+  meta?: string
+}
 
-    <div
-      tw="relative flex items-center justify-start w-full px-18"
-      style="gap: 20px"
-    >
-      <img
-        tw="self-start"
-        src="${logoDataUri}"
-        alt=""
-        style="width: 110px; height: 70px; min-width: 110px"
-      />
+type Style = Record<string, string | number>
 
-      <div tw="flex flex-col" style="gap: 14px">
-        <div tw="text-[#858585] text-2.1rem">${SITE.author}</div>
-        <div
-          tw="text-white text-3.4rem leading-tight mr-18"
-          style="font-weight: 700"
-        >
-          ${title}
-        </div>
-        <div tw="text-[#6b6b6b] text-1.6rem mt-2">${meta}</div>
-      </div>
-    </div>
-  </div>`
+const box = (style: Style, children: unknown) => ({
+  type: 'div',
+  props: { style: { display: 'flex', ...style }, children },
+})
+
+const sizeOf = (title: string) =>
+  title.length > 46 ? 68 : title.length > 16 ? 78 : 104
+
+/** The words of a card, to lay over a sky. */
+export function ogImageMarkup({ title, intro = [], meta }: Card) {
+  const words = [
+    box(
+      {
+        fontSize: sizeOf(title),
+        fontWeight: 700,
+        lineHeight: 1.12,
+        letterSpacing: '-0.025em',
+        color: '#fff',
+        textWrap: 'balance',
+      },
+      title
+    ),
+    ...intro.map((line, i) =>
+      box(
+        {
+          marginTop: i ? 0 : 20,
+          fontSize: 40,
+          lineHeight: 1.4,
+          color: '#c9c9c9',
+        },
+        line
+      )
+    ),
+  ]
+  if (meta)
+    words.push(box({ marginTop: 24, fontSize: 32, color: '#a8a8a8' }, meta))
+
+  const image = {
+    type: 'img',
+    props: { src: logo, width: 142, height: 90 },
+  }
+  return box(
+    {
+      position: 'absolute',
+      left: 72,
+      top: 56,
+      width: 1056,
+      height: 516,
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      fontFamily: 'Inter',
+    },
+    [image, box({ flexDirection: 'column' }, words)]
+  ) as Parameters<typeof satori>[0]
+}
