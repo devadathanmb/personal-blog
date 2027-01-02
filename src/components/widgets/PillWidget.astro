@@ -101,9 +101,9 @@ const { class: extraClass, ...attrs } = Astro.props
   .pill-widget-link {
     color: inherit;
   }
-  /* Only in light: in dark nothing answers the pointer yet. */
-  :root:not(.dark)
-    :is(a.pill-primary:hover, .pill-widget-link:hover .pill-primary) {
+  /* A title that is a link itself doesn't answer the pointer in dark yet. */
+  .pill-widget-link:hover .pill-primary,
+  :root:not(.dark) a.pill-primary:hover {
     color: var(--accent);
   }
 </style>

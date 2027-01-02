@@ -60,34 +60,32 @@
       // Left the page before the browser was idle.
       if (!this.isConnected) return
 
-      for (const link of this.querySelectorAll('a')) {
+      for (const link of this.querySelectorAll<HTMLAnchorElement>('li > a')) {
         const id = decodeURIComponent(link.hash.slice(1))
         const heading = document.getElementById(id)
         if (!heading) continue
         this.#links.set(heading, [...(this.#links.get(heading) ?? []), link])
       }
 
-      this.#observer = new IntersectionObserver(this.#onIntersect, {
-        rootMargin: '0% 0% -75% 0%',
+      // Everything above a line a quarter down the window. A jump past a heading, or
+      // a page that opens halfway down, then counts as crossing the line too.
+      this.#observer = new IntersectionObserver(this.#mark, {
+        rootMargin: '9999999px 0px -75% 0px',
       })
       for (const heading of this.#links.keys()) this.#observer.observe(heading)
     }
 
-    #onIntersect = (entries: IntersectionObserverEntry[]) => {
-      if (!entries.length) return
-      const latest = entries.reduce((a, b) => (b.time > a.time ? b : a))
-
-      // Scrolling up, a heading leaves through the line a quarter down the window:
-      // what is being read then belongs to the one before it.
-      const headings = [...this.#links.keys()]
-      const isBelow = latest.boundingClientRect.top > window.innerHeight / 4
-      const at = headings.indexOf(latest.target) - (isBelow ? 1 : 0)
-      const heading = headings[at]
-      if (!heading || heading === this.#current) return
+    #mark = () => {
+      const heading =
+        [...this.#links.keys()].findLast(
+          (heading) =>
+            heading.getBoundingClientRect().top <= window.innerHeight / 4
+        ) ?? null
+      if (heading === this.#current) return
 
       for (const link of this.#links.get(this.#current!) ?? [])
         link.removeAttribute('aria-current')
-      for (const link of this.#links.get(heading)!) {
+      for (const link of this.#links.get(heading!) ?? []) {
         link.setAttribute('aria-current', 'true')
         link.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
