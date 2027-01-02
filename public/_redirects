@@ -1,3 +1,10 @@
 # Moved posts (301 so links and search results follow)
 /blog/2025/cs50 /blog/2024/cs50/ 301
 /blog/2025/cs50/ /blog/2024/cs50/ 301
+
+# Where the old site had them
+/posts/2025/cs50 /blog/2024/cs50/ 301
+/posts/2025/cs50/ /blog/2024/cs50/ 301
+/posts/* /blog/:splat 301
+/about / 301
+/about/ / 301
