@@ -25,7 +25,7 @@ Put each to everything in it, one thing at a time, also to what the request does
 - **What sets it apart?** Size, weight, brightness, color, space: one or two are enough. Bigger, bolder and brighter at once is heavy, most of all in a list, where it repeats. Try it without each.
 - **What does it belong to?** It is plainly closer to that than to anything else. Even gaps, a piece that belongs to nothing, or two neighbors that do one job but are built differently look messy.
 - **What does it line up with?** An edge that depends on how long a name is lines up with nothing.
-- **Is it the same, or different?** Almost the same size, grey or gap looks like a mistake. The same kind of thing looks the same on every page: `.group-label` names a group, `.post-link-title` is a post in a list. Change the class, not one use of it.
+- **Is it the same, or different?** Almost the same size, grey or gap looks like a mistake. The same kind of thing looks the same on every page: `.group-label` names a group, `.post-link-title` is a post in a list. What is wrong with one of them is wrong with all, so change the class.
 - **Can it be read?** Quiet isn't faint. Look at small words in light mode, over clouds.
 - **What does the color say?** `--accent` is for where you are, what a group is called and what you point at. On everything at once, it says nothing.
 - **Does it answer?** Whatever can be clicked does, to the pointer and the keyboard, in the same way everywhere.
