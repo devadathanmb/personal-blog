@@ -101,7 +101,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     width: 1rem;
     height: 1rem;
   }
-  @media (width < 800px) {
+  @media (width < 50rem) {
     /* The icon stands in for the label; screen readers still get the words. */
     .footer-commit-label {
       position: absolute;
@@ -112,13 +112,13 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     }
   }
   /* Too narrow for the commit to share a line and stay clear of the button. */
-  @media (width < 384px) {
+  @media (width < 24rem) {
     .footer-commit {
       flex-basis: 100%;
       justify-content: center;
     }
   }
-  @media (width >= 800px) {
+  @media (width >= 50rem) {
     .footer-grid {
       gap: 0;
     }

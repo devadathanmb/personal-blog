@@ -1,6 +1,5 @@
-/* Everything global is in a layer, and what is in a layer loses to what isn't. So a
-   class on an element and a component's own \3c style> always win over these files,
-   without !important. */
+/* Unlayered utilities and component styles override normal declarations in
+   reset and base. Code highlighting stays outside those layers. */
 @layer astro, reset, base;
 
 @import '@unocss/reset/tailwind.css' layer(reset);

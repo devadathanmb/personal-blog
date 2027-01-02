@@ -45,12 +45,14 @@
     /** In the order of the page. */
     #links = new Map<Element, HTMLAnchorElement[]>()
     #current: Element | null = null
+    #line = 0
 
     connectedCallback() {
       onIdle(() => this.#init())
     }
 
     disconnectedCallback() {
+      window.removeEventListener('resize', this.#observe)
       this.#observer?.disconnect()
       this.#links.clear()
       this.#current = null
@@ -67,10 +69,17 @@
         this.#links.set(heading, [...(this.#links.get(heading) ?? []), link])
       }
 
-      // Everything above a line a quarter down the window. A jump past a heading, or
-      // a page that opens halfway down, then counts as crossing the line too.
+      window.addEventListener('resize', this.#observe)
+      this.#observe()
+    }
+
+    #observe = () => {
+      // Use the same whole pixel for both the observer and the heading check.
+      // A jump past several headings must count as crossing the line too.
+      this.#observer?.disconnect()
+      this.#line = Math.round(window.innerHeight / 4)
       this.#observer = new IntersectionObserver(this.#mark, {
-        rootMargin: '9999999px 0px -75% 0px',
+        rootMargin: `9999999px 0px ${this.#line - window.innerHeight}px 0px`,
       })
       for (const heading of this.#links.keys()) this.#observer.observe(heading)
     }
@@ -78,8 +87,7 @@
     #mark = () => {
       const heading =
         [...this.#links.keys()].findLast(
-          (heading) =>
-            heading.getBoundingClientRect().top <= window.innerHeight / 4
+          (heading) => heading.getBoundingClientRect().top <= this.#line
         ) ?? null
       if (heading === this.#current) return
 

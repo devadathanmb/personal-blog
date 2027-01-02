@@ -12,8 +12,8 @@ const { class: extraClass, ...attrs } = Astro.props
 </div>
 
 <style is:global>
-  /* The live facts on the Now page share one box: a row each on phones, two by two
-     once there is room. */
+  /* Keep the grid here: utilities unique to this nested component have gone
+     missing from the built Now page. Both columns need room for large text. */
   .pill-group {
     display: grid;
     /* Mostly see-through, so the sky behind the box carries on inside it. */
@@ -34,7 +34,7 @@ const { class: extraClass, ...attrs } = Astro.props
   .pill ~ .pill {
     border-top: var(--pill-line);
   }
-  @media (width >= 768px) {
+  @media (width >= 48rem) {
     .pill-group {
       grid-template-columns: 1fr 1fr;
     }

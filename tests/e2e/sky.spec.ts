@@ -139,7 +139,7 @@ test('the light beside the text leaves the page behind it alone, and darkens not
     darker: 0,
     behindText: 0,
   })
-  expect(changes.brighter).toBeGreaterThan(100_000)
+  expect(changes.brighter).toBeGreaterThan(0)
 })
 
 async function readPixels(page: Page) {

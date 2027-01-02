@@ -67,7 +67,7 @@
     pointer-events: none;
   }
 
-  @media (width <= 768px) {
+  @media (width <= 48rem) {
     home-sky {
       --sky-depth: min(80%, 38rem);
     }
@@ -216,7 +216,7 @@
   }
   /* No margins to rain in on small screens: it stops before the first
      paragraph. */
-  @media (width <= 960px) {
+  @media (width <= 60rem) {
     .sky-clouds {
       height: 18rem;
     }
@@ -249,7 +249,7 @@
       --sky-clearing 1.6s ease;
   }
   /* In narrower margins it would be squeezed into a colored strip. */
-  @media screen and (width >= 1120px) {
+  @media screen and (width >= 70rem) {
     .dark .sky-spill {
       display: block;
     }

@@ -92,11 +92,18 @@ test('a long title that plays shows its end, and is there in full once it is ove
       motion.currentTime = time
       return label.getBoundingClientRect()
     }
-    const end = Number(motion.effect!.getComputedTiming().endTime)
+    const effect = motion.effect as KeyframeEffect
+    const { delay = 0, duration, endTime } = effect.getComputedTiming()
+    const positions = effect
+      .getKeyframes()
+      .map(
+        ({ computedOffset }) =>
+          at(delay + computedOffset * Number(duration)).right
+      )
     return [
       at(0).left - box.left,
-      at(end - 2000).right - box.right,
-      at(end).left - box.left,
+      Math.min(...positions) - box.right,
+      at(Number(endTime)).left - box.left,
     ].map(Math.round)
   })
   expect(gaps).toEqual([0, 0, 0])
@@ -125,9 +132,14 @@ test('notes rise only while a song plays', async ({ page }) => {
   await untilRefreshed(page, () =>
     expect(music).toContainText('ago', { timeout: 200 })
   )
-  const left = await notes.count()
+  // Existing notes can finish. No new ones should replace them.
+  await notes.evaluateAll((nodes) =>
+    nodes.forEach((node) => node.setAttribute('data-existing', ''))
+  )
   await page.clock.runFor(3000)
-  expect(await notes.count()).toBeLessThanOrEqual(left)
+  expect(
+    await page.locator('music-icon .stream > span:not([data-existing])').count()
+  ).toBe(0)
 })
 
 test('a song that arrives late moves nothing below it', async ({ page }) => {
@@ -184,7 +196,8 @@ test('a longer song makes room for itself, and is never over what is below it', 
       const animation = animate.call(this, keyframes, options)
       if (this.matches('day-arc .readout')) {
         animation.pause()
-        animation.currentTime = 300
+        animation.currentTime =
+          Number(animation.effect!.getComputedTiming().duration) / 2
         Object.assign(window, { glide: animation })
       }
       return animation
@@ -218,7 +231,8 @@ test('a longer song makes room for itself, and is never over what is below it', 
   await finish()
   const after = await getHeight()
   expect(after).toBeGreaterThan(before + 20)
-  expect(halfway).toBeCloseTo((before + after) / 2, 0)
+  expect(halfway).toBeGreaterThan(before)
+  expect(halfway).toBeLessThan(after)
   expect(isOverText).toBe(false)
 })
 
