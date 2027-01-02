@@ -18,6 +18,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -177,7 +178,7 @@ function getViews(): View[] {
 
 // ── The site ─────────────────────────────────────────────────────────────────
 
-const madeAt = (path: string) =>
+const changedAt = (path: string) =>
   statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0
 
 /** Builds a site once, and returns its folder. It never changes once it is there, as
@@ -199,10 +200,12 @@ function getSite(name: string, prepare = () => ({ cwd: '.' })): string {
       fail(`The build failed:\n${lines.slice(from, from + 15).join('\n')}`)
     }
     renameSync(`${site}.new`, site)
-    const sites = globSync(`${SITES}/*`)
-    for (const old of sites.sort((a, b) => madeAt(b) - madeAt(a)).slice(4))
-      rmSync(old, { recursive: true })
   }
+  // The ones used last stay, and this one is needed until the pictures are taken.
+  utimesSync(site, new Date(), new Date())
+  const sites = globSync(`${SITES}/*`)
+  for (const old of sites.sort((a, b) => changedAt(b) - changedAt(a)).slice(4))
+    rmSync(old, { recursive: true })
   endTurn()
   return site
 }
@@ -215,7 +218,8 @@ function getSiteNow(): string {
     { encoding: 'utf8' }
   )
   const hash = createHash('sha1')
-  for (const file of files.split('\0')) hash.update(`${file} ${madeAt(file)}\n`)
+  for (const file of files.split('\0'))
+    hash.update(`${file} ${changedAt(file)}\n`)
   return getSite(hash.digest('hex').slice(0, 12))
 }
 
@@ -378,14 +382,21 @@ async function open(
       const sheet = new CSSStyleSheet()
       sheet.replaceSync(css)
       // They win over every rule of the site, or an idea could seem to do nothing.
+      // Not with !important, which would stop animations. Only variables need it, as
+      // the sky writes its own on the page.
       const win = (rules: CSSRuleList) => {
         for (const rule of rules) {
-          if (rule instanceof CSSStyleRule)
+          if (rule instanceof CSSStyleRule) {
             rule.selectorText = rule.selectorText
               .split(/,(?![^(]*\))/)
               .map((one) => one.replace(/(::[^:]+)?$/, ':not(#_#_)$1'))
               .join()
-          else if ('cssRules' in rule && !(rule instanceof CSSKeyframesRule))
+            for (const name of [...rule.style])
+              if (name.startsWith('--')) {
+                const value = rule.style.getPropertyValue(name)
+                rule.style.setProperty(name, value, 'important')
+              }
+          } else if ('cssRules' in rule && !(rule instanceof CSSKeyframesRule))
             win(rule.cssRules as CSSRuleList)
         }
       }
@@ -603,6 +614,17 @@ async function shoot(page: Page): Promise<Buffer[]> {
   return columns
 }
 
+/** What is wrong if the page can be pushed sideways. */
+async function findSpill(page: Page, { screen }: View) {
+  const spill = await page.evaluate(
+    () => document.documentElement.scrollWidth - innerWidth
+  )
+  const { pathname } = new URL(page.url())
+  return spill > 0
+    ? [`${pathname} is ${spill}px wider than its window: ${screen}`]
+    : []
+}
+
 const nameOf = ({ screen, theme }: View, side?: Side) =>
   [screen, theme, sides.length > 1 && side?.label].filter(Boolean).join(' ')
 
@@ -614,12 +636,10 @@ async function photograph(browser: Browser, name: string) {
       const { page, errors } = await open(browser, view, side)
       await visit(page)
       await act(page, view)
-      const { spill, height } = await page.evaluate(() => {
-        const { scrollWidth, scrollHeight } = document.documentElement
-        return { spill: scrollWidth - innerWidth, height: scrollHeight }
-      })
-      if (spill > 0)
-        errors.push(`${spill}px wider than its window: ${view.screen}`)
+      errors.push(...(await findSpill(page, view)))
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight
+      )
       const columns = await shoot(page)
       const count = columns.length ? 1 : await countMatches(page)
       await page.context().close()
@@ -641,13 +661,20 @@ async function photograph(browser: Browser, name: string) {
 
   if (shown.some(({ columns }) => columns.length > 1)) {
     let count = 0
-    for (const { view, side, columns } of shown) {
-      const sheets = await inSheets(columns)
+    for (const [view, shots] of Map.groupBy(shown, ({ view }) => view)) {
+      const most = Math.max(...shots.map(({ columns }) => columns.length))
+      // Each stretch of the page with its sides together. One can be shorter.
+      const stretches = Array.from({ length: most }, (_, i) =>
+        compare(
+          shots
+            .filter(({ columns }) => columns[i])
+            .map(({ side, columns }) => [side.label, columns[i]!])
+        )
+      )
+      const sheets = await inSheets(await Promise.all(stretches))
       for (const [i, sheet] of sheets.entries()) {
         const path = await saveSheet([sheet], `${name}-${++count}`)
-        console.log(
-          `${path}  ${nameOf(view, side)}, ${i + 1} of ${sheets.length}`
-        )
+        console.log(`${path}  ${nameOf(view)}, ${i + 1} of ${sheets.length}`)
       }
     }
   } else {
@@ -714,7 +741,7 @@ async function filmWindow(page: Page, path: string, happen: () => unknown) {
 }
 
 /** Takes the pictures of a part one by one: a film is only as sharp as the window. */
-async function filmPart(page: Page, happen: () => unknown) {
+async function filmPart(page: Page, path: string, happen: () => unknown) {
   await findPart(page)
     .evaluate((el) =>
       el.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -738,7 +765,9 @@ async function filmPart(page: Page, happen: () => unknown) {
       pictures.push(await page.screenshot({ clip }))
     }
   }
+  await page.screencast.start({ path, size: page.viewportSize()! })
   await Promise.all([takePictures(), happen()])
+  await page.screencast.stop()
   return pictures
 }
 
@@ -748,19 +777,13 @@ async function film(browser: Browser, name: string) {
   const films = await Promise.all(
     sides.map(async (side, i) => {
       const { page, errors } = await open(browser, view, side)
-      if (options.zoom) {
-        await visit(page)
-        return {
-          side,
-          errors,
-          pictures: await filmPart(page, () => act(page, view)),
-        }
-      }
       const path = `${OUTPUT}/${name}${sides.length > 1 ? `-${i + 1}` : ''}.webm`
-      if (options.do) await visit(page)
-      const pictures = await filmWindow(page, path, () =>
-        options.do ? act(page, view) : visit(page)
-      )
+      if (options.zoom || options.do) await visit(page)
+      const pictures = options.zoom
+        ? await filmPart(page, path, () => act(page, view))
+        : await filmWindow(page, path, () =>
+            options.do ? act(page, view) : visit(page)
+          )
       console.log(`${path}  ${nameOf(view, side)}, as a video, for people`)
       return { side, errors, pictures }
     })
@@ -798,6 +821,7 @@ async function findDifference(before: Buffer, now: Buffer) {
   )
   const rowLength = a!.info.width * 3
   const rows = Math.min(a!.info.height, b!.info.height)
+  const wider = b!.info.width - a!.info.width
   const isOther = (y: number) => {
     for (let i = y * rowLength; i < (y + 1) * rowLength; i++)
       if (Math.abs(a!.data[i]! - b!.data[i]!) > 3) return true
@@ -806,10 +830,12 @@ async function findDifference(before: Buffer, now: Buffer) {
   let top = 0
   while (top < rows && !isOther(top)) top++
   const taller = b!.info.height - a!.info.height
+  // Rows of another length can't be compared.
+  if (wider) return { top: 0, bottom: rows, taller, wider }
   if (top === rows && !taller) return null
   let bottom = rows
   while (!taller && !isOther(bottom - 1)) bottom--
-  return { top, bottom, taller }
+  return { top, bottom, taller, wider }
 }
 
 /** Looks at all pages on both sides, and shows those that changed. */
@@ -839,8 +865,9 @@ async function findChanges(browser: Browser, name: string) {
         await act(page, view)
         await loadImages(page)
         shots.push(await page.screenshot({ fullPage: true }))
+        if (side === now)
+          problems.push(...errors, ...(await findSpill(page, view)))
         await page.context().close()
-        if (side === now) problems.push(...errors)
       }
       const change = await findDifference(shots[0]!, shots[1]!)
       return { path, view, shots, change }
@@ -875,11 +902,13 @@ async function findChanges(browser: Browser, name: string) {
       sheet
     )
     const places = changed.map(({ view, change }) => {
-      const { top, bottom, taller } = change!
-      const height = taller
-        ? ` (${Math.abs(taller)}px ${taller > 0 ? 'taller' : 'shorter'})`
-        : ''
-      return `${nameOf(view)} ${top}-${bottom}px${height}`
+      const { top, bottom, taller, wider } = change!
+      const size = [
+        taller && `${Math.abs(taller)}px ${taller > 0 ? 'taller' : 'shorter'}`,
+        wider && `${Math.abs(wider)}px ${wider > 0 ? 'wider' : 'narrower'}`,
+      ].filter(Boolean)
+      const note = size.length ? ` (${size.join(', ')})` : ''
+      return `${nameOf(view)} ${top}-${bottom}px${note}`
     })
     console.log(`${file}  ${path} differs: ${places.join(', ')}`)
   }
