@@ -4,8 +4,8 @@ import { version as katexVersion } from 'katex/package.json'
 
 import { checkFileExistsInDir } from '~/utils/fs'
 import { getOgImageName } from '~/utils/og'
-import { withBasePath } from '~/utils/path'
-import { SITE } from '~/config'
+import { getMarkdownPath, withBasePath } from '~/utils/path'
+import { SITE, UI } from '~/config'
 
 interface Props {
   title?: string
@@ -48,6 +48,35 @@ const ogImageURL = new URL(
   Astro.url
 ).href
 
+const author = {
+  '@type': 'Person',
+  '@id': `${SITE.website}#person`,
+  'name': SITE.author,
+  'url': SITE.website,
+}
+
+// So that search engines know the accounts elsewhere are the same person's.
+// https://developers.google.com/search/docs/appearance/site-names
+const homeData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      'name': SITE.title,
+      'url': SITE.website,
+      'description': SITE.description,
+      'author': { '@id': author['@id'] },
+    },
+    {
+      ...author,
+      jobTitle: 'Backend engineer',
+      sameAs: UI.socialLinks
+        .map(({ link }) => link)
+        .filter((link) => link.startsWith('https:')),
+    },
+  ],
+}
+
 // https://jsonld.com/blog-post/
 const blogPostingData = {
   '@context': 'https://schema.org',
@@ -58,11 +87,7 @@ const blogPostingData = {
   'datePublished': pubDate,
   ...(lastModDate && { dateModified: lastModDate }),
   ...(description && { description: description }),
-  'author': {
-    '@type': 'Person',
-    'name': SITE.author,
-    'url': SITE.website,
-  },
+  author,
 }
 
 // https://jsonld.com/web-page/
@@ -71,18 +96,13 @@ const webPageData = {
   '@type': 'WebPage',
   'name': `${title || SITE.title}`,
   ...(description && { description: description }),
-  'author': {
-    '@type': 'Person',
-    'name': SITE.author,
-    'url': SITE.website,
-  },
+  author,
 }
 
+const isHome = Astro.url.pathname === withBasePath('/')
+const pageData = isHome ? homeData : pubDate ? blogPostingData : webPageData
 // Escaped so that no title can close the <script> it is printed in.
-const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
-  /</g,
-  '\\u003c'
-)
+const jsonLd = JSON.stringify(pageData).replace(/</g, '\\u003c')
 ---
 
 <meta charset="utf-8" />
@@ -183,6 +203,14 @@ const jsonLd = JSON.stringify(pubDate ? blogPostingData : webPageData).replace(
   title={`${SITE.title} Feed`}
   href={withBasePath('/rss.xml')}
 />
+
+{pubDate && (
+  <link
+    rel="alternate"
+    type="text/markdown"
+    href={getMarkdownPath(Astro.url.pathname)}
+  />
+)}
 
 {hasMath && (
   <link

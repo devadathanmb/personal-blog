@@ -3,6 +3,7 @@ import rss from '@astrojs/rss'
 import { SITE } from '~/config'
 import { getFilteredPosts, getSortedPosts } from '~/utils/data'
 import { getPostPath, withBasePath } from '~/utils/path'
+import { getPlainHtml } from '~/utils/portable'
 
 export async function GET() {
   const posts = getSortedPosts([
@@ -22,13 +23,16 @@ export async function GET() {
         <link>${SITE.website}</link>
       </image>`,
 
-    items: posts.map((post) => ({
-      title: post.data.title,
-      link: post.data.redirect || getPostPath(post),
-      pubDate: post.data.pubDate,
-      description: post.data.description,
-      author: SITE.author,
-    })),
+    items: await Promise.all(
+      posts.map(async (post) => ({
+        title: post.data.title,
+        link: post.data.redirect || getPostPath(post),
+        pubDate: post.data.pubDate,
+        description: post.data.description,
+        author: SITE.author,
+        content: post.data.redirect ? undefined : await getPlainHtml(post),
+      }))
+    ),
 
     stylesheet: withBasePath('/rss-styles.xsl'),
   })

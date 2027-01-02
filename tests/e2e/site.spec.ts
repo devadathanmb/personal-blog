@@ -423,3 +423,85 @@ test('the logo is written, erased and written again, across pages', async ({
   await page.clock.runFor(7500)
   expect(await isFilled()).toBe(true)
 })
+
+test('search engines are told who writes this, and where else to find them', async ({
+  page,
+}) => {
+  const read = async (path: string) => {
+    await page.goto(path)
+    const data = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent()
+    return JSON.parse(data!)
+  }
+  const home = await read('/')
+  const person = home['@graph'].find(
+    (thing: { '@type': string }) => thing['@type'] === 'Person'
+  )
+  expect(person).toMatchObject({
+    name: 'Devadathan M B',
+    sameAs: [
+      'https://github.com/devadathanmb',
+      'https://www.linkedin.com/in/devadathanmb/',
+    ],
+  })
+  expect((await read(POST)).author['@id']).toBe(person['@id'])
+})
+
+test('feed readers get whole posts, with code and pictures', async ({
+  page,
+  request,
+}) => {
+  const feed = await (await request.get('/rss.xml')).text()
+  const { html, addresses } = await page.evaluate(
+    ([feed, post]) => {
+      const item = [
+        ...new DOMParser()
+          .parseFromString(feed!, 'text/xml')
+          .querySelectorAll('item'),
+      ].find((item) => item.querySelector('link')!.textContent!.includes(post!))
+      const html =
+        item!.getElementsByTagName('content:encoded')[0]!.textContent!
+      const body = new DOMParser().parseFromString(html, 'text/html')
+      const addresses = [...body.querySelectorAll('[src], [href]')].map(
+        (el) => el.getAttribute('src') ?? el.getAttribute('href')!
+      )
+      return { html, addresses }
+    },
+    [feed, POST]
+  )
+  expect(html).toContain('<pre><code')
+  expect(html).toContain('/etc/cups/cupsd.conf')
+  // Outside this site, an address without the domain leads nowhere.
+  expect(addresses.length).toBeGreaterThan(5)
+  for (const address of addresses)
+    expect(address).toMatch(/^(https?:|mailto:|#)/)
+  const pictures = addresses.filter((address) => address.includes('/_astro/'))
+  expect(pictures).toHaveLength(5)
+  for (const picture of pictures)
+    expect((await request.get(new URL(picture).pathname)).ok()).toBe(true)
+})
+
+test('every post is there as Markdown, and llms.txt lists them', async ({
+  page,
+  request,
+}) => {
+  const list = await (await request.get('/llms.txt')).text()
+  expect(list).toMatch(/^# Devadathan M B\n\n> /)
+  const posts = [...list.matchAll(/\]\((\S+\.md)\)/g)].map(
+    ([, address]) => new URL(address!).pathname
+  )
+  expect(posts).toContain('/thoughts/simple-code.md')
+  for (const path of posts) {
+    const text = await (await request.get(path)).text()
+    expect(text, path).toMatch(/^# \S/)
+    expect(text, path).not.toContain('@/assets')
+    // What is commented out in a post was never meant to be read.
+    expect(text, path).not.toContain('<!--')
+  }
+  await page.goto(POST)
+  const markdown = page.locator('link[type="text/markdown"]')
+  expect(posts).toContain(
+    new URL((await markdown.getAttribute('href'))!, page.url()).pathname
+  )
+})

@@ -18,6 +18,11 @@ export function getPostPath(post: { collection: string; id: string }): string {
   return resolvePath(`/${post.collection}/${post.id}`)
 }
 
+/** The same post as Markdown: `/blog/2024/cs50/` is also there as `/blog/2024/cs50.md`. */
+export function getMarkdownPath(postPath: string): string {
+  return postPath.replace(/\/?$/, '.md')
+}
+
 /** Shared by a post's title in lists and on its page, so that it glides from one to the
  * other. */
 export function postTitleTransitionName(collection: string, id: string) {

@@ -11,6 +11,13 @@
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The same posts as their pages, which are what search results should lead to.
+/blog/*.md
+  X-Robots-Tag: noindex
+
+/thoughts/*.md
+  X-Robots-Tag: noindex
+
 # The comments iframe loads its theme from here, across origins.
 /giscus/*
   Access-Control-Allow-Origin: https://giscus.app
