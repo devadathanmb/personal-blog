@@ -1,31 +1,29 @@
 # Personal blog
 
-devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker for `/api/*`. `v2` is production, and pushing it deploys. `main` is the old site.
+devadathanmb.in is a static Astro site with a Cloudflare Worker for `/api/*`. `v2` is production. `main` is the old site.
 
-## Changing how something looks
+## Visual changes
 
-Requests are often vague: "this part looks bad". They tell you where, not what.
+Read [DESIGN.md](DESIGN.md). Run `pnpm look /now/` with the route and state in the request. Open the pictures it prints. It builds locally with drafts and simulated activity. `pnpm look --help` lists the controls.
 
-1. **Look.** `pnpm look /now/` builds the site and prints the path of a picture, on desktop and phone, in dark and light. `--zoom body` shows the whole page, `--film 6` how it moves, and `pnpm look --help` the rest. Look at the part and at what is around it.
-2. **Write a verdict on everything in it**, before any code: each title, label, link, line and gap, with what is wrong with it or why it stays, by the questions in [DESIGN.md](DESIGN.md). What you pass over as fine is where the trouble hides. A size, a weight, a shared class or the comment that explains it is only what someone chose last. For what "is gone" or "used to" be better, ask `git log -S`, and see it with `--before <commit>`.
-3. **Compare** two or three different answers side by side, with `--css "…" --css "…"`, and choose by eye. The first idea is rarely the best.
-4. **Look again**, with `--before HEAD`: at its real size, between phone and desktop (`--width 700`), with the longest and shortest words, and filmed if it moves. `--everywhere` lists the other pages you changed.
-5. **Judge it as a stranger.** What they wouldn't notice without being told isn't there yet. Go back to your verdicts: if a fault is still there, or the part isn't plainly better than before, you aren't done. Passing checks say nothing about a look.
+- For a specific fix, reproduce it first. Keep the change local unless the cause is shared. For something that disappeared, check the last working version with `git log -S` and `--before <commit>`.
+- For “this looks off”, inspect the whole area, including repeated items and the space around them. Name the likely cause and what the improvement should let a reader see or do. Compare distinct solutions in context. For CSS, try `--css "…" --css "…"`. Keep the original if it works better.
+- Keep the author's voice, details and interactions. Ask before dropping a feature or reversing a design decision the request leaves in place.
 
-Don't solve it by removing a detail, an animation or a word that someone may have come to like. A control nobody would miss, because the page now does its job, can go: say so and why.
+Compare the result with the starting point. Save the first pictures for uncommitted work. For a clean start, record the commit and use `--before <commit>` (`--before HEAD` until you commit).
 
-## Finishing
+Check desktop and phone in both themes, then the states at risk: either side of a breakpoint, long or short text, a larger browser default font, hover and keyboard focus. Film motion with `--film 6` and check `--still`. Use `--zoom` for details and check at reading size too. For shared changes, use `--everywhere` and exercise the affected interactions separately.
 
-- `pnpm verify` formats the code and runs what CI checks. Go by its exit code, which a pipe into `tail` hides. What it leaves in `public/` belongs in the commit.
-- New behavior and fixed bugs get a test that you have seen fail, in `tests/unit` if it can be there. A browser test is for what a visitor would call broken and no other test notices. A look gets none: a test can only hold it in place, not say if it is good.
-- Say what you looked at, what you chose between, and what you didn't check.
-- Push to `v2` only when asked, and a new look only once the author has seen it.
+## Things easy to miss
 
-## What the code doesn't tell you
+- Astro navigates without a reload. Scope pending work to the current element and clean up timers and listeners on removal. Check leaving and returning mid-request.
+- CI builds in UTC. Use `src/utils/datetime.ts` for dates in the author's timezone.
+- Changing a title? Delete its card in `public/og-images/` before building. Cards are drawn only once.
+- Prettier can turn mixed MDX prose and tags into separate paragraphs. Use `ProseNote.astro` for an italic note with a link.
 
-- Pages change without a reload, so a script outlives the page it started on. Tie requests, timers and listeners to the element on the page, never to a flag in the module, and stop them when it goes.
-- CI builds in UTC. Dates go through `src/utils/datetime.ts`, which knows the author's timezone.
-- A post's preview card in `public/og-images/` is drawn once. After changing a title, delete its card and build again.
-- The words on the site are the author's. Keep their voice.
+## Finishing a change
 
-This file and DESIGN.md are for what every future task would get wrong without them. What someone said, what was tried and how one part works go in the commit message or the component.
+- For new behavior and bug fixes, see a test fail first. Prefer `pnpm test:unit`. Use `pnpm test:e2e -g "part of the name"` when the failure depends on the browser. Test what readers can do and read. Leave aesthetic judgments to the pictures.
+- Run `pnpm verify` and check its exit code. It formats files. Review the diff afterward and include expected generated assets in `public/`. Keep unrelated changes out.
+- Report what you verified, what you chose and any gaps. Keep task history out of these guides.
+- Ship only when asked. Show a new look to the author with `pnpm dev` before shipping. Pushing to `v2` deploys after CI. `pnpm run deploy` publishes directly from disk.

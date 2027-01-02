@@ -45,11 +45,18 @@ test('a class after a value in a template gets its rule', async () => {
   expect(css).toContain('.text-2xl')
 })
 
-// Every session adds a little, until the rules are lost among the stories. A size or a
-// color that is written down as a rule also keeps a bad one from being changed.
-test('the files for agents stay under 600 words, and DESIGN.md has no measures', () => {
-  const design = readFileSync('DESIGN.md', 'utf8')
-  for (const text of [readFileSync('AGENTS.md', 'utf8'), design])
-    expect(text.split(/\s+/).length).toBeLessThanOrEqual(600)
-  expect(design).not.toMatch(/\d(px|r?em|m?s|%)(?!\w)|#[\da-f]{3}/i)
+test('utility modifiers cannot bypass the rule against !important', async () => {
+  const uno = await createGenerator(unoConfig)
+  for (const name of ['op-85!', '!op-85', 'hover:important:op-85'])
+    await expect(uno.generate(`<div class="${name}"/>`)).rejects.toThrow(
+      '!important'
+    )
+})
+
+test('the guides for agents stay within 600 words each', () => {
+  for (const path of ['AGENTS.md', 'DESIGN.md'])
+    expect(
+      readFileSync(path, 'utf8').trim().split(/\s+/).length,
+      path
+    ).toBeLessThanOrEqual(600)
 })

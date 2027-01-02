@@ -35,6 +35,14 @@ export default defineConfig({
   // Read everything as the dev server starts, or the first page comes without styles.
   content: { filesystem: ['./src/**/*.{astro,ts,md,mdx}'] },
 
+  // Stylelint sees authored CSS, but utility modifiers add declarations at build time.
+  postprocess({ selector, entries }) {
+    if (entries.some(([, value]) => /!important\s*$/i.test(String(value))))
+      throw new Error(
+        `Remove !important from ${selector}; check the matching rules in the cascade.`
+      )
+  },
+
   extendTheme: (theme) => {
     return {
       ...theme,
