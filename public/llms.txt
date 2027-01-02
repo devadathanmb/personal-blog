@@ -4,7 +4,7 @@
 
 Dev is easier. I spend my days building software as a backend engineer at Sage, and my evenings wondering how everything else works.
 
-I've always been fascinated by how things work, and I don't let go until I properly understand them. Sometimes that leads me deep into a piece of software. Other times it leads to long conversations, unexpected friendships, and questions that don't have neat answers.
+I want to know how things work, and I don't let go until I properly understand them. Sometimes that takes a whole night, and all I have to show for it is a config file. Other times it leads to long conversations, unexpected friendships, and questions that don't have neat answers.
 
 I'm quiet at first, and small talk doesn't help. I follow chess, and have since Anand played Magnus in 2013.
 
