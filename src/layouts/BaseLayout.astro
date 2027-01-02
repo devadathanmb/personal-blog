@@ -1,11 +1,8 @@
 ---
-import '~/styles/main.css'
-import '~/styles/prose.css'
-import '~/styles/markdown.css'
+import '~/styles/index.css'
 
 import Head from '~/components/base/Head.astro'
-import Background from '~/components/backgrounds/Background.astro'
-import Link from '~/components/base/Link.astro'
+import Sky from '~/components/backgrounds/Sky.astro'
 import NavBar from '~/components/nav/NavBar.astro'
 import BackLink from '~/components/widgets/BackLink.astro'
 import Footer from '~/components/base/Footer.astro'
@@ -13,17 +10,13 @@ import ToTopButton from '~/components/widgets/ToTopButton.astro'
 import Backdrop from '~/components/base/Backdrop.astro'
 import HCard from '~/components/base/HCard.astro'
 
-import { SITE, UI, FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
+import { SITE } from '~/config'
 import { withBasePath } from '~/utils/path'
-
-import type { BgType } from '~/types'
 
 interface Props {
   title?: string
   description?: string
   ogImage?: string | boolean
-  bgType?: BgType | false
   /** ISO time to freeze the sky at, instead of following the live one. */
   skyTime?: string
   pubDate?: string
@@ -31,28 +24,8 @@ interface Props {
   hasMath?: boolean
 }
 
-const {
-  title,
-  description,
-  ogImage,
-  bgType,
-  skyTime,
-  pubDate,
-  lastModDate,
-  hasMath,
-} = Astro.props
-
-let style: Record<string, string> = {}
-
-const slideEnterAnim = getFeature(FEATURES.slideEnterAnim)
-if (slideEnterAnim) style['--enter-step'] = `${slideEnterAnim.enterStep}ms`
-
-const {
-  externalLink: { newTab, cursorType },
-} = UI
-const hasCustomCursor =
-  newTab && cursorType.length > 0 && cursorType !== 'pointer'
-if (hasCustomCursor) style['--external-link-cursor'] = cursorType
+const { title, description, ogImage, skyTime, pubDate, lastModDate, hasMath } =
+  Astro.props
 ---
 
 <!doctype html>
@@ -64,34 +37,26 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
   <body
     class="relative flex flex-col min-h-screen
       font-sans text-gray-700 dark:text-gray-200"
-    style={Object.keys(style).length !== 0 ? style : undefined}
-    data-no-sliding={slideEnterAnim ? undefined : ''}
     data-sky-time={skyTime}
   >
-    <!-- Background -->
-    {bgType && <Background type={bgType} />}
+    <Sky />
 
-    <!-- Skip Link -->
     <span id="new-tab-notice" hidden>
       Opens in a new tab
     </span>
-    <Link
+    <a
       href="#main"
-      class="sr-only focus:(not-sr-only fixed start-1 top-1.5 z-250 p-2 bg-[var(--c-bg)] op-100!)"
+      class="sr-only focus:(not-sr-only fixed start-1 top-1.5 z-250 p-2 bg-[var(--c-bg)])"
     >
       Skip to content
-    </Link>
+    </a>
 
-    <!-- Nav Bar -->
     <NavBar />
 
-    <!-- Main -->
     <main id="main" class="px-7 py-10">
-      <!-- Content -->
       <slot />
-      <!-- Share / Series Nav -->
       {Astro.url.pathname !== withBasePath('/') && (
-        <footer class="slide-enter animate-delay-1000! prose mx-auto mt-8 print:hidden">
+        <footer class="slide-enter animate-delay-1000 prose mx-auto mt-8 print:hidden">
           <div class="flex justify-between items-start gap-8">
             <div>
               <slot name="share" />
@@ -103,22 +68,18 @@ if (hasCustomCursor) style['--external-link-cursor'] = cursorType
           <slot name="post-nav" />
         </footer>
       )}
-      <!-- Comments -->
       <slot name="giscus" />
     </main>
 
-    <!-- Footer -->
     <Footer>
       <slot name="footer" />
     </Footer>
     <ToTopButton />
 
-    <!-- Panel Backdrop (on mobile) -->
     <Backdrop />
 
     <HCard />
 
-    <!-- Progress Bar -->
     <script>
       import nprogress from 'nprogress'
 

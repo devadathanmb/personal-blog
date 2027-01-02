@@ -1,14 +1,8 @@
 ---
 import PillWidget from './PillWidget.astro'
-import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
-const home = getFeature(FEATURES.location)
-if (!home) return
-const { label, timezone, lat, lon } = home
-
-const LOCATION_ICON_CLASS = PILL_WIDGET_ICON_CLASSES.location
+const { label, timezone, lat, lon } = FEATURES.location
 
 const mapsUrl = 'https://maps.app.goo.gl/2rykg2HR5Mb4gmzF9'
 const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
@@ -17,7 +11,7 @@ const weatherUrl = `https://wttr.in/${encodeURIComponent(label)}`
 <PillWidget class="lw-pill">
   {/* The pin gives way to the weather once that is known. */}
   <div slot="icon" class="lw-icon" data-lat={lat} data-lon={lon}>
-    <div class={LOCATION_ICON_CLASS}></div>
+    <div class="i-ph-map-pin-duotone"></div>
   </div>
   <div class="pill-stack">
     <a

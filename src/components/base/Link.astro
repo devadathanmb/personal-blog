@@ -1,83 +1,31 @@
 ---
-import { UI } from '~/config'
+// A link that can open in a new tab and say so. It brings no look of its own.
 import type { HTMLAttributes } from 'astro/types'
 
 interface Props extends HTMLAttributes<'a'> {
-  href?: string
-  title?: string
-  rel?: string
   external?: boolean
+  /** Adds the small arrow. */
   enableNewTabWarning?: boolean
-  children?: unknown
 }
 
 const {
-  href,
   title,
   rel,
   external = false,
   enableNewTabWarning = false,
-  class: className,
   ...rest
 } = Astro.props
-
-const { externalLink } = UI
-
-const openInNewTab = external && externalLink.newTab
-const targetAttr = openInNewTab ? '_blank' : undefined
-const relAttr =
-  rel || openInNewTab
-    ? `${openInNewTab ? 'noopener noreferrer' : ''} ${rel ? rel : ''}`.trim()
-    : undefined
-
-const showCursor =
-  openInNewTab &&
-  enableNewTabWarning &&
-  externalLink.cursorType &&
-  externalLink.cursorType !== 'pointer'
-
-const showIcon =
-  openInNewTab && enableNewTabWarning && externalLink.showNewTabIcon
 ---
 
 <a
-  class:list={[
-    'op-85 no-underline hover:op-100',
-    { 'external-link-cursor': showCursor },
-    className,
-  ]}
-  {href}
   {title}
   aria-label={title}
-  aria-describedby={openInNewTab ? 'new-tab-notice' : undefined}
-  rel={relAttr}
-  target={targetAttr}
+  aria-describedby={external ? 'new-tab-notice' : undefined}
+  rel={[external && 'noopener noreferrer', rel].filter(Boolean).join(' ') ||
+    undefined}
+  target={external ? '_blank' : undefined}
   {...rest}
->
-  {
-    Astro.slots.has('default') && (
-      <>
-        <slot />{showIcon && (
-          <span
-            u-i-ph-arrow-up-right
-            class="new-tab-icon ml-0!"
-            aria-hidden="true"
-          />
-        )}
-      </>
-    )
-  }{
-    Astro.slots.has('title') && (
-      <span class="text-lg leading-1.3em align-middle">
-        <slot name="title" />
-        {showIcon && (
-          <span
-            u-i-ph-arrow-up-right
-            class="new-tab-icon ml--1! mb-1.8!"
-            aria-hidden="true"
-          />
-        )}
-      </span>
-    )
-  }<slot name="description" /><slot name="end" /></a
+><slot />{external && enableNewTabWarning && (
+    <span u-i-ph-arrow-up-right class="new-tab-icon ml-0" aria-hidden="true" />
+  )}</a
 >

@@ -6,7 +6,7 @@ import { createGenerator } from 'unocss'
 
 import unoConfig from '../../unocss.config'
 
-/** See "Icons" in DESIGN.md. The first line is for new icons. */
+/** The first line is for new icons. The second has one each: VS Code, and the turtle. */
 const ICON_SETS = [
   ...['ph', 'simple-icons', 'meteocons'],
   ...['mdi', 'fluent-emoji-high-contrast'],
@@ -43,4 +43,20 @@ test('a class after a value in a template gets its rule', async () => {
     { preflights: false }
   )
   expect(css).toContain('.text-2xl')
+})
+
+test('utility modifiers cannot bypass the rule against !important', async () => {
+  const uno = await createGenerator(unoConfig)
+  for (const name of ['op-85!', '!op-85', 'hover:important:op-85'])
+    await expect(uno.generate(`<div class="${name}"/>`)).rejects.toThrow(
+      '!important'
+    )
+})
+
+test('the guides for agents stay within 600 words each', () => {
+  for (const path of ['AGENTS.md', 'DESIGN.md'])
+    expect(
+      readFileSync(path, 'utf8').trim().split(/\s+/).length,
+      path
+    ).toBeLessThanOrEqual(600)
 })

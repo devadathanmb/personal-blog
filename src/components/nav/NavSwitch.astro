@@ -1,9 +1,10 @@
 ---
+// The menu on phones, as a sheet.
 ---
 
 <button
   id="nav-open-button"
-  class="tap hidden lt-md:block op-85 hover:op-100 op-transition"
+  class="menu-item tap hidden lt-md:block op-85"
   title="Navigation"
   aria-label="Navigation"
   aria-expanded="false"
@@ -12,7 +13,7 @@
   <div u-i-ph-list></div>
 </button>
 
-<div id="nav-panel" class="hidden! sheet sheet-bottom">
+<div id="nav-panel" class="hidden sheet sheet-bottom">
   <ul>
     <slot name="text" />
   </ul>
@@ -21,17 +22,34 @@
   </div>
 </div>
 
+<style>
+  #nav-panel :global(li) {
+    border-bottom: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
+  }
+  #nav-panel :global(li a) {
+    display: block;
+    padding-block: 0.875rem;
+    font-size: 1.125rem;
+  }
+  .nav-icons {
+    display: flex;
+    margin: 0.75rem 0 0 -0.75rem;
+  }
+  .nav-icons :global(a) {
+    padding: 0.75rem;
+    font-size: 1.25rem;
+  }
+</style>
+
 <script>
   import { toggleFadeEffect } from '~/utils/misc'
 
   document.addEventListener('astro:page-load', () => {
-    /* Open nav panel when user click on button */
-    const handleBtnClickToOpen = () => {
-      toggleFadeEffect('backdrop', true, 'hidden')
-      toggleFadeEffect('nav-panel', true, 'hidden!')
-    }
-
-    const navOpenButton = document.getElementById('nav-open-button')
-    navOpenButton?.addEventListener('click', handleBtnClickToOpen)
+    document
+      .getElementById('nav-open-button')
+      ?.addEventListener('click', () => {
+        toggleFadeEffect('backdrop', true)
+        toggleFadeEffect('nav-panel', true)
+      })
   })
 </script>

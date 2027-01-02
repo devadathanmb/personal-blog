@@ -1,6 +1,5 @@
-import type { Site, Ui, Features } from './types'
-
-export const SITE: Site = {
+/** Astro and search engines read these. */
+export const SITE = {
   website: 'https://devadathanmb.in/',
   base: '/',
   title: 'Devadathan M B',
@@ -9,177 +8,71 @@ export const SITE: Site = {
   author: 'Devadathan M B',
   lang: 'en',
   ogLocale: 'en_US',
+  /** The author's: every date on the site is the day it was there. */
   timezone: 'Asia/Kolkata',
-  imageDomains: [],
 }
 
-export const UI: Ui = {
-  internalNavs: [
-    {
-      path: '/blog',
-      title: 'Blog',
-      displayMode: 'alwaysText',
-      text: 'Blog',
-    },
-    {
-      path: '/thoughts',
-      title: 'Thoughts',
-      displayMode: 'alwaysText',
-      text: 'Thoughts',
-    },
-    {
-      path: '/uses',
-      title: 'Uses',
-      displayMode: 'alwaysText',
-      text: 'Uses',
-    },
-    {
-      path: '/now',
-      title: 'Now',
-      displayMode: 'alwaysText',
-      text: 'Now',
-    },
-  ],
-  socialLinks: [
-    {
-      link: 'https://github.com/devadathanmb',
-      title: 'Devadathan on GitHub',
-      displayMode: 'alwaysIcon',
-      icon: 'i-ph-github-logo-duotone',
-    },
-    {
-      link: 'https://www.linkedin.com/in/devadathanmb/',
-      title: 'Devadathan on LinkedIn',
-      displayMode: 'alwaysIcon',
-      icon: 'i-ph-linkedin-logo-duotone',
-    },
-    {
-      link: 'mailto:devadathanmb@gmail.com',
-      title: 'Email Devadathan',
-      displayMode: 'alwaysIcon',
-      icon: 'i-ph-envelope-simple-duotone',
-    },
-  ],
-  navBarLayout: {
-    left: [],
-    right: [
-      'internalNavs',
-      'hr',
-      'socialLinks',
-      'hr',
-      'searchButton',
-      'themeButton',
-      'rssLink',
-    ],
-    mergeOnMobile: true,
-  },
-  postView: {
-    postMetaStyle: 'minimal',
-    useCoverAltAsCaption: true,
-  },
-  externalLink: {
-    newTab: true,
-    cursorType: '',
-    showNewTabIcon: true,
-  },
+export interface InternalNav {
+  path: `/${string}`
+  title: string
 }
 
-/**
- * Globally controls whether to enable special features:
- *  - Set to `false` or `[false, {...}]` to disable the feature.
- *  - Set to `[true, {...}]` to enable and configure the feature.
- */
-export const FEATURES: Features = {
-  slideEnterAnim: [true, { enterStep: 60 }],
-  ogImage: [
-    true,
-    {
-      authorOrBrand: `${SITE.title}`,
-      fallbackTitle: `${SITE.description}`,
-      fallbackBgType: 'dot',
-    },
-  ],
-  toc: [
-    true,
-    {
-      minHeadingLevel: 2,
-      maxHeadingLevel: 5,
-      displayPosition: 'right',
-      displayMode: 'content',
-    },
-  ],
-  share: [
-    true,
-    {
-      twitter: false,
-      bluesky: false,
-      mastodon: false,
-      facebook: false,
-      pinterest: false,
-      reddit: false,
-      telegram: false,
-      whatsapp: false,
-      email: true,
-    },
-  ],
-  giscus: [
-    true,
-    {
-      'data-repo': 'devadathanmb/personal-blog',
-      'data-repo-id': 'R_kgDOMTeYEQ',
-      'data-category': 'Comments',
-      'data-category-id': 'DIC_kwDOMTeYEc4C0Y-6',
-      'data-mapping': 'pathname',
-      'data-strict': '0',
-      'data-reactions-enabled': '1',
-      'data-emit-metadata': '0',
-      'data-input-position': 'bottom',
-      'data-lang': 'en',
-    },
-  ],
-  search: [
-    true,
-    {
-      includes: ['blog', 'thoughts'],
-      filter: true,
-      navHighlight: true,
-      batchLoadSize: [true, 5],
-      maxItemsPerPage: [true, 3],
-    },
-  ],
-  tag: [
-    true,
-    {
-      displayPosition: 'right',
-      displayMode: 'content',
-      filterMode: 'AND',
-    },
-  ],
-  nowPlaying: [
-    true,
-    {
-      username: 'dev_listens',
-    },
-  ],
-  location: [
-    true,
-    {
-      label: 'Kerala, India',
-      timezone: SITE.timezone,
-      lat: 10.306808,
-      lon: 76.334108,
-    },
-  ],
-  github: [
-    true,
-    {
-      username: 'devadathanmb',
-    },
-  ],
-  simkl: [
-    true,
-    {
-      profileUrl: 'https://simkl.com/9095741/',
-    },
-  ],
+export interface SocialLink {
+  link: string
+  title: string
+  icon: string
+}
+
+const internalNavs: InternalNav[] = [
+  { path: '/blog', title: 'Blog' },
+  { path: '/thoughts', title: 'Thoughts' },
+  { path: '/uses', title: 'Uses' },
+  { path: '/now', title: 'Now' },
+]
+
+const socialLinks: SocialLink[] = [
+  {
+    link: 'https://github.com/devadathanmb',
+    title: 'Devadathan on GitHub',
+    icon: 'i-ph-github-logo-duotone',
+  },
+  {
+    link: 'https://www.linkedin.com/in/devadathanmb/',
+    title: 'Devadathan on LinkedIn',
+    icon: 'i-ph-linkedin-logo-duotone',
+  },
+  {
+    link: 'mailto:devadathanmb@gmail.com',
+    title: 'Email Devadathan',
+    icon: 'i-ph-envelope-simple-duotone',
+  },
+]
+
+export const UI = { internalNavs, socialLinks }
+
+/** Settings of the parts that talk to another service. */
+export const FEATURES = {
+  /** Where the sky, the weather and the clock are. */
+  location: {
+    label: 'Kerala, India',
+    timezone: SITE.timezone,
+    lat: 10.306808,
+    lon: 76.334108,
+  },
+  listenbrainz: { username: 'dev_listens' },
+  github: { username: 'devadathanmb' },
+  simkl: { profileUrl: 'https://simkl.com/9095741/' },
+  /** https://giscus.app writes these. */
+  giscus: {
+    'data-repo': 'devadathanmb/personal-blog',
+    'data-repo-id': 'R_kgDOMTeYEQ',
+    'data-category': 'Comments',
+    'data-category-id': 'DIC_kwDOMTeYEc4C0Y-6',
+    'data-mapping': 'pathname',
+    'data-strict': '0',
+    'data-reactions-enabled': '1',
+    'data-emit-metadata': '0',
+    'data-input-position': 'bottom',
+    'data-lang': 'en',
+  },
 }

@@ -1,177 +1,54 @@
 import { z } from 'astro/zod'
 import type { SchemaContext } from 'astro:content'
 
-/* Pages */
+/** true draws a preview card for shared links, false has none, and a name is a
+ * file in `public/og-images/`. */
+const ogImage = z.union([z.string(), z.boolean()]).default(true)
+
 export const pageSchema = z.object({
-  title: z
-    .string()
-    .default('')
-    .describe(
-      'Sets the page title, formatted with `SITE.title` as `<pageTitle> - <siteTitle>` for metadata and automatic OG image generation. If undefined or empty, only `<siteTitle>` is displayed, and OG image generation is skipped.'
-    ),
-  subtitle: z
-    .string()
-    .default('')
-    .describe(
-      'Provides a page subtitle. If provided, it will be displayed below the title. If not needed, leave the field as an empty string or delete it.'
-    ),
-  description: z
-    .string()
-    .default('')
-    .describe(
-      'Provides a brief description, used in meta tags for SEO and sharing purposes. If not needed, leave the field as an empty string or delete it, and the `SITE.description` will be used directly.'
-    ),
-  bgType: z
-    .union([z.literal(false), z.enum(['sky'])])
-    .default(false)
-    .describe(
-      'Specifies whether to apply a background on this page and select its type. If not needed, delete the field or set to `false`.'
-    ),
-  ogImage: z
-    .union([z.string(), z.boolean()])
-    .default(true)
-    .describe(
-      'Specifies the Open Graph (OG) image for social media sharing. To auto-generate OG image, delete the field or set to `true`. To disable it, set the field to `false`. To use a custom image, provide the full filename from `/public/og-images/`.'
-    ),
+  title: z.string().default(''),
+  subtitle: z.string().default(''),
+  description: z.string().default(''),
+  ogImage,
 })
 
-/* Posts */
-export const postSchema = ({ image }: SchemaContext) => {
-  return z.object({
+const text = z.string().transform((value) => value.trim())
+
+export const postSchema = ({ image }: SchemaContext) =>
+  z.object({
+    /** Search engines cut longer titles off. */
     title: z
       .string()
       .max(60)
-      .describe(
-        "**Required**. Sets the post title, limited to **60 characters**. This follows Moz's recommendation, ensuring approximately 90% of titles display correctly in SERPs and preventing truncation on smaller screens or social platforms. [Learn more](https://moz.com/learn/seo/title-tag)."
-      )
       .transform((value) => value.trim()),
-    subtitle: z
-      .string()
-      .describe(
-        'Provides a post subtitle. If provided, it will be displayed below the title. If not needed, leave the field as an empty string or delete it.'
-      )
-      .transform((value) => value.trim())
-      .default(''),
-    description: z
-      .string()
-      .describe(
-        'Provides a brief description, used in meta tags for SEO and sharing purposes. If not needed, leave the field as an empty string or delete it, and the `SITE.description` will be used directly.'
-      )
-      .transform((value) => value.trim())
-      .default(''),
-    tags: z
-      .array(z.string())
-      .default([])
-      .describe(
-        'Tags for the post. If not needed, leave the field as an empty array or delete it.'
-      ),
-    cover: z
-      .union([image(), z.url()])
-      .default('')
-      .describe(
-        'Cover image for the post. Specify either a URL or a path relative to the current directory. If not needed, leave the field as an empty string or delete it.'
-      ),
-    coverAlt: z
-      .string()
-      .default('')
-      .describe(
-        'Cover image alt text for the post. If not needed, leave the field as an empty string or delete it. '
-      ),
-    photo: image()
-      .optional()
-      .describe(
-        'A photo to show beside the post on Blog, as a path relative to the current file. Unlike `cover`, it is not added to the post itself.'
-      ),
-    pubDate: z.coerce
-      .date()
-      .describe(
-        '**Required**. Specifies the publication date. See supported formats [here](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/parse#examples).'
-      ),
-    lastModDate: z
-      .union([z.coerce.date(), z.literal('')])
-      .optional()
-      .describe(
-        'Tracks the last modified date. If not needed, leave the field as an empty string or delete it.'
-      ),
-    minutesRead: z
-      .union([z.number(), z.boolean()])
-      .default(true)
-      .describe(
-        'Provides an estimated reading time in minutes. To auto-generate, delete the field or set to `true`; to hide it on the page, enter 0 or `false`'
-      ),
-    radio: z
-      .boolean()
-      .default(false)
-      .describe(
-        'Indicates if the post includes audio content or links to an external audio source. If `true`, an icon will be added to the post item in the list.'
-      ),
-    video: z
-      .boolean()
-      .default(false)
-      .describe(
-        'Indicates if the post includes video content or links to an external video source. If `true`, an icon will be added to the post item in the list.'
-      ),
-    platform: z
-      .string()
-      .default('')
-      .describe(
-        'Specifies the platform where the audio or video content is published. If provided, the platform name will be displayed. If not needed, leave the field as an empty string or delete it.'
-      ),
-    ogImage: z
-      .union([z.string(), z.boolean()])
-      .default(true)
-      .describe(
-        'Specifies the Open Graph (OG) image for social media sharing. To auto-generate OG image, delete the field or set to `true`. To disable it, set the field to `false`. To use a custom image, provide the full filename from `/public/og-images/`.'
-      ),
-    toc: z
-      .boolean()
-      .default(true)
-      .describe(
-        'Controls whether the table of contents (TOC) is generated for the post.'
-      ),
-    share: z
-      .boolean()
-      .default(true)
-      .describe('Controls whether social sharing is available for the post.'),
-    giscus: z
-      .boolean()
-      .default(true)
-      .describe('Controls whether Giscus comments are available for the post.'),
-    search: z
-      .boolean()
-      .default(true)
-      .describe(
-        'Controls whether search is available for the post. If `true`, search will be enabled; otherwise, it will be disabled.'
-      ),
+    subtitle: text.default(''),
+    description: text.default(''),
+    tags: z.array(z.string()).default([]),
+    cover: z.union([image(), z.url()]).default(''),
+    coverAlt: z.string().default(''),
+    /** Beside the post on Blog. Unlike `cover`, it isn't in the post itself. */
+    photo: image().optional(),
+    pubDate: z.coerce.date(),
+    lastModDate: z.union([z.coerce.date(), z.literal('')]).optional(),
+    /** true works it out, false hides it, and a number is taken as it is. */
+    minutesRead: z.union([z.number(), z.boolean()]).default(true),
+    ogImage,
+    toc: z.boolean().default(true),
+    share: z.boolean().default(true),
+    /** Comments. */
+    giscus: z.boolean().default(true),
+    search: z.boolean().default(true),
+    /** Sends readers on to another address. */
     redirect: z
       .union([z.url({ error: 'Invalid url.' }), z.literal('')])
-      .default('')
-      .describe(
-        'Defines a URL to redirect the post. If not needed, leave the field as an empty string or delete it.'
-      ),
-    keepSky: z
-      .boolean()
-      .default(false)
-      .describe(
-        'Shows the sky as it was over Kerala when the post was published, instead of the live one. Only use it when `pubDate` has a real time of day.'
-      ),
-    draft: z
-      .boolean()
-      .default(false)
-      .describe(
-        'Marks the post as a draft. If `true`, it is only visible in development and excluded from production builds.'
-      ),
-    series: z
-      .string()
-      .default('')
-      .describe(
-        'Display name override for the series this post belongs to. If empty, the name is auto-derived from the parent directory. Only relevant for posts nested 3+ path segments deep (e.g. `2025/postgres/1.md`).'
-      ),
-    order: z
-      .number()
-      .optional()
-      .describe(
-        'Explicit sort position within a series. Defaults to pubDate ascending (oldest = part 1). Use this when pubDate order does not match the intended reading order.'
-      ),
+      .default(''),
+    /** The sky as it was over Kerala when this came out, not as it is now. Only for
+     * a `pubDate` with a real time of day. */
+    keepSky: z.boolean().default(false),
+    /** Only in development. */
+    draft: z.boolean().default(false),
+    /** The series' name. By default, that of the folder it is in. */
+    series: z.string().default(''),
+    /** The place in a series, when it isn't the order they came out in. */
+    order: z.number().optional(),
   })
-}

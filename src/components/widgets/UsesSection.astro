@@ -17,7 +17,7 @@ interface Props {
     title: string
     categories: UsesCategory[]
   }
-  /** Render the section's own <h2>. Off for pages that supply their own heading (e.g. /colophon). */
+  /** Off where the page has a heading for it already, as Colophon does. */
   showHeading?: boolean
 }
 
@@ -82,7 +82,7 @@ const id = section.title
     transition: color 0.2s ease;
   }
   .uses-card:is(:hover, :focus-visible) {
-    border-color: color-mix(in srgb, var(--card) 40%, transparent) !important;
+    border-color: color-mix(in srgb, var(--card) 40%, transparent);
     background-color: color-mix(in srgb, var(--card) 9%, transparent);
   }
   .uses-card:is(:hover, :focus-visible) .uses-icon {

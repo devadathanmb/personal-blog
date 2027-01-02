@@ -1,5 +1,4 @@
 ---
-import Link from '~/components/base/Link.astro'
 import { ensureTrailingSlash, withBasePath } from '~/utils/path'
 
 const currentPath = ensureTrailingSlash(Astro.url.pathname)
@@ -14,6 +13,6 @@ const href =
 ---
 
 <span class="font-mono op-85 tracking-tighter">&gt; </span>
-<Link class="font-mono op-85! tracking-tighter" {href}>
+<a class="font-mono op-85 tracking-tighter" {href}>
   cd ..
-</Link>
+</a>

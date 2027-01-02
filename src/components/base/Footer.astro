@@ -23,7 +23,7 @@ try {
 const githubRepo = 'https://github.com/devadathanmb/personal-blog'
 ---
 
-<footer class="slide-enter animate-delay-1600! px-7 mt-auto mb-8">
+<footer class="slide-enter animate-delay-1600 px-7 mt-auto mb-8">
   <div class="prose mx-auto op-85 footer-inner">
     <div class="footer-grid">
       <span class="footer-copyright">{copyrightText}</span>
@@ -75,7 +75,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
   }
 
   /* Phones: centred lines, short enough to clear the back-to-top button in the
-     corner. From 50rem: one line from edge to edge of the column, which is clear
+     corner. When there is room: one line from edge to edge of the column, which is clear
      of the button. */
   .footer-grid {
     display: flex;
@@ -101,7 +101,7 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     width: 1rem;
     height: 1rem;
   }
-  @media (max-width: 49.99rem) {
+  @media (width < 50rem) {
     /* The icon stands in for the label; screen readers still get the words. */
     .footer-commit-label {
       position: absolute;
@@ -112,13 +112,13 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     }
   }
   /* Too narrow for the commit to share a line and stay clear of the button. */
-  @media (max-width: 23.99rem) {
+  @media (width < 24rem) {
     .footer-commit {
       flex-basis: 100%;
       justify-content: center;
     }
   }
-  @media (min-width: 50rem) {
+  @media (width >= 50rem) {
     .footer-grid {
       gap: 0;
     }
@@ -137,20 +137,19 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     }
   }
 
-  /* ── Commit hash ── */
-  :global(.prose) .commit-hash {
+  .commit-hash {
     --glint: color-mix(in srgb, var(--accent) 55%, #fff);
     border-bottom: none;
     color: var(--accent);
     transition: color 0.2s ease;
   }
-  :global(.dark .prose) .commit-hash {
+  :global(.dark) .commit-hash {
     --glint: color-mix(in srgb, var(--accent) 15%, #fff);
   }
 
   /* A glint about three letters wide crosses the hash, then rests. */
   @media (prefers-reduced-motion: no-preference) {
-    :global(.prose) .commit-hash {
+    .commit-hash {
       color: transparent;
       background: linear-gradient(
         100deg,
@@ -176,11 +175,10 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
   }
 
   /* The color covers the glint behind it. */
-  :global(.prose) .commit-hash:is(:hover, :focus-visible) {
-    color: var(--fg-deeper);
+  .commit-hash:is(:hover, :focus-visible) {
+    color: var(--c-text);
   }
 
-  /* ── Heart icon ── */
   .heart-icon {
     color: #ef4444;
     width: 0.9rem;
@@ -212,14 +210,12 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     }
   }
 
-  /* ── Astro icon & text ── */
   .astro-link {
     display: inline-flex;
     /* A bigger tap area without moving anything. */
     margin: -0.5rem;
     padding: 0.5rem;
-    text-decoration: none !important;
-    border-bottom: none !important;
+    border-bottom: none;
   }
 
   .astro-icon {
@@ -234,7 +230,6 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
   }
 
   @keyframes rocket-launch {
-    /* shake phase — rocket revving up */
     0% {
       transform: translateX(0) translateY(0) rotate(0deg) scale(1);
     }
@@ -256,7 +251,6 @@ const githubRepo = 'https://github.com/devadathanmb/personal-blog'
     48% {
       transform: translateX(1px) translateY(0) rotate(2deg) scale(1.03);
     }
-    /* launch phase — lift off */
     58% {
       transform: translateX(0) translateY(-2px) rotate(0deg) scale(1.07);
     }

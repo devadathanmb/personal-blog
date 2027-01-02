@@ -67,7 +67,7 @@
     pointer-events: none;
   }
 
-  @media (max-width: 48rem) {
+  @media (width <= 48rem) {
     home-sky {
       --sky-depth: min(80%, 38rem);
     }
@@ -216,7 +216,7 @@
   }
   /* No margins to rain in on small screens: it stops before the first
      paragraph. */
-  @media (max-width: 60rem) {
+  @media (width <= 60rem) {
     .sky-clouds {
       height: 18rem;
     }
@@ -249,7 +249,7 @@
       --sky-clearing 1.6s ease;
   }
   /* In narrower margins it would be squeezed into a colored strip. */
-  @media screen and (min-width: 70rem) {
+  @media screen and (width >= 70rem) {
     .dark .sky-spill {
       display: block;
     }
@@ -332,6 +332,7 @@
 </style>
 
 <script>
+  import { FEATURES } from '~/config'
   import { CLOUD_HEIGHT, CLOUD_WIDTH, paintClouds } from '~/utils/clouds'
   import { NightSky } from '~/utils/night-sky'
   import {
@@ -341,7 +342,6 @@
     getCover,
     getDarkness,
     getHeight,
-    getHomeCoords,
     getRain,
     getRedness,
     getSkyVars,
@@ -393,7 +393,7 @@
   const SCRUB_COVER = 0.35
 
   const root = document.documentElement
-  const home = getHomeCoords()
+  const home = FEATURES.location
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   const PREVIEW_SUNS: Record<string, Sun> = {
@@ -433,7 +433,7 @@
   function readSun(at: Date): Sun {
     const preset =
       Object.hasOwn(PREVIEW_SUNS, previewSky) && PREVIEW_SUNS[previewSky]
-    return preset || getSun(at, home!.lat, home!.lon)
+    return preset || getSun(at, home.lat, home.lon)
   }
 
   const readTheme = (): Theme =>
@@ -478,7 +478,6 @@
     private themeWatcher = new MutationObserver(() => this.paint())
 
     connectedCallback() {
-      if (!home) return
       this.paint()
       this.dataset.ready = ''
       this.loadWeather()
@@ -567,7 +566,7 @@
     private async loadWeather() {
       this.weather =
         PREVIEW_WEATHER[preview?.get('weather') ?? ''] ??
-        (await fetchWeather(home!.lat, home!.lon))
+        (await fetchWeather(home.lat, home.lon))
       if (this.isConnected) this.paint()
     }
 
@@ -576,7 +575,7 @@
       // sun was then, but not the weather, so those skies are clear.
       const { skyTime } = document.body.dataset
       const at = this.scrubbed ?? (skyTime ? new Date(skyTime) : readTime())
-      const sun = this.scrubbed ? getSun(at, home!.lat, home!.lon) : readSun(at)
+      const sun = this.scrubbed ? getSun(at, home.lat, home.lon) : readSun(at)
       const weather = skyTime
         ? null
         : this.scrubbed && this.weather
@@ -697,8 +696,8 @@
       this.night ??= new NightSky(this.find('stars'))
       this.night.show({
         date: this.at,
-        lat: home!.lat,
-        lon: home!.lon,
+        lat: home.lat,
+        lon: home.lon,
         darkness: getDarkness(this.sun) * (1 - this.targetCover * 0.9),
         live: !this.scrubbed && !document.body.dataset.skyTime,
         swift: this.scrubbed !== null,

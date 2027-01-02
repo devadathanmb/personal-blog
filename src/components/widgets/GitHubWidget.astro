@@ -1,37 +1,32 @@
 ---
 import PillWidget from './PillWidget.astro'
-import { PILL_WIDGET_ICON_CLASSES } from './pillIcons'
 import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
-const username = getFeature(FEATURES.github)?.username
-const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
+const { username } = FEATURES.github
 ---
 
-{username && (
-  <PillWidget class="github-widget" data-username={username}>
-    <div slot="icon" class:list={[ICON_CLASS, 'github-icon']} />
-    <a
-      href={`https://github.com/${username}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="pill-widget-link pill-stack"
+<PillWidget class="github-widget" data-username={username}>
+  <div slot="icon" class="github-icon i-ph-github-logo-duotone shrink-0" />
+  <a
+    href={`https://github.com/${username}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="pill-widget-link pill-stack"
+  >
+    <span
+      id="gh-message"
+      class="pill-primary leading-tight pill-loading truncate"
     >
-      <span
-        id="gh-message"
-        class="pill-primary leading-tight pill-loading truncate"
-      >
-        Loading...
-      </span>
-      <span
-        id="gh-meta"
-        class="pill-secondary leading-tight pill-loading truncate"
-      >
-        GitHub
-      </span>
-    </a>
-  </PillWidget>
-)}
+      Loading...
+    </span>
+    <span
+      id="gh-meta"
+      class="pill-secondary leading-tight pill-loading truncate"
+    >
+      GitHub
+    </span>
+  </a>
+</PillWidget>
 
 <style>
   .github-icon {
@@ -43,49 +38,35 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
 <script>
   import { getRelativeTime } from '~/utils/datetime'
 
-  // Only the fields we actually read from the events feed. Note the feed's
-  // pull_request object is truncated (no title), which is why PR activity is
-  // labelled by action rather than title.
+  // What this reads of an event. There is no title of a pull request in the feed.
   interface GitHubEvent {
     type: string
     created_at: string
     repo: { name: string }
     payload: {
-      action?: string // PullRequestEvent / IssuesEvent: opened, merged, …
-      number?: number // PullRequestEvent: PR number, for the link
-      head?: string // PushEvent: commit SHA, for the link
-      issue?: { html_url: string } // IssuesEvent
+      action?: string
+      number?: number
+      head?: string
+      issue?: { html_url: string }
     }
   }
 
-  // The curated set of events we surface, newest-first. Anything not listed
-  // here (branch create/delete, review comments, …) is skipped, and we fall
-  // through to the next event in the feed.
+  // Others, such as comments and deleted branches, are skipped.
   const CURATED = ['PushEvent', 'PullRequestEvent', 'WatchEvent', 'IssuesEvent']
 
   interface Activity {
-    label: string // primary line — a terse "what kind of event" tag
-    url: string // where the pill links to
+    label: string
+    url: string
   }
 
-  // Short repo name: `owner/name` → `name`.
   function shortRepo(fullName: string): string {
     return fullName.split('/')[1] ?? fullName
   }
 
-  // 'opened' → 'Opened'. Used to build PR/issue labels from the event action.
   function capitalize(s: string): string {
     return s.charAt(0).toUpperCase() + s.slice(1)
   }
 
-  /**
-   * Translate one GitHub event into the activity shown in the pill.
-   *
-   * The pill has two lines: the `label` here is line one — a terse tag for the
-   * *kind* of event (one or two words, never a sentence, so the pill stays
-   * small). Line two (repo + relative time) is added by the caller, so this
-   * function only decides the tag and the link target.
-   */
   function describeEvent(e: GitHubEvent): Activity {
     switch (e.type) {
       case 'PushEvent':
@@ -101,7 +82,6 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
         }
 
       case 'PullRequestEvent':
-        // action is merged | opened | closed | reopened → "Merged PR" etc.
         return {
           label: `${capitalize(e.payload.action ?? 'Updated')} PR`,
           url: `https://github.com/${e.repo.name}/pull/${e.payload.number}`,
@@ -125,11 +105,8 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
     username: string
   ): Promise<(Activity & { repo: string; time: string }) | null> {
     try {
-      // Two quirks of this endpoint, so future debugging doesn't chase ghosts:
-      // 1. It only returns PUBLIC events — private-repo work never shows here,
-      //    so the widget can look "stale" while you've actually been busy.
-      // 2. GitHub serves it through a ~5 min CDN cache (Cache-Control max-age),
-      //    so the newest activity can take a few minutes to appear.
+      // Work in private repositories isn't in here, and the rest is up to five
+      // minutes late.
       const res = await fetch(
         `https://api.github.com/users/${username}/events/public?per_page=30`,
         {
@@ -139,9 +116,6 @@ const ICON_CLASS = PILL_WIDGET_ICON_CLASSES.github
       )
       if (!res.ok) return null
       const events: GitHubEvent[] = await res.json()
-      // The feed is documented as reverse-chronological, but that's a
-      // convention, not a guarantee — sort by created_at so we always pick the
-      // genuinely newest curated event.
       const event = events
         .filter((e) => CURATED.includes(e.type))
         .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0]

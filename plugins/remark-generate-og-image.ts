@@ -8,23 +8,19 @@ import sharp from 'sharp'
 import chalk from 'chalk'
 
 import { formatDate, getCurrentFormattedTime } from '../src/utils/datetime'
-import { getFeature } from '../src/utils/features'
 import { checkFileExistsInDir } from '../src/utils/fs'
 import { getOgImageName } from '../src/utils/og'
 import { ogImageMarkup } from './og-template/markup'
-import backgroundBase64 from './og-template/base64'
-import { FEATURES, SITE } from '../src/config'
+import { SITE } from '../src/config'
 
 import type { RemarkPlugin } from '@astrojs/markdown-remark'
 import type { SatoriOptions } from 'satori'
 import type { html } from 'satori-html'
-import type { OgBgType } from '../src/types'
 
 const Inter = readFileSync('plugins/og-template/Inter-Regular-24pt.ttf')
 const InterBold = readFileSync('plugins/og-template/Inter-Bold.ttf')
 
 const satoriOptions: SatoriOptions = {
-  // debug: true,
   width: 1200,
   height: 630,
   fonts: [
@@ -64,13 +60,9 @@ function unescapeHTML(node: ReturnType<typeof html>) {
   }
 }
 
-/**
- * Generates an Open Graph image and writes it to the specified output file.
- */
+/** Draws the preview card of a page, with a line of small print under the title. */
 export async function generateOgImage(
-  authorOrBrand: string,
   title: string,
-  bgType: OgBgType,
   output: string,
   meta: string = new URL(SITE.website).hostname
 ) {
@@ -81,7 +73,7 @@ export async function generateOgImage(
   )
 
   try {
-    const node = ogImageMarkup(authorOrBrand, title, bgType, meta)
+    const node = ogImageMarkup(title, meta)
     unescapeHTML(node)
 
     const svg = await satori(node, satoriOptions)
@@ -113,49 +105,28 @@ function getPagePath(file: string): string {
     .replace(/(\/index)?\.mdx?$/, '')
 }
 
-/**
- * Used to generate {@link https://ogp.me/ Open Graph} images.
- *
- * @see https://github.com/vfile/vfile
- */
 const remarkGenerateOgImage: RemarkPlugin = () => {
-  // get config
-  const config = getFeature(FEATURES.ogImage)
-  if (!config) return
-
-  const { authorOrBrand, fallbackTitle, fallbackBgType } = config
-
   return async (_tree, file) => {
-    // regenerate fallback
-    if (!checkFileExistsInDir('public/og-images', 'og-image.png')) {
-      await generateOgImage(
-        authorOrBrand,
-        fallbackTitle,
-        fallbackBgType,
-        'public/og-images/og-image.png'
-      )
-    }
+    // The card of pages without one of their own.
+    if (!checkFileExistsInDir('public/og-images', 'og-image.png'))
+      await generateOgImage(SITE.description, 'public/og-images/og-image.png')
 
-    // check filename
     if (!/\.mdx?$/.test(file.path ?? '')) return
 
     const frontmatter = file.data.astro?.frontmatter
     if (!frontmatter) return
 
-    // check draft & redirect
     if (frontmatter.draft || frontmatter.redirect) return
 
-    // check if it need to be skipped
     const { title, ogImage } = frontmatter
     if (!title?.trim()) return
     if (ogImage === false) return
 
-    // check if it has been generated
+    // Drawn once, and kept after that.
     const nameWithoutExt = getOgImageName(getPagePath(file.path))
     if (checkFileExistsInDir('public/og-images', `${nameWithoutExt}.png`))
       return
 
-    // check if it has been assigned & actually exists
     if (ogImage && ogImage !== true) {
       if (checkFileExistsInDir('public/og-images', basename(ogImage))) return
       console.warn(
@@ -163,13 +134,6 @@ const remarkGenerateOgImage: RemarkPlugin = () => {
       )
       return
     }
-
-    // get bgType — fall back if the resolved type has no static background image
-    const pageOgBgType = frontmatter.bgType
-    const bgType =
-      pageOgBgType && backgroundBase64[pageOgBgType as OgBgType]
-        ? (pageOgBgType as OgBgType)
-        : fallbackBgType
 
     // meta line: domain · date · reading time (posts only)
     const { pubDate, minutesRead } = frontmatter
@@ -184,11 +148,8 @@ const remarkGenerateOgImage: RemarkPlugin = () => {
       .filter(Boolean)
       .join('  ·  ')
 
-    // generate og images
     await generateOgImage(
-      authorOrBrand,
       title.trim(),
-      bgType,
       `public/og-images/${nameWithoutExt}.png`,
       meta
     )

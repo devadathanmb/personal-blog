@@ -1,231 +1,47 @@
 ---
+// Beside the text on wide screens: a post's contents, or the tags to filter by.
+// MobileControl.astro has the same as sheets.
 import Toc from '~/components/toc/Toc.astro'
 import TocSidebar from '~/components/toc/TocSidebar.astro'
 import TagFilter from '~/components/tags/TagFilter.astro'
 import TagSidebar from '~/components/tags/TagSidebar.astro'
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
 
 import type { MarkdownHeading } from 'astro'
 
 interface Props {
-  anchors?: string[]
   headings?: MarkdownHeading[]
   tags?: string[][]
-  style?: string
-  tocStyle?: string
-  tagStyle?: string
-  tocButtonText?: string
-  tagButtonText?: string
-  tagFilterMode?: string
+  tagFilterMode?: 'AND' | 'OR'
 }
 
-const {
-  anchors = [],
-  headings = [],
-  tags = [],
-  style,
-  tagStyle,
-  tocStyle,
-  tocButtonText,
-  tagButtonText,
-  tagFilterMode,
-} = Astro.props
-
-const toc = getFeature(FEATURES.toc)
-const tocPosition = toc?.displayPosition
-const tocDisplayMode = toc?.displayMode
-
-const tag = getFeature(FEATURES.tag)
-const tagPosition = tag?.displayPosition
-const tagDisplayMode = tag?.displayMode
-
-let asidePosition: 'left' | 'right' | 'both' = 'both'
-if (tocPosition === 'left' && tagPosition === 'left') asidePosition = 'left'
-if (tocPosition === 'right' && tagPosition === 'right') asidePosition = 'right'
+const { headings = [], tags = [], tagFilterMode } = Astro.props
+const name = headings.length > 0 ? 'Table of contents' : 'Tags'
 ---
 
-{(anchors.length > 0 || headings.length > 0) &&
-tags.length > 0 &&
-asidePosition !== 'both' ? (
+{(headings.length > 0 || tags.length > 0) && (
   <aside
-    id="desktop-aside-tabs"
-    class="desktop-aside group/aside fixed top-8.875rem z-100 lt-lgp:hidden
-        data-[position=left]:(left-2rem right-auto)
-        data-[position=right]:(left-[calc(100vw-15.625rem-3.2rem)] right-auto)"
-    data-position={asidePosition}
-    {style}
+    class="desktop-aside fixed top-8.875rem left-[calc(100vw-15.625rem-3.2rem)] z-100
+      lt-lgp:hidden flex flex-col gap-3"
   >
-    <div role="tablist" class="flex items-center gap-4 mb-3">
-      <button
-        type="button"
-        role="tab"
-        class="flex-none flex items-center op-60 op-transition-700
-            data-[display-mode=always]:transition-none
-            data-[display-mode=always]:aria-[selected=true]:op-100
-            [.prose:hover_&]:data-[display-mode=content]:aria-[selected=true]:op-100
-            group-hover/content:data-[display-mode=content]:aria-[selected=true]:op-100
-            group-hover/aside:data-[display-mode=hover]:aria-[selected=true]:op-100"
-        aria-selected="true"
-        aria-label="Table of contents"
-        data-type="toc"
-        data-display-mode={tocDisplayMode}
-      >
-        {tocButtonText ? (
-          <span class="text-[#555] text-sm truncate op-100!">
-            {tocButtonText}
-          </span>
-        ) : (
-          <span u-i-ph-list-bullets-duotone aria-hidden="true" />
-        )}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="flex-none flex items-center op-60 op-transition-700
-            data-[display-mode=always]:transition-none
-            data-[display-mode=always]:aria-[selected=true]:op-100
-            [.prose:hover_&]:data-[display-mode=content]:aria-[selected=true]:op-100
-            group-hover/content:data-[display-mode=content]:aria-[selected=true]:op-100
-            group-hover/aside:data-[display-mode=hover]:aria-[selected=true]:op-100"
-        aria-selected="false"
-        aria-label="Tags"
-        data-type="tag"
-        data-display-mode={tagDisplayMode}
-      >
-        {tagButtonText ? (
-          <span class="text-[#555] text-sm truncate op-100!">
-            {tagButtonText}
-          </span>
-        ) : (
-          <span u-i-ph-tag-duotone aria-hidden="true" />
-        )}
-      </button>
-    </div>
-    <Toc isArticle={false}>
-      <TocSidebar {anchors} style={tocStyle} />
-    </Toc>
-    <TagFilter filterMode={tagFilterMode}>
-      <TagSidebar
-        {tags}
-        style={tagStyle ? `display: none; ${tagStyle}` : 'display: none;'}
+    <span
+      class="flex-none flex items-center op-60 op-transition-700 [.prose:hover_&]:op-100"
+      title={name}
+    >
+      <span
+        class={
+          headings.length > 0 ? 'i-ph-list-bullets-duotone' : 'i-ph-tag-duotone'
+        }
+        aria-hidden="true"
       />
-    </TagFilter>
+    </span>
+    {headings.length > 0 ? (
+      <Toc>
+        <TocSidebar {headings} />
+      </Toc>
+    ) : (
+      <TagFilter filterMode={tagFilterMode}>
+        <TagSidebar {tags} />
+      </TagFilter>
+    )}
   </aside>
-) : (
-  <>
-    {(anchors.length > 0 || headings.length > 0) && (
-      <aside
-        id="desktop-aside-toc"
-        class="desktop-aside group/aside fixed top-8.875rem z-100 lt-lgp:hidden
-            data-[position=left]:(left-2rem right-auto)
-            data-[position=right]:(left-[calc(100vw-15.625rem-3.2rem)] right-auto)
-            flex flex-col gap-3"
-        data-position={tocPosition}
-        {style}
-      >
-        <button
-          type="button"
-          class={`flex-none flex items-center op-60 op-transition-700
-              data-[display-mode=always]:op-100
-              [.prose:hover_&]:data-[display-mode=content]:op-100
-              group-hover/content:data-[display-mode=content]:op-100
-              group-hover/aside:data-[display-mode=hover]:op-100
-              ${tocButtonText ? 'op-100!' : undefined}`}
-          aria-label="Table of contents"
-          title="Table of contents"
-          data-display-mode={tocDisplayMode}
-        >
-          {tocButtonText ? (
-            <span class="text-[#555] text-sm truncate op-100!">
-              {tocButtonText}
-            </span>
-          ) : (
-            <span u-i-ph-list-bullets-duotone aria-hidden="true" />
-          )}
-        </button>
-        <Toc isArticle={headings.length > 0}>
-          {anchors.length > 0 && <TocSidebar {anchors} style={tocStyle} />}
-          {headings.length > 0 && <TocSidebar {headings} style={tocStyle} />}
-        </Toc>
-      </aside>
-    )}
-    {tags.length > 0 && (
-      <aside
-        id="desktop-aside-tag"
-        class="desktop-aside group/aside fixed top-8.875rem z-100 lt-lgp:hidden
-            data-[position=left]:(left-2rem right-auto)
-            data-[position=right]:(left-[calc(100vw-15.625rem-3.2rem)] right-auto)
-            flex flex-col gap-3"
-        data-position={tagPosition}
-        {style}
-      >
-        <button
-          type="button"
-          class={`flex-none flex items-center op-60 op-transition-700
-              data-[display-mode=always]:op-100
-              [.prose:hover_&]:data-[display-mode=content]:op-100
-              group-hover/content:data-[display-mode=content]:op-100
-              group-hover/aside:data-[display-mode=hover]:op-100
-              ${tagButtonText ? 'op-100!' : undefined}`}
-          aria-label="Tags"
-          title="Tags"
-          data-display-mode={tagDisplayMode}
-        >
-          {tagButtonText ? (
-            <span class="text-[#555] text-sm truncate">{tagButtonText}</span>
-          ) : (
-            <span u-i-ph-tag-duotone aria-hidden="true" />
-          )}
-        </button>
-        <TagFilter filterMode={tagFilterMode}>
-          <TagSidebar {tags} style={tagStyle} />
-        </TagFilter>
-      </aside>
-    )}
-  </>
 )}
-
-<script>
-  import { session } from '~/utils/storage'
-
-  const STORAGE_KEY_PREFIX = 'desktop-aside:active'
-
-  document.addEventListener('astro:page-load', () => {
-    const pathname = location.pathname.replace(/\/$/, '') || '/'
-    const storageKey = `${STORAGE_KEY_PREFIX}:${pathname}`
-
-    const tocButton = document.querySelector('[data-type="toc"]')
-    const tagButton = document.querySelector('[data-type="tag"]')
-    const toc = document.querySelector('#toc-sidebar')
-    const tag = document.querySelector('#tag-sidebar')
-
-    const setActivePanel = (panel: 'toc' | 'tag') => {
-      if (panel === 'toc') {
-        tocButton?.setAttribute('aria-selected', 'true')
-        tagButton?.setAttribute('aria-selected', 'false')
-        if (toc instanceof HTMLElement) toc.style.display = 'block'
-        if (tag instanceof HTMLElement) tag.style.display = 'none'
-      } else {
-        tagButton?.setAttribute('aria-selected', 'true')
-        tocButton?.setAttribute('aria-selected', 'false')
-        if (toc instanceof HTMLElement) toc.style.display = 'none'
-        if (tag instanceof HTMLElement) tag.style.display = 'flex'
-      }
-
-      session.set(storageKey, panel)
-    }
-
-    if (!(tocButton && tagButton)) return
-    if (toc || tag)
-      setActivePanel(session.get(storageKey) === 'tag' ? 'tag' : 'toc')
-
-    tocButton?.addEventListener('click', () => {
-      setActivePanel('toc')
-    })
-
-    tagButton?.addEventListener('click', () => {
-      setActivePanel('tag')
-    })
-  })
-</script>

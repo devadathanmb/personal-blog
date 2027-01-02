@@ -38,6 +38,10 @@ interface SearchIndex {
   ): Promise<{ results: SearchHit[] } | null>
 }
 
+/** Pages shown at a time, and parts of each page that match. */
+const BATCH = 5
+const PARTS = 3
+
 let indexReady: Promise<SearchIndex> | undefined
 
 function getIndex(panel: HTMLElement) {
@@ -47,7 +51,7 @@ function getIndex(panel: HTMLElement) {
     const index: SearchIndex = await import(/* @vite-ignore */ url)
     await index.options({
       excerptLength: 20,
-      ...(panel.dataset.highlight === 'true' && { highlightParam: 'search' }),
+      highlightParam: 'search',
       ranking: {
         termFrequency: 0.6,
         termSimilarity: 1,
@@ -90,21 +94,14 @@ class SearchPanel extends HTMLElement {
   #btnAll: HTMLButtonElement | null = null
   #selectedItem: HTMLAnchorElement | null = null
 
-  #filter = this.dataset.filter === 'true'
   #tabs: HTMLElement[] = []
   #currentTab = 0
 
   #activeRequestId = 0
   #allResults: SearchHit[] = []
   #renderedCount = 0
-  #maxItems = this.dataset.maxItems
-    ? parseInt(this.dataset.maxItems || '10', 10)
-    : undefined
 
   #batchLoading = false
-  #batchSize = this.dataset.batchSize
-    ? parseInt(this.dataset.batchSize || '5', 10)
-    : undefined
 
   connectedCallback() {
     this.#input = this.querySelector('#search-input')
@@ -138,22 +135,14 @@ class SearchPanel extends HTMLElement {
 
     this.removeEventListener('keydown', this.#handleResultsKeyDown)
 
-    if (this.#filter)
-      for (const tab of this.#tabs) tab.replaceWith(tab.cloneNode(true))
-    if (this.#batchSize) {
-      this.#btnMore?.removeEventListener('click', this.#handlePaginateClick)
-      this.#btnAll?.removeEventListener('click', this.#handlePaginateClick)
-    }
+    for (const tab of this.#tabs) tab.replaceWith(tab.cloneNode(true))
+    this.#btnMore?.removeEventListener('click', this.#handlePaginateClick)
+    this.#btnAll?.removeEventListener('click', this.#handlePaginateClick)
 
     this.#activeRequestId++
   }
 
   #initFilter = () => {
-    if (!this.#filter) {
-      this.#updateHint()
-      return
-    }
-
     const storedTab = local.get('search-tab')
     this.#currentTab = storedTab ? parseInt(storedTab, 10) : 0
 
@@ -169,8 +158,6 @@ class SearchPanel extends HTMLElement {
   }
 
   #initPagination = () => {
-    if (!this.#batchSize) return
-
     this.#pagination = this.querySelector('#search-pagination')
     this.#btnMore = this.querySelector('[data-action="more"]')
     this.#btnAll = this.querySelector('[data-action="all"]')
@@ -191,30 +178,23 @@ class SearchPanel extends HTMLElement {
       this.#resetView()
       if (value.length === 0) return
 
-      // start search
       try {
-        const options: { filters?: Record<string, string | string[]> } = {}
-        if (this.#filter) {
-          const type = this.#tabs[this.#currentTab]?.dataset.type
-          if (type) options.filters = { collection: type }
-        }
+        const type = this.#tabs[this.#currentTab]?.dataset.type
+        const options = type ? { filters: { collection: type } } : {}
 
         this.#showLoading(requestId)
 
         const index = await getIndex(this)
         if (requestId !== this.#activeRequestId) return
         const res = await index.debouncedSearch(value, options, 300)
-        // a more recent search call has been made, nothing to do
         if (res === null) return
         if (requestId !== this.#activeRequestId) return
 
-        // when no results
         if (res.results.length === 0) {
           this.#showOnlyNoResult(requestId)
           return
         }
 
-        // batch render or single render
         this.#allResults = res.results
         await this.#render({ requestId })
       } catch (_err) {
@@ -239,12 +219,12 @@ class SearchPanel extends HTMLElement {
   }
 
   #handleResultClick = (event: MouseEvent) => {
+    // Opening another tab leaves this page and its results in place.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (!this.#getLink(event)) return
 
-    if (!window.matchMedia('(prefers-reduced-motion)').matches)
-      this.classList.remove('fade-in')
-    this.classList.add('hidden')
-    toggleFadeEffect('backdrop', false, 'hidden')
+    toggleFadeEffect('search-panel', false)
+    toggleFadeEffect('backdrop', false)
   }
 
   #handleResultsPointerOver = (event: MouseEvent) => {
@@ -272,7 +252,6 @@ class SearchPanel extends HTMLElement {
         ? this.#getNextItem(this.#selectedItem)
         : this.#getPrevItem(this.#selectedItem)
 
-    // when there's no next/prev item, loop around
     if (!target) {
       target =
         key === 'ArrowDown'
@@ -347,14 +326,13 @@ class SearchPanel extends HTMLElement {
   }) => {
     if (!this.#content) return
     if (requestId !== this.#activeRequestId) return
-    if (this.#batchSize && this.#batchLoading) return
+    if (this.#batchLoading) return
 
     try {
       const start = this.#renderedCount
-      const end =
-        !this.#batchSize || all
-          ? this.#allResults.length
-          : Math.min(start + this.#batchSize, this.#allResults.length)
+      const end = all
+        ? this.#allResults.length
+        : Math.min(start + BATCH, this.#allResults.length)
 
       if (next) this.#showLoading(requestId, true)
 
@@ -377,11 +355,8 @@ class SearchPanel extends HTMLElement {
         h1.textContent = data.meta?.title ?? ''
         frag.appendChild(h1)
 
-        let subResults = data.sub_results
-        if (this.#maxItems)
-          subResults = this.#sortSubResults(subResults, this.#maxItems)
-
-        for (const [s, result] of subResults.entries()) {
+        const parts = this.#sortSubResults(data.sub_results).slice(0, PARTS)
+        for (const [s, result] of parts.entries()) {
           const a = document.createElement('a')
           a.href = result.url
           a.className = 'search-result-item'
@@ -412,37 +387,31 @@ class SearchPanel extends HTMLElement {
         block: 'center',
       })
 
-      if (this.#batchSize) {
-        this.#renderedCount = end
-        const hasMore = this.#renderedCount < this.#allResults.length
-        this.#showPagination(hasMore)
-      }
+      this.#renderedCount = end
+      this.#showPagination(end < this.#allResults.length)
     } catch (_err) {
       this.#showOnlyError(requestId)
     } finally {
       this.#results?.removeAttribute('aria-busy')
-      if (this.#batchSize) this.#batchLoading = false
+      this.#batchLoading = false
     }
   }
 
-  #sortSubResults = (data: SubResult[], maxItems: number) => {
-    return data
-      .toSorted((a, b) => {
-        const aWeightedCount = a.weighted_locations.length
-        const bWeightedCount = b.weighted_locations.length
-        if (aWeightedCount !== bWeightedCount) {
-          return bWeightedCount - aWeightedCount
-        }
-        const aAvgWeight =
-          a.weighted_locations.reduce((sum, loc) => sum + loc.weight, 0) /
-          (aWeightedCount || 1)
-        const bAvgWeight =
-          b.weighted_locations.reduce((sum, loc) => sum + loc.weight, 0) /
-          (bWeightedCount || 1)
-        return bAvgWeight - aAvgWeight
-      })
-      .slice(0, maxItems)
-  }
+  #sortSubResults = (data: SubResult[]) =>
+    data.toSorted((a, b) => {
+      const aWeightedCount = a.weighted_locations.length
+      const bWeightedCount = b.weighted_locations.length
+      if (aWeightedCount !== bWeightedCount) {
+        return bWeightedCount - aWeightedCount
+      }
+      const aAvgWeight =
+        a.weighted_locations.reduce((sum, loc) => sum + loc.weight, 0) /
+        (aWeightedCount || 1)
+      const bAvgWeight =
+        b.weighted_locations.reduce((sum, loc) => sum + loc.weight, 0) /
+        (bWeightedCount || 1)
+      return bAvgWeight - aAvgWeight
+    })
 
   #resetView = () => {
     this.#content?.replaceChildren()
@@ -454,10 +423,8 @@ class SearchPanel extends HTMLElement {
     this.#renderedCount = 0
     this.#selectedItem = null
 
-    if (this.#batchSize) {
-      this.#batchLoading = false
-      this.#showPagination(false)
-    }
+    this.#batchLoading = false
+    this.#showPagination(false)
   }
 
   #showFeedback = (feedback: string) => {
@@ -493,10 +460,10 @@ class SearchPanel extends HTMLElement {
   }
 
   #showPagination = (show: boolean) => {
-    if (!this.#pagination || !this.#batchSize) return
+    if (!this.#pagination) return
 
     const all = this.#allResults.length
-    const more = Math.min(this.#batchSize, all - this.#renderedCount)
+    const more = Math.min(BATCH, all - this.#renderedCount)
 
     if (this.#btnMore)
       this.#btnMore.querySelector('span')!.textContent = `More +${more}`
@@ -548,8 +515,7 @@ if (!customElements.get('search-panel'))
 async function highlightMatches() {
   const panel = document.querySelector<HTMLElement>('search-panel')
   if (
-    panel?.dataset.highlight !== 'true' ||
-    !panel.dataset.indexUrl ||
+    !panel?.dataset.indexUrl ||
     !new URLSearchParams(location.search).has('search')
   )
     return
@@ -578,13 +544,11 @@ async function highlightMatches() {
 if (import.meta.env.PROD)
   document.addEventListener('astro:page-load', () => void highlightMatches())
 
-/* Handle click on search switch to open or close */
 document.addEventListener('astro:page-load', () => {
   const handleToggle = () => {
-    toggleFadeEffect('backdrop', true, 'hidden')
-    toggleFadeEffect('search-panel', true, 'hidden')
+    toggleFadeEffect('backdrop', true)
+    toggleFadeEffect('search-panel', true)
 
-    // auto-focus the search input after panel becomes visible
     requestAnimationFrame(() => {
       const input = document.getElementById('search-input')
       if (input) input.focus()

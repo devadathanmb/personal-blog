@@ -12,15 +12,10 @@ const { class: extraClass, ...attrs } = Astro.props
 </div>
 
 <style is:global>
-  /* The live facts on the now page share one box: a row each on phones, two by
-     two once there is room. Authored as plain CSS rather than utility classes:
-     Astro splits UnoCSS utilities across per-component chunks and only links the
-     ones a loaded component uses, so utilities unique to this nested component
-     were silently dropped from the now page (padding, gap, background, border
-     all vanished). A component's own <style> is always bundled when it renders. */
+  /* Keep the grid here: utilities unique to this nested component have gone
+     missing from the built Now page. Both columns need room for large text. */
   .pill-group {
     display: grid;
-    margin-bottom: 2.5rem;
     /* Mostly see-through, so the sky behind the box carries on inside it. */
     border: 1px solid color-mix(in srgb, var(--c-text) 13%, transparent);
     border-radius: 1.25rem;
@@ -39,7 +34,7 @@ const { class: extraClass, ...attrs } = Astro.props
   .pill ~ .pill {
     border-top: var(--pill-line);
   }
-  @media (min-width: 48rem) {
+  @media (width >= 48rem) {
     .pill-group {
       grid-template-columns: 1fr 1fr;
     }
@@ -59,7 +54,6 @@ const { class: extraClass, ...attrs } = Astro.props
     color: var(--accent);
   }
 
-  /* Two-line text block: title over meta with a little air between them. */
   .pill-stack {
     display: flex;
     flex-direction: column;
@@ -87,43 +81,29 @@ const { class: extraClass, ...attrs } = Astro.props
     }
   }
 
-  /* Primary text: bright, matches page text.
-     Scoped under `.pill` so the component owns these colors no matter which
-     element carries the class. The pills live inside `.prose`, whose global
-     `.prose a` rule (specificity 0,1,1) would otherwise outrank a bare
-     `.pill-primary` (0,1,0) — but only when the text is a link (the now-playing
-     title), which is exactly the inconsistency this guards against. */
-  .pill .pill-primary {
+  .pill-primary {
     color: #1f2937;
     font-size: 0.875rem;
     font-weight: 500;
   }
-  :root.dark .pill .pill-primary {
+  .dark .pill-primary {
     color: #e5e7eb;
   }
-
-  /* Secondary text: inherited pill text color, a little quieter */
-  .pill .pill-secondary {
+  .pill-secondary {
     font-size: 0.75rem;
     opacity: 0.85;
   }
 
-  /* Primary takes the sky's color on hover, whether the link is the title itself
-      (now-playing) or wraps it (GitHub/SIMKL via .pill-widget-link). */
-  .pill a.pill-primary:hover,
-  .pill .pill-widget-link:hover .pill-primary {
-    color: var(--accent);
+  /* Around both lines, or only the first. */
+  .pill a {
+    border-bottom: none;
   }
-
-  /* Pills never want the prose underline on any link. */
-  .pill a,
-  .pill a:hover {
-    border-bottom: none !important;
-  }
-
-  /* Data-widget links inherit the pill's text color so their secondary line
-     reads from it, not the brighter prose link color. */
   .pill-widget-link {
-    color: inherit !important;
+    color: inherit;
+  }
+  /* A title that is a link itself doesn't answer the pointer in dark yet. */
+  .pill-widget-link:hover .pill-primary,
+  :root:not(.dark) a.pill-primary:hover {
+    color: var(--accent);
   }
 </style>

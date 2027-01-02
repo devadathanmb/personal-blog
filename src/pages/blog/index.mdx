@@ -2,7 +2,6 @@
 title: Blog
 description: Blogs on engineering, systems, and life by Devadathan.
 subtitle: Some posts are technical, and some are just days I wanted to keep.
-bgType: sky
 ogImage: true
 ---
 
@@ -14,8 +13,7 @@ import ListView from '~/components/views/ListView.astro'
   title={frontmatter.title}
   subtitle={frontmatter.subtitle}
   description={frontmatter.description}
-  bgType={frontmatter.bgType}
   ogImage={frontmatter.ogImage}
 >
-  <ListView collectionType="blog" pageTag={true} />
+  <ListView collectionType="blog" />
 </PageLayout>

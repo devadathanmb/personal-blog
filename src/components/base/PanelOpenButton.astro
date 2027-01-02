@@ -51,7 +51,7 @@ const { buttonId, panelId, label, floating = false } = Astro.props
     height: 2.75rem;
     border-radius: 50%;
   }
-  @media (min-width: 1128px) {
+  @media (width >= 1128px) {
     .panel-open {
       display: none;
     }
@@ -72,8 +72,8 @@ const { buttonId, panelId, label, floating = false } = Astro.props
       .forEach((btn) => {
         btn.addEventListener('click', () => {
           const panelId = btn.dataset.panelId!
-          toggleFadeEffect('backdrop', true, 'hidden')
-          toggleFadeEffect(panelId, true, 'hidden!')
+          toggleFadeEffect('backdrop', true)
+          toggleFadeEffect(panelId, true)
         })
       })
   })

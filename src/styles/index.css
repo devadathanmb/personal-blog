@@ -1,0 +1,10 @@
+/* Unlayered utilities and component styles override normal declarations in
+   reset and base. Code highlighting stays outside those layers. */
+@layer astro, reset, base;
+
+@import '@unocss/reset/tailwind.css' layer(reset);
+@import 'viewerjs/dist/viewer.css' layer(base);
+@import 'rehype-callouts/theme/vitepress' layer(base);
+@import './main.css' layer(base);
+@import './prose.css' layer(base);
+@import './code.css';

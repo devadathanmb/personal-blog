@@ -8,18 +8,12 @@ export interface SeriesNavData {
   nextPost: CollectionEntry<'blog'> | null
 }
 
-/**
- * Humanizes a slug like "intro-to-go" → "Intro To Go".
- */
 function humanizeSlug(slug: string): string {
   return slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-/**
- * Returns series navigation data for a blog post, or null if the post is not
- * part of a series. A post is considered part of a series when its id contains
- * 3+ path segments (e.g. "2025/postgres/1").
- */
+/** Posts in a folder of their own are a series, such as `2025/postgres/1`. Null for
+ * the others. */
 export function getSeriesNavigation(
   currentPost: CollectionEntry<'blog'>,
   allPosts: CollectionEntry<'blog'>[]
@@ -63,10 +57,7 @@ export interface AdjacentPosts<K extends 'blog' | 'thoughts'> {
   olderPost: CollectionEntry<K> | null
 }
 
-/**
- * Returns the chronologically adjacent posts (by `pubDate`) within the same
- * collection. Redirect-only entries are skipped since they have no page here.
- */
+/** Without posts that only redirect: they have no page here. */
 export function getAdjacentPosts<K extends 'blog' | 'thoughts'>(
   currentPost: CollectionEntry<K>,
   allPosts: CollectionEntry<K>[]

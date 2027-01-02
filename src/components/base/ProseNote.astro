@@ -1,23 +1,15 @@
 ---
 import Link from './Link.astro'
 
-/**
- * An italic prose note with a single inline link.
- *
- * Why this exists: writing `<em>text <Link/> text</em>` directly in MDX is
- * fragile. Prettier expands the standalone JSX block across lines, and MDX then
- * parses the line breaks as separate paragraphs (prettier #16589/#6274). Because
- * this is a self-closing tag with prop-only content, Prettier can wrap the
- * attributes freely without ever splitting it into paragraphs.
- */
+// An italic note with a link. Written as tags in MDX, Prettier breaks it over lines,
+// and MDX makes a paragraph of each (prettier #16589).
+
 interface Props {
-  /** Text rendered before the link. Include a trailing space if needed. */
+  /** With the space before the link. */
   before?: string
-  /** Link target. Omit to render a plain italic note with no link. */
   href?: string
-  /** Visible link text. */
   linkText?: string
-  /** Text rendered after the link. Include a leading space/comma if needed. */
+  /** With the space after the link. */
   after?: string
 }
 
@@ -27,7 +19,7 @@ const { before, href, linkText, after } = Astro.props
 <em>
   {before}
   {href && (
-    <Link {href} external enableNewTabWarning>
+    <Link class="op-85 hover:op-100" {href} external enableNewTabWarning>
       {linkText}
     </Link>
   )}

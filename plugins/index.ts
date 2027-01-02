@@ -1,10 +1,6 @@
 import { visit } from 'unist-util-visit'
 
-import remarkDirective from 'remark-directive'
-import remarkDirectiveSugar from 'remark-directive-sugar'
-import remarkImgattr from 'remark-imgattr'
 import remarkMath from 'remark-math'
-import remarkKeepTimes from './remark-keep-times'
 import remarkReadingTime from './remark-reading-time'
 import remarkHasMath from './remark-has-math'
 import remarkGenerateOgImage from './remark-generate-og-image'
@@ -17,122 +13,58 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 // @ts-expect-error(rehype-wrap-all is not typed)
 import rehypeWrapAll from 'rehype-wrap-all'
 
-import { UI, FEATURES } from '../src/config'
-import { getFeature } from '../src/utils/features'
-
 import type { RemarkPlugins, RehypePlugins } from 'astro'
-import type { PropertiesFromTextDirective } from 'remark-directive-sugar'
 import type { CreateProperties } from 'rehype-external-links'
 
+type Element = Parameters<CreateProperties>[0]
+
 export const remarkPlugins: RemarkPlugins = [
-  // https://github.com/remarkjs/remark-directive
-  remarkDirective,
-  remarkKeepTimes,
-  // https://github.com/lin-stephanie/remark-directive-sugar
-  [
-    remarkDirectiveSugar,
-    {
-      badge: {
-        presets: {
-          n: { text: 'NEW' },
-          a: { text: 'ARTICLE' },
-          v: { text: 'VIDEO' },
-        },
-      },
-      link: {
-        faviconSourceUrl:
-          'https://www.google.com/s2/favicons?domain={domain}&sz=128',
-        imgProps: (node: Parameters<PropertiesFromTextDirective>[0]) => {
-          const props: ReturnType<PropertiesFromTextDirective> = {
-            'aria-hidden': 'true',
-          }
-          if (node.attributes?.class?.includes('github'))
-            props.src = 'https://github.githubassets.com/favicons/favicon.svg'
-          return props
-        },
-      },
-      image: {
-        stripParagraph: false,
-      },
-    },
-  ],
-  // https://github.com/OliverSpeir/remark-imgattr
-  remarkImgattr,
-  // https://github.com/remarkjs/remark-math/tree/main/packages/remark-math
   remarkMath,
   remarkHasMath,
   remarkReadingTime,
-  ...(getFeature(FEATURES.ogImage) ? [remarkGenerateOgImage] : []),
+  remarkGenerateOgImage,
 ]
 
-function elHasImage(el: Parameters<CreateProperties>[0]): boolean {
+function hasImage(el: Element): boolean {
   let found = false
-  visit(el, 'element', (childNode) => {
-    if (childNode.tagName === 'img') {
-      found = true
-      return false
-    }
+  visit(el, 'element', ({ tagName }) => {
+    if (tagName === 'img') found = true
   })
   return found
 }
 
+/** A small arrow after links that open in a new tab, but not after pictures. */
+const newTabArrow = {
+  content: (el: Element) =>
+    hasImage(el) ? null : ({ type: 'text', value: '' } as const),
+  contentProperties: (el: Element) =>
+    hasImage(el)
+      ? null
+      : {
+          'u-i-ph-arrow-up-right': true,
+          'className': ['new-tab-icon'],
+          'aria-hidden': 'true',
+        },
+}
+
 export const rehypePlugins: RehypePlugins = [
-  // https://docs.astro.build/en/guides/markdown-content/#heading-ids-and-plugins
   rehypeHeadingIds,
-  // https://github.com/remarkjs/remark-math/tree/main/packages/rehype-katex
   rehypeKatex,
-  // https://github.com/lin-stephanie/rehype-callouts
   [
     rehypeCallouts,
     {
       theme: 'vitepress',
     },
   ],
-  // https://github.com/rehypejs/rehype-external-links
   [
     rehypeExternalLinks,
     {
-      rel: UI.externalLink.newTab ? 'noopener noreferrer' : [],
-      content: (el: Parameters<CreateProperties>[0]) => {
-        if (!UI.externalLink.newTab || !UI.externalLink.showNewTabIcon)
-          return null
-        if (elHasImage(el)) return null
-        return { type: 'text', value: '' }
-      },
-      contentProperties: (el: Parameters<CreateProperties>[0]) => {
-        if (!UI.externalLink.newTab || !UI.externalLink.showNewTabIcon)
-          return null
-        if (elHasImage(el)) return null
-        return {
-          'u-i-ph-arrow-up-right': true,
-          'className': ['new-tab-icon'],
-          'aria-hidden': 'true',
-        }
-      },
-      properties: (el: Parameters<CreateProperties>[0]) => {
-        const props: ReturnType<CreateProperties> = {}
-        const href = el.properties.href
-
-        if (!href || typeof href !== 'string') return props
-
-        if (UI.externalLink.newTab) {
-          props.target = '_blank'
-          props.ariaDescribedBy = ['new-tab-notice']
-          if (
-            UI.externalLink.cursorType.length > 0 &&
-            UI.externalLink.cursorType !== 'pointer'
-          ) {
-            props.className = Array.isArray(el.properties.className)
-              ? [...el.properties.className, 'external-link-cursor']
-              : ['external-link-cursor']
-          }
-        }
-
-        return props
-      },
+      ...newTabArrow,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      properties: { ariaDescribedBy: ['new-tab-notice'] },
     },
   ],
-  // https://github.com/rehypejs/rehype-autolink-headings
   [
     rehypeAutolinkHeadings,
     {
@@ -147,7 +79,7 @@ export const rehypePlugins: RehypePlugins = [
           'tab-index': 0,
           'aria-hidden': 'false',
           'aria-label': content ? `Link to ${content}` : undefined,
-          // avoid `#` being indexed and show in search results
+          // Or search results would have a # in them.
           'data-pagefind-ignore': '',
         }
       },
@@ -157,7 +89,6 @@ export const rehypePlugins: RehypePlugins = [
       },
     },
   ],
-  // https://github.com/florentb/rehype-wrap-all
   [
     rehypeWrapAll,
     {

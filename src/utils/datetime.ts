@@ -1,9 +1,7 @@
 import { SITE } from '../config'
 
-/**
- * Formats a given date into a human-readable string, as the day it was for the
- * author: builds run in UTC, where a late evening is still the day before.
- */
+/** The day it was for the author: builds run in UTC, where a late evening is still the
+ * day before. */
 export function formatDate(d: Date | string, showYear = true) {
   const date = typeof d === 'string' ? new Date(d) : d
   if (isNaN(date.getTime())) throw new Error('Invalid Date')
@@ -18,9 +16,7 @@ export function formatDate(d: Date | string, showYear = true) {
   return date.toLocaleDateString(SITE.lang, options)
 }
 
-/**
- * Gets the year of a given date, for the author.
- */
+/** The year it was for the author. */
 export function getYear(date: Date): string {
   return date.toLocaleDateString('en', {
     year: 'numeric',
@@ -28,10 +24,7 @@ export function getYear(date: Date): string {
   })
 }
 
-/**
- * Retrieves the current time formatted as a string in 'HH:MM:SS' format.
- * Used by plugins/remark-generate-og-image.ts
- */
+/** For the log of a build: "18:20:05". */
 export function getCurrentFormattedTime() {
   const now = new Date()
   const hours = now.getHours().toString().padStart(2, '0')
@@ -41,9 +34,7 @@ export function getCurrentFormattedTime() {
   return `${hours}:${minutes}:${seconds}`
 }
 
-/**
- * Returns a human-readable relative time string from a Unix timestamp (seconds).
- */
+/** "5m ago", from Unix seconds. */
 export function getRelativeTime(uts: number): string {
   // A visitor's clock can run behind the server's.
   const diffSeconds = Math.max(0, Math.floor(Date.now() / 1000 - uts))

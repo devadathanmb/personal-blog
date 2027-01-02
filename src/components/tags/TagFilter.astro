@@ -1,25 +1,18 @@
 ---
-import { FEATURES } from '~/config'
-import { getFeature } from '~/utils/features'
-
+// Shows only what has the tags picked in it: every one of them (AND), or any (OR).
 interface Props {
-  itemSelector?: string
-  filterMode?: string
+  filterMode?: 'AND' | 'OR'
 }
 
-const { itemSelector = '[data-tags]', filterMode: filterModeOverride } =
-  Astro.props
-
-const tag = getFeature(FEATURES.tag)
-if (!tag) return
-const filterMode = filterModeOverride ?? tag.filterMode
+const { filterMode = 'AND' } = Astro.props
 ---
 
-<tag-filter data-filter-mode={filterMode} data-item-selector={itemSelector}>
+<tag-filter data-filter-mode={filterMode}>
   <slot />
 </tag-filter>
 
 <script>
+  import { onIdle } from '~/utils/misc'
   import { session } from '~/utils/storage'
 
   const STORAGE_KEY_PREFIX = 'tag-filter:selected'
@@ -32,15 +25,12 @@ const filterMode = filterModeOverride ?? tag.filterMode
     #selected = new Set<string>()
     #graph = new Map<string, Set<string>>()
 
-    #selector = this.dataset.itemSelector || '[data-tags]'
-    #mode = this.dataset.filterMode || 'OR'
+    #mode = this.dataset.filterMode
 
     #suppressBroadcast = false
 
     #items: HTMLElement[] = []
     #buttons: HTMLButtonElement[] = []
-    #yearSections: HTMLElement[] = []
-    #yearTocMap = new Map<string, HTMLLIElement[]>()
 
     get #storageKey() {
       const pathname = location.pathname.replace(/\/$/, '') || '/'
@@ -48,7 +38,7 @@ const filterMode = filterModeOverride ?? tag.filterMode
     }
 
     connectedCallback() {
-      this.#onIdle(() => this.#init())
+      onIdle(() => this.#init())
     }
 
     disconnectedCallback() {
@@ -61,47 +51,13 @@ const filterMode = filterModeOverride ?? tag.filterMode
       // Left the page before the browser was idle.
       if (!this.isConnected) return
 
-      this.#items = Array.from(document.querySelectorAll(this.#selector))
+      this.#items = Array.from(document.querySelectorAll('[data-tags]'))
       this.#buttons = Array.from(this.querySelectorAll('button[data-tag]'))
-      this.#yearSections = Array.from(
-        document.querySelectorAll('section[data-year]')
-      )
 
-      this.#buildYearTocMap()
       this.#getTagGraph()
       this.addEventListener('click', this.#handleClick)
       document.addEventListener(SYNC_EVENT, this.#handleSyncEvent)
       this.#restoreFromStorage()
-    }
-
-    #onIdle = (cb: IdleRequestCallback) =>
-      (window.requestIdleCallback || ((cb) => setTimeout(cb, 1)))(cb)
-
-    #buildYearTocMap() {
-      const map = new Map<string, HTMLLIElement[]>()
-      const tocLinks = Array.from(
-        document.querySelectorAll('table-of-contents a[href]')
-      ) as HTMLAnchorElement[]
-
-      for (const a of tocLinks) {
-        let hash = ''
-        try {
-          hash = new URL(a.href).hash
-        } catch {
-          continue
-        }
-        if (!hash) continue
-
-        const id = decodeURIComponent(hash.replace(/^#/, ''))
-        const li = a.closest('li') as HTMLLIElement | null
-        if (!li) continue
-
-        const arr = map.get(id)
-        if (arr) arr.push(li)
-        else map.set(id, [li])
-      }
-
-      this.#yearTocMap = map
     }
 
     #getTagGraph = () => {
@@ -178,7 +134,6 @@ const filterMode = filterModeOverride ?? tag.filterMode
         }
       }
 
-      this.#syncItemTagHighlights()
       if (!isSync) this.#applyFilter()
       if (!this.#suppressBroadcast) this.#broadcastSelection()
     }
@@ -236,14 +191,12 @@ const filterMode = filterModeOverride ?? tag.filterMode
         return new Set(this.#graph.keys())
       }
 
-      // OR mode: exclude selected
       if (this.#mode === 'OR') {
         const union = new Set(this.#graph.keys())
         for (const sel of this.#selected) union.delete(sel)
         return union
       }
 
-      // AND mode: intersection of related sets for all selected
       let intersection: Set<string> | null = null
       for (const sel of this.#selected) {
         const related = this.#graph.get(sel)
@@ -259,22 +212,6 @@ const filterMode = filterModeOverride ?? tag.filterMode
       return intersection
     }
 
-    #syncItemTagHighlights() {
-      const hasSelection = this.#selected.size > 0
-
-      for (const item of this.#items) {
-        const tags = item.querySelectorAll('[data-tag]')
-
-        for (const el of tags) {
-          if (!(el instanceof HTMLElement)) continue
-
-          const tag = el.dataset.tag
-          el.dataset.active =
-            hasSelection && tag && this.#selected.has(tag) ? 'true' : 'false'
-        }
-      }
-    }
-
     #applyFilter() {
       const seq = ++this.#filterSeq
       const sel = [...this.#selected]
@@ -286,7 +223,6 @@ const filterMode = filterModeOverride ?? tag.filterMode
 
         if (sel.length === 0) {
           for (const i of this.#items) i.classList.remove('hidden')
-          this.#syncYearToc()
           return
         }
 
@@ -304,28 +240,7 @@ const filterMode = filterModeOverride ?? tag.filterMode
               : sel.every((t) => itemTags.has(t))
           if (match) i.classList.remove('hidden')
         }
-
-        this.#syncYearToc()
       })
-    }
-
-    #syncYearToc() {
-      if (!this.#yearSections.length || !this.#yearTocMap.size) return
-
-      for (const section of this.#yearSections) {
-        const year = section.dataset.year
-        if (!year) continue
-
-        const tocLis = this.#yearTocMap.get(year)
-        if (!tocLis || !tocLis.length) continue
-
-        const hasVisibleItems = !!section.querySelector(
-          '[data-tags]:not(.hidden)'
-        )
-        for (const li of tocLis) {
-          li.classList.toggle('hidden', !hasVisibleItems)
-        }
-      }
     }
   }
 

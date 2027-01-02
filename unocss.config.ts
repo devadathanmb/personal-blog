@@ -1,3 +1,5 @@
+import { globSync, readFileSync } from 'node:fs'
+
 import {
   defineConfig,
   presetWind3,
@@ -9,41 +11,38 @@ import {
 } from 'unocss'
 import { createLocalFontProcessor } from '@unocss/preset-web-fonts/local'
 
-import { UI } from './src/config'
 import usesData from './src/data/uses.json' with { type: 'json' }
 import colophonData from './src/data/colophon.json' with { type: 'json' }
-import { PILL_WIDGET_ICON_SAFE_LIST } from './src/components/widgets/pillIcons'
-import { WEATHER_ICON_CLASSES } from './src/utils/weather'
-
-const { internalNavs, socialLinks } = UI
 
 interface CardSection {
-  categories: { items: { icon: string; btnClass: string }[] }[]
+  categories: { items: { btnClass: string }[] }[]
 }
 
-const cardIcons = (data: CardSection[]) =>
-  data.flatMap((s) => s.categories.flatMap((c) => c.items.map((i) => i.icon)))
-const cardClasses = (data: CardSection[]) =>
-  data.flatMap((s) =>
-    s.categories.flatMap((c) =>
-      c.items.map((i) => `card-${i.btnClass.replace('btn-', '')}`)
+/** Icons named in scripts and data, where a build doesn't look for classes. */
+const icons = globSync('src/**/*.{astro,ts,json}').flatMap(
+  (file) => readFileSync(file, 'utf8').match(/(?<![\w-])i-[a-z][\w:?-]+/g) ?? []
+)
+
+/** What UsesSection.astro makes of each `btnClass`. */
+const cardClasses = [...usesData, ...colophonData].flatMap(
+  (section: CardSection) =>
+    section.categories.flatMap(({ items }) =>
+      items.map(({ btnClass }) => btnClass.replace('btn-', 'card-'))
     )
-  )
-const navIcons = [...internalNavs, ...socialLinks].flatMap((item) =>
-  'icon' in item ? [item.icon] : []
 )
 
 export default defineConfig({
-  // Pre-scan all source files at startup so __uno.css is populated before the first page request
-  // (avoids the initial FOUC where utility classes arrive late via HMR)
-  content: {
-    filesystem: [
-      './src/**/*.{astro,ts,tsx}',
-      './src/{content,pages}/**/*.{md,mdx}',
-    ],
+  // Read everything as the dev server starts, or the first page comes without styles.
+  content: { filesystem: ['./src/**/*.{astro,ts,md,mdx}'] },
+
+  // Stylelint sees authored CSS, but utility modifiers add declarations at build time.
+  postprocess({ selector, entries }) {
+    if (entries.some(([, value]) => /!important\s*$/i.test(String(value))))
+      throw new Error(
+        `Remove !important from ${selector}; check the matching rules in the cascade.`
+      )
   },
 
-  // will be deep-merged to the default theme
   extendTheme: (theme) => {
     return {
       ...theme,
@@ -54,10 +53,6 @@ export default defineConfig({
     }
   },
 
-  // define utility classes and the resulting CSS
-  rules: [],
-
-  // combine multiple rules as utility classes
   shortcuts: [
     [
       /^(\w+)-transition(?:-(\d+))?$/,
@@ -74,12 +69,11 @@ export default defineConfig({
           typeof shades === 'object' && color !== 'slate' && color !== 'zinc'
             ? `[--own:${shades[600]}] dark:[--own:${shades[400]}]`
             : ''
-        return `flex items-start gap-3 px-4 py-3 sm:py-3.5 border border-[#8884]! rounded-xl no-underline! ${own}`
+        return `flex items-start gap-3 px-4 py-3 sm:py-3.5 border border-[#8884] rounded-xl ${own}`
       },
     ],
   ],
 
-  // presets are partial configurations
   presets: [
     presetWind3(),
     presetAttributify({
@@ -140,39 +134,7 @@ export default defineConfig({
     },
   ],
 
-  // provides a unified interface to transform source code in order to support conventions
   transformers: [transformerDirectives(), transformerVariantGroup()],
 
-  // work around the limitation of dynamically constructed utilities
-  // https://unocss.dev/guide/extracting#limitations
-  safelist: [
-    ...navIcons,
-
-    /* UsesSection cards — derived from data files, auto-update when data changes */
-    ...cardIcons(usesData),
-    ...cardClasses(usesData),
-    ...cardIcons(colophonData),
-    ...cardClasses(colophonData),
-
-    /* BaseLayout, TagSidebar, TocSidebar — skip-link and panel toggles */
-    'focus:not-sr-only',
-    'focus:fixed',
-    'focus:start-1',
-    'focus:top-1.5',
-    'focus:op-20',
-
-    /* Toc */
-    'i-ph-list-bullets-duotone',
-
-    /* Pill widgets — classes are set through constants in src/components/widgets/pillIcons.ts */
-    ...PILL_WIDGET_ICON_SAFE_LIST,
-
-    /* MusicIcon — the floating notes are created in JS at runtime */
-    'i-ph-music-notes-fill',
-    'i-ph-music-note-fill',
-    'i-ph-star-four-fill',
-
-    /* LocationTimeWidget — derived from src/utils/weather.ts */
-    ...WEATHER_ICON_CLASSES,
-  ],
+  safelist: [...icons, ...cardClasses],
 })

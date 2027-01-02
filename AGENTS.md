@@ -1,38 +1,29 @@
 # Personal blog
 
-devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker for `/api/*`. `v2` is production, and pushing it deploys. `main` is the old site.
+devadathanmb.in is a static Astro site with a Cloudflare Worker for `/api/*`. `v2` is production. `main` is the old site.
 
-## Working on it
+## Visual changes
 
-1. **Look** at whatever shows, before and after you change it. `pnpm look /now/` builds the site as it ships, takes ten seconds and prints the path of a picture: the page on desktop and phone, in dark and light. Open it. `pnpm look --help` has the rest.
+Read [DESIGN.md](DESIGN.md). Run `pnpm look /now/` with the route and state in the request. Open the pictures it prints. It builds locally with drafts and simulated activity. `pnpm look --help` lists the controls.
 
-   ```bash
-   pnpm look /uses/ --zoom body                       # a whole page, not just its top
-   pnpm look --playing --zoom "[data-part=music]"     # one part, enlarged
-   pnpm look --at 18:20 --weather rain                # another hour, another sky
-   pnpm look --width 320 --width 700 --width 1000     # between phone and desktop
-   pnpm look --film 6 --desktop --dark                # how it moves
-   pnpm look --do "await page.keyboard.press('Tab')"  # any Playwright code first
-   ```
+- For a specific fix, reproduce it first. Keep the change local unless the cause is shared. For something that disappeared, check the last working version with `git log -S` and `--before <commit>`.
+- For “this looks off”, inspect the whole area, including repeated items and the space around them. Name the likely cause and what the improvement should let a reader see or do. Compare distinct solutions in context. For CSS, try `--css "…" --css "…"`. Keep the original if it works better.
+- Keep the author's voice, details and interactions. Ask before dropping a feature or reversing a design decision the request leaves in place.
 
-   Read [DESIGN.md](DESIGN.md) before you change a look. Try the shortest and longest real words (`--song`), and the widths between phone and desktop. When there is more than one way to lay something out, compare them in place first: `--do "await page.addStyleTag({ content: '…' })"`.
+Compare the result with the starting point. Save the first pictures for uncommitted work. For a clean start, record the commit and use `--before <commit>` (`--before HEAD` until you commit).
 
-2. **Test**: `pnpm test:unit` takes a second, `pnpm test:e2e -g "part of a test's name"` builds first. New behavior and fixed bugs get a test that you have seen fail. Looks alone don't need one.
+Check desktop and phone in both themes, then the states at risk: either side of a breakpoint, long or short text, a larger browser default font, hover and keyboard focus. Film motion with `--film 6` and check `--still`. Use `--zoom` for details and check at reading size too. For shared changes, use `--everywhere` and exercise the affected interactions separately.
 
-3. **Verify** before you call it done: `pnpm verify` formats the code and runs what CI checks, in half a minute. Go by its exit code, which a pipe into `tail` hides. New files it leaves in `public/` belong in the commit.
+## Things easy to miss
 
-4. **Report** what you looked at and what you didn't check. Look at the part you changed at its real size, and film it if it moves.
+- Astro navigates without a reload. Scope pending work to the current element and clean up timers and listeners on removal. Check leaving and returning mid-request.
+- CI builds in UTC. Use `src/utils/datetime.ts` for dates in the author's timezone.
+- Changing a title? Delete its card in `public/og-images/` before building. Cards are drawn only once.
+- Prettier can turn mixed MDX prose and tags into separate paragraphs. Use `ProseNote.astro` for an italic note with a link.
 
-5. **Ship** only when asked, and a new look only after the author has seen it, with `pnpm dev`. It is live once CI has passed, about three minutes later: `pnpm look https://devadathanmb.in/` shows it, and the footer says which commit it is.
+## Finishing a change
 
-## What the code doesn't tell you
-
-- Pages change without a reload, so a script outlives the page it started on. Tie requests, timers and listeners to the element on the page, never to a flag in the module, and stop them when it goes.
-- CI builds in UTC. Dates go through `src/utils/datetime.ts`, which knows the author's timezone.
-- A post's preview card in `public/og-images/` is drawn once. After changing a title, delete its card and build again.
-- In MDX, Prettier can split a line that mixes prose and tags into paragraphs. `ProseNote.astro` is for an italic note with a link.
-- The words on the site are the author's. Keep their voice.
-
-## Keeping these files short
-
-AGENTS.md and DESIGN.md hold rules for future work. Leave out feedback from a conversation, who liked what, what was tried, and how one component works. That goes in the commit message or the component. A new feature rarely needs a line here.
+- For new behavior and bug fixes, see a test fail first. Prefer `pnpm test:unit`. Use `pnpm test:e2e -g "part of the name"` when the failure depends on the browser. Test what readers can do and read. Leave aesthetic judgments to the pictures.
+- Run `pnpm verify` and check its exit code. It formats files. Review the diff afterward and include expected generated assets in `public/`. Keep unrelated changes out.
+- Report what you verified, what you chose and any gaps. Keep task history out of these guides.
+- Ship only when asked. Show a new look to the author with `pnpm dev` before shipping. Pushing to `v2` deploys after CI. `pnpm run deploy` publishes directly from disk.
