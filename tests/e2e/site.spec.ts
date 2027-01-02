@@ -482,26 +482,30 @@ test('feed readers get whole posts, with code and pictures', async ({
     expect((await request.get(new URL(picture).pathname)).ok()).toBe(true)
 })
 
-test('every post is there as Markdown, and llms.txt lists them', async ({
-  page,
-  request,
-}) => {
-  const list = await (await request.get('/llms.txt')).text()
-  expect(list).toMatch(/^# Devadathan M B\n\n> /)
-  const posts = [...list.matchAll(/\]\((\S+\.md)\)/g)].map(
-    ([, address]) => new URL(address!).pathname
+test('every post is there as Markdown', async ({ page, request }) => {
+  const posts = pagesOf('dist').filter((path) =>
+    /^\/(blog|thoughts)\/./.test(path)
   )
-  expect(posts).toContain('/thoughts/simple-code.md')
+  expect(posts.length).toBeGreaterThan(5)
   for (const path of posts) {
-    const text = await (await request.get(path)).text()
+    const response = await request.get(path.replace(/\/$/, '.md'))
+    const text = await response.text()
     expect(text, path).toMatch(/^# \S/)
     expect(text, path).not.toContain('@/assets')
     // What is commented out in a post was never meant to be read.
     expect(text, path).not.toContain('<!--')
   }
   await page.goto(POST)
-  const markdown = page.locator('link[type="text/markdown"]')
-  expect(posts).toContain(
-    new URL((await markdown.getAttribute('href'))!, page.url()).pathname
-  )
+  const markdown = page.locator('link[type="text/markdown"][rel="alternate"]')
+  await expect(markdown).toHaveAttribute('href', POST.replace(/\/$/, '.md'))
+})
+
+test('what llms.txt points to on this site is there', async ({ request }) => {
+  const text = await (await request.get('/llms.txt')).text()
+  const addresses = text.match(/https:\/\/devadathanmb\.in[^\s)]*/g)!
+  expect(addresses.length).toBeGreaterThan(5)
+  for (const address of addresses)
+    expect((await request.get(new URL(address).pathname)).ok(), address).toBe(
+      true
+    )
 })

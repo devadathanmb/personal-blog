@@ -197,6 +197,9 @@ const jsonLd = JSON.stringify(pageData).replace(/</g, '\\u003c')
 
 <link rel="sitemap" href={withBasePath('/sitemap-index.xml')} />
 
+{/* For language models: https://llmstxt.org */}
+<link rel="describedby" type="text/markdown" href={withBasePath('/llms.txt')} />
+
 <link
   rel="alternate"
   type="application/rss+xml"

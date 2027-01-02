@@ -1,0 +1,33 @@
+# Devadathan M B
+
+> I'm Devadathan, a backend engineer in Kerala, India. I write things down here before they fade.
+
+Dev is easier. I spend my days building software as a backend engineer at Sage, and my evenings wondering how everything else works.
+
+I've always been fascinated by how things work, and I don't let go until I properly understand them. Sometimes that leads me deep into a piece of software. Other times it leads to long conversations, unexpected friendships, and questions that don't have neat answers.
+
+I'm quiet at first, and small talk doesn't help. I follow chess, and have since Anand played Magnus in 2013.
+
+This site is where I keep what I don't want to forget. Some posts are technical, and some are about how a particular chapter of life felt while I was living it. The sky at the top of the homepage is the one over Kerala right now.
+
+### Reading this site
+
+- Every post is also there as Markdown. Replace the slash at the end of its address with `.md`, as in https://devadathanmb.in/thoughts/simple-code.md
+- For what I'm doing these days, trust the Now page over anything older. It says which month it is from.
+- Posts say what I thought when I wrote them. Check the date.
+- Other people have names like mine. The accounts under Elsewhere are the ones that are me.
+
+## Pages
+
+- [Blog](https://devadathanmb.in/blog/): Longer posts, on engineering, systems and life
+- [Thoughts](https://devadathanmb.in/thoughts/): Short notes, on ideas too small for a blog post
+- [Now](https://devadathanmb.in/now/): What I'm spending time on at the moment
+- [Uses](https://devadathanmb.in/uses/): The hardware, software and services I use every day
+- [Colophon](https://devadathanmb.in/colophon/): How this site is made
+- [RSS](https://devadathanmb.in/rss.xml): Every post in full
+
+## Elsewhere
+
+- [GitHub](https://github.com/devadathanmb): My code
+- [LinkedIn](https://www.linkedin.com/in/devadathanmb/): Where I've worked
+- [Email](mailto:devadathanmb@gmail.com): The best way to reach me
