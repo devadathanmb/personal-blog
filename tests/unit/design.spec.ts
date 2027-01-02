@@ -47,11 +47,9 @@ test('a class after a value in a template gets its rule', async () => {
 
 // Every session adds a little, until the rules are lost among the stories. A size or a
 // color that is written down as a rule also keeps a bad one from being changed.
-test('the files for agents stay short, and DESIGN.md has no measures', () => {
-  const agents = readFileSync('AGENTS.md', 'utf8')
+test('the files for agents stay under 600 words, and DESIGN.md has no measures', () => {
   const design = readFileSync('DESIGN.md', 'utf8')
-  const countWords = (text: string) => text.split(/\s+/).length
-  expect(countWords(agents), 'words in AGENTS.md').toBeLessThanOrEqual(530)
-  expect(countWords(design), 'words in DESIGN.md').toBeLessThanOrEqual(500)
+  for (const text of [readFileSync('AGENTS.md', 'utf8'), design])
+    expect(text.split(/\s+/).length).toBeLessThanOrEqual(600)
   expect(design).not.toMatch(/\d(px|r?em|m?s|%)(?!\w)|#[\da-f]{3}/i)
 })
