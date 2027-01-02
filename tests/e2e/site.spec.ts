@@ -268,6 +268,30 @@ test('the line across the top says how far a post has been read', async ({
   await expect(sun).toBeInViewport({ ratio: 1 })
 })
 
+test('the contents mark the part being read, also after a jump', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(POST)
+  const marked = page.locator('#toc-sidebar a[aria-current]')
+  const parts = page.locator('article h2[id]')
+  // Into the middle of a part, with no heading near.
+  const jumpInto = (part: number) =>
+    parts.nth(part).evaluate((heading) => {
+      const top = heading.getBoundingClientRect().top + window.scrollY + 250
+      window.scrollTo({ top, behavior: 'instant' })
+    })
+  for (const part of [2, 0]) {
+    await jumpInto(part)
+    await expect(marked).toHaveAttribute(
+      'href',
+      `#${await parts.nth(part).getAttribute('id')}`
+    )
+  }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(marked).toHaveCount(0)
+})
+
 test('the logo is written, erased and written again, across pages', async ({
   page,
 }) => {
