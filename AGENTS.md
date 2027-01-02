@@ -12,7 +12,7 @@ Requests are often vague: "this part looks bad". They tell you where, not what.
 4. **Look again**, with `--before HEAD`: at its real size, between phone and desktop (`--width 700`), with the longest and shortest words, and filmed if it moves. `--everywhere` lists the other pages you changed.
 5. **Judge it as a stranger.** What they wouldn't notice without being told isn't there yet. Go back to your verdicts: if a fault is still there, or the part isn't plainly better than before, you aren't done. Passing checks say nothing about a look.
 
-Don't solve it by removing a detail, an animation or a word, unless that was the request. If something should go, say so and why.
+Don't solve it by removing a detail, an animation or a word that someone may have come to like. A control nobody would miss, because the page now does its job, can go: say so and why.
 
 ## Finishing
 
