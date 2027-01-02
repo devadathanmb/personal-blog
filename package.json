@@ -86,10 +86,14 @@
     "pre-commit": "pnpm exec lint-staged && pnpm run format && pnpm run check"
   },
   "lint-staged": {
-    "*.{js,ts,mjs,cjs,astro}": [
+    "*.{js,ts,mjs,cjs}": [
       "eslint --fix --cache"
     ],
-    "src/**/*.{css,astro}": [
+    "*.astro": [
+      "eslint --fix --cache",
+      "stylelint --fix"
+    ],
+    "src/**/*.css": [
       "stylelint --fix"
     ]
   },
@@ -107,6 +111,6 @@
     }
   },
   "engines": {
-    "node": ">=22.22.1"
+    "node": "^22.23.4 || ^24.15.0 || >=26"
   }
 }
