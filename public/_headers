@@ -13,9 +13,11 @@
 
 # The same posts as their pages, which are what search results should lead to.
 /blog/*.md
+  Content-Type: text/markdown; charset=utf-8
   X-Robots-Tag: noindex
 
 /thoughts/*.md
+  Content-Type: text/markdown; charset=utf-8
   X-Robots-Tag: noindex
 
 # The comments iframe loads its theme from here, across origins.
