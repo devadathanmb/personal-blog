@@ -474,14 +474,17 @@ async function getCloseUp(page: Page) {
     .boundingBox({ timeout: 3000 })
     .catch(() => null)
   if (!box) return undefined
-  const scroll = await page.evaluate(() => [scrollX, scrollY] as const)
-  const x = Math.max(0, box.x + scroll[0] - MARGIN)
-  const y = Math.max(0, box.y + scroll[1] - MARGIN)
+  const [left, top, end] = await page.evaluate(
+    () => [scrollX, scrollY, document.documentElement.scrollHeight] as const
+  )
+  const x = Math.max(0, box.x + left - MARGIN)
+  const y = Math.max(0, box.y + top - MARGIN)
   return {
     x,
     y,
-    width: box.x + scroll[0] + box.width + MARGIN - x,
-    height: box.y + scroll[1] + box.height + MARGIN - y,
+    width: box.x + left + box.width + MARGIN - x,
+    // A column of only the margin below the page can't be pictured.
+    height: Math.min(end, box.y + top + box.height + MARGIN) - y,
   }
 }
 
