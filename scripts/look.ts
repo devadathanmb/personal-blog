@@ -28,6 +28,10 @@ import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
 import { build, takeTurn } from './build.mjs'
+import { filmClip, loadImages, MARGIN, visibleClip } from './look-capture.ts'
+import { commonScale, findDifference, ZOOM } from './look-images.ts'
+import { pagesOf, planChecks } from './pages.ts'
+import { applyVariant } from './look-variant.ts'
 
 import type { Browser, Page, Route } from '@playwright/test'
 
@@ -38,15 +42,17 @@ What to look at (default: / on desktop and phone, in dark and light)
   --width <px>        a window this wide instead; repeat it to compare several
   --zoom <selector>   only this part of the page, enlarged, wherever it is;
                       \`--zoom body\` is the whole page, in as many pictures as it takes
-  --everywhere        every page, to find the ones that no longer look as they did
-                      in the last commit, or the one named with --before
+  --everywhere        check every current page and compare shared routes with HEAD
+                      or --before. Uses reduced motion and ignores color differences
+                      of up to 3 per channel. Use --do to exercise interactions.
   A path such as /now/ is this code, drafts included. A whole address, such as
   https://devadathanmb.in/now/, is what is online.
 
 Side by side, in the same picture or film
   --before <commit>   the page as it was then, next to how it is now
   --css <rules>       the page with these rules added, next to how it is now;
-                      repeat it to choose between several before you build one
+                      repeat it to choose between several before you build one.
+                      For inline styles set later by scripts, use !important.
 
 What is going on
   --at <time>         the hour in Kerala, 18:20, or a day too, 2027-01-01T00:03
@@ -62,7 +68,8 @@ What happens
                       --desktop --do "await page.hover('.main-nav a')"
   --film <seconds>    twelve moments and a video of what happens during --do, or
                       without it of the page arriving. With --zoom, of what goes on
-                      in that part once the page is there, large enough for details
+                      in that part once the page is there, large enough for details.
+                      One width and theme per film (default: desktop dark).
 
 Prints where the pictures are. Fails if the page has errors, misses a file or is
 wider than its window.`
@@ -116,8 +123,6 @@ const SOURCES = [
 ]
 const SCREENS = { desktop: 1280, phone: 390 }
 const HEIGHT = 800
-/** Space around a close-up, in CSS pixels: glows and notes reach past their box. */
-const MARGIN = 48
 /** Longer pictures than this are cut into columns, side by side. */
 const TALLEST = 1600
 /** Agents see pictures at about this size, so more would be thrown away. */
@@ -364,45 +369,20 @@ async function open(
     viewport: { width, height: HEIGHT },
     colorScheme: theme,
     reducedMotion: isStill ? 'reduce' : 'no-preference',
-    deviceScaleFactor: options.zoom ? 3 : isOne ? 2 : 1,
+    deviceScaleFactor: options.zoom ? ZOOM : isOne ? 2 : 1,
   })
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.stack ?? error.message))
 
-  if (options.at || options.everywhere) await page.clock.setFixedTime(now)
-  if (options.everywhere)
+  if (options.at || sides.length > 1) await page.clock.setFixedTime(now)
+  if (sides.length > 1)
     // The same stars and clouds each time.
     await page.addInitScript(() => {
       let seed = 7
       Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     })
-  if (css)
-    await page.addInitScript((css) => {
-      const sheet = new CSSStyleSheet()
-      sheet.replaceSync(css)
-      // They win over every rule of the site, or an idea could seem to do nothing.
-      // Not with !important, which would stop animations. Only variables need it, as
-      // the sky writes its own on the page.
-      const win = (rules: CSSRuleList) => {
-        for (const rule of rules) {
-          if (rule instanceof CSSStyleRule) {
-            rule.selectorText = rule.selectorText
-              .split(/,(?![^(]*\))/)
-              .map((one) => one.replace(/(::[^:]+)?$/, ':not(#_#_)$1'))
-              .join()
-            for (const name of [...rule.style])
-              if (name.startsWith('--')) {
-                const value = rule.style.getPropertyValue(name)
-                rule.style.setProperty(name, value, 'important')
-              }
-          } else if ('cssRules' in rule && !(rule instanceof CSSKeyframesRule))
-            win(rule.cssRules as CSSRuleList)
-        }
-      }
-      win(sheet.cssRules)
-      document.adoptedStyleSheets.push(sheet)
-    }, css)
+  if (css) await page.addInitScript(applyVariant, css)
   // The logo takes five seconds to write itself. Only a film waits for that.
   if (!options.film)
     await page.addInitScript(() => {
@@ -583,14 +563,6 @@ async function aFewAtATime<T, R>(items: T[], work: (item: T) => Promise<R>) {
   return results
 }
 
-/** Pictures below the fold wait for someone to scroll there. */
-const loadImages = (page: Page) =>
-  page.evaluate(async () => {
-    const images = [...document.querySelectorAll('img')]
-    for (const image of images) image.loading = 'eager'
-    await Promise.all(images.map((image) => image.decode().catch(() => null)))
-  })
-
 /** The page as it stands, or the close-up of it, in one or more columns. None if
     that part isn't on show here. */
 async function shoot(page: Page): Promise<Buffer[]> {
@@ -636,11 +608,11 @@ async function photograph(browser: Browser, name: string) {
       const { page, errors } = await open(browser, view, side)
       await visit(page)
       await act(page, view)
-      errors.push(...(await findSpill(page, view)))
       const height = await page.evaluate(
         () => document.documentElement.scrollHeight
       )
       const columns = await shoot(page)
+      errors.push(...(await findSpill(page, view)))
       const count = columns.length ? 1 : await countMatches(page)
       await page.context().close()
       return { view, side, columns, errors, height, count }
@@ -662,13 +634,14 @@ async function photograph(browser: Browser, name: string) {
   if (shown.some(({ columns }) => columns.length > 1)) {
     let count = 0
     for (const [view, shots] of Map.groupBy(shown, ({ view }) => view)) {
+      const scaled = await commonScale(shots.map(({ columns }) => columns))
       const most = Math.max(...shots.map(({ columns }) => columns.length))
       // Each stretch of the page with its sides together. One can be shorter.
       const stretches = Array.from({ length: most }, (_, i) =>
         compare(
-          shots
-            .filter(({ columns }) => columns[i])
-            .map(({ side, columns }) => [side.label, columns[i]!])
+          scaled.flatMap((columns, index): [string, Buffer][] =>
+            columns[i] ? [[shots[index]!.side.label, columns[i]]] : []
+          )
         )
       )
       const sheets = await inSheets(await Promise.all(stretches))
@@ -742,21 +715,26 @@ async function filmWindow(page: Page, path: string, happen: () => unknown) {
 
 /** Takes the pictures of a part one by one: a film is only as sharp as the window. */
 async function filmPart(page: Page, path: string, happen: () => unknown) {
-  await findPart(page)
-    .evaluate((el) =>
-      el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  const part = findPart(page)
+  if (options.do && !(await part.isVisible())) {
+    // Opening a panel is part of the film. Keep the frames from before it
+    // appeared and crop them to the same place as the open panel.
+    const frames = await filmWindow(page, path, happen)
+    const { x, y, width, height } = await visibleClip(part).catch(
+      (error: Error) => fail(`Cannot film ${options.zoom}: ${error.message}`)
     )
-    .catch(() => fail(`Nothing to see at ${options.zoom}`))
-  await settle(page)
-  const box = (await getCloseUp(page))!
-  const scroll = await page.evaluate(() => scrollY)
-  const y = Math.max(0, box.y - scroll)
-  const { width, height } = page.viewportSize()!
-  const clip = {
-    ...{ x: box.x, y },
-    width: Math.min(box.width, width - box.x),
-    height: Math.min(box.y - scroll + box.height, height) - y,
+    return Promise.all(
+      frames.map((frame) =>
+        sharp(frame)
+          .extract({ left: x, top: y, width, height })
+          .png()
+          .toBuffer()
+      )
+    )
   }
+  const clip = await filmClip(part, () => settle(page)).catch((error: Error) =>
+    fail(`Cannot film ${options.zoom}: ${error.message}`)
+  )
   const pictures: Buffer[] = []
   const start = Date.now()
   const takePictures = async () => {
@@ -784,6 +762,8 @@ async function film(browser: Browser, name: string) {
         : await filmWindow(page, path, () =>
             options.do ? act(page, view) : visit(page)
           )
+      errors.push(...(await findSpill(page, view)))
+      await page.context().close()
       console.log(`${path}  ${nameOf(view, side)}, as a video, for people`)
       return { side, errors, pictures }
     })
@@ -812,68 +792,41 @@ async function film(browser: Browser, name: string) {
 
 // ── Every page ───────────────────────────────────────────────────────────────
 
-/** Where two pictures of a page differ, from the top: nothing that can't be seen. */
-async function findDifference(before: Buffer, now: Buffer) {
-  const [a, b] = await Promise.all(
-    [before, now].map((picture) =>
-      sharp(picture).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-    )
-  )
-  const rowLength = a!.info.width * 3
-  const rows = Math.min(a!.info.height, b!.info.height)
-  const wider = b!.info.width - a!.info.width
-  const isOther = (y: number) => {
-    for (let i = y * rowLength; i < (y + 1) * rowLength; i++)
-      if (Math.abs(a!.data[i]! - b!.data[i]!) > 3) return true
-    return false
-  }
-  let top = 0
-  while (top < rows && !isOther(top)) top++
-  const taller = b!.info.height - a!.info.height
-  // Rows of another length can't be compared.
-  if (wider) return { top: 0, bottom: rows, taller, wider }
-  if (top === rows && !taller) return null
-  let bottom = rows
-  while (!taller && !isOther(bottom - 1)) bottom--
-  return { top, bottom, taller, wider }
-}
-
 /** Looks at all pages on both sides, and shows those that changed. */
 async function findChanges(browser: Browser, name: string) {
   const [before, now] = sides as [Side, Side]
-  const pagesOf = ({ site }: Side) =>
-    globSync(['**/index.html', '404.html'], { cwd: site! })
-      .map((file) => `/${file.replace(/index\.html$/, '')}`)
-      .sort()
-  const pages = pagesOf(now)
-  const earlier = pagesOf(before)
-  for (const path of pages.filter((path) => !earlier.includes(path)))
-    console.log(`${path} is new`)
-  for (const path of earlier.filter((path) => !pages.includes(path)))
-    console.log(`${path} is gone`)
+  const { visits, removed } = planChecks(
+    pagesOf(now.site!),
+    pagesOf(before.site!)
+  )
+  for (const { path, compare } of visits)
+    if (!compare) console.log(`${path} is new`)
+  for (const path of removed) console.log(`${path} is gone`)
 
   const problems: string[] = []
   const looks = await aFewAtATime(
-    pages
-      .filter((path) => earlier.includes(path))
-      .flatMap((path) => getViews().map((view) => ({ path, view }))),
-    async ({ path, view }) => {
+    visits.flatMap((visit) => getViews().map((view) => ({ ...visit, view }))),
+    async ({ path, view, compare }) => {
       const shots: Buffer[] = []
-      for (const side of sides) {
+      for (const side of compare ? sides : [now]) {
         const { page, errors } = await open(browser, view, side)
         await visit(page, HERE + path)
         await act(page, view)
         await loadImages(page)
-        shots.push(await page.screenshot({ fullPage: true }))
+        if (compare) shots.push(await page.screenshot({ fullPage: true }))
         if (side === now)
           problems.push(...errors, ...(await findSpill(page, view)))
         await page.context().close()
       }
+      if (!compare) return
       const change = await findDifference(shots[0]!, shots[1]!)
       return { path, view, shots, change }
     }
   )
-  const byPage = Map.groupBy(looks, ({ path }) => path)
+  const byPage = Map.groupBy(
+    looks.filter((look) => look !== undefined),
+    ({ path }) => path
+  )
   let same = 0
   for (const [path, looks] of byPage) {
     const changed = looks.filter(({ change }) => change)
@@ -913,7 +866,7 @@ async function findChanges(browser: Browser, name: string) {
     console.log(`${file}  ${path} differs: ${places.join(', ')}`)
   }
   console.log(
-    `${same} of ${byPage.size} pages look the same as ${before.label}`
+    `Checked ${visits.length} pages. ${same} of ${byPage.size} shared pages look the same as ${before.label}`
   )
   return problems
 }
@@ -931,6 +884,17 @@ if (options.width?.some((width) => !(Number(width) >= 200)))
 if (!options.song.includes(' | ')) fail('--song is "Title | Artist"')
 if (options.everywhere && (options.zoom || options.film || options.css.length))
   fail('--everywhere compares whole pages with --before, and nothing else')
+if (options.film !== undefined) {
+  if (!Number.isFinite(Number(options.film)) || Number(options.film) <= 0)
+    fail('--film needs a positive duration in seconds')
+  if (
+    (options.phone && options.desktop) ||
+    (options.light && options.dark) ||
+    (options.width &&
+      (options.width.length > 1 || options.phone || options.desktop))
+  )
+    fail('--film takes one width and theme at a time')
+}
 /** Named after everything asked for, so that looks can be compared. */
 const asked = process.argv.slice(2).join(' ')
 const slug = asked.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'home'
