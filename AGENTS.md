@@ -7,10 +7,10 @@ devadathanmb.in: static pages built with Astro, and a small Cloudflare Worker fo
 Requests are often vague: "this part looks bad". They tell you where, not what.
 
 1. **Look.** `pnpm look /now/` builds the site and prints the path of a picture, on desktop and phone, in dark and light. `--zoom body` shows the whole page, `--film 6` how it moves, and `pnpm look --help` the rest. Look at the part and at what is around it.
-2. **Write down what is wrong**, before any code: all of it, by putting every question in [DESIGN.md](DESIGN.md) to the picture. The first fault you find is rarely the only one. Distrust what is there: a size, a color or the comment that explains it is only what someone chose last. For what "is gone" or "used to" be better, ask `git log -S`, and see it with `--before <commit>`.
+2. **Write a verdict on everything in it**, before any code: each title, label, link, line and gap, with what is wrong with it or why it stays, by the questions in [DESIGN.md](DESIGN.md). What you pass over as fine is where the trouble hides. A size, a weight, a shared class or the comment that explains it is only what someone chose last. For what "is gone" or "used to" be better, ask `git log -S`, and see it with `--before <commit>`.
 3. **Compare** two or three different answers side by side, with `--css "…" --css "…"`, and choose by eye. The first idea is rarely the best.
 4. **Look again**, with `--before HEAD`: at its real size, between phone and desktop (`--width 700`), with the longest and shortest words, and filmed if it moves. `--everywhere` lists the other pages you changed.
-5. **Judge it as a stranger.** What they wouldn't notice without being told isn't there yet. Go back to your list: if something on it still holds, or the part isn't plainly better than before, you aren't done. Passing checks say nothing about a look.
+5. **Judge it as a stranger.** What they wouldn't notice without being told isn't there yet. Go back to your verdicts: if a fault is still there, or the part isn't plainly better than before, you aren't done. Passing checks say nothing about a look.
 
 Don't solve it by removing a detail, an animation or a word, unless that was the request. If something should go, say so and why.
 
