@@ -219,11 +219,11 @@ class SearchPanel extends HTMLElement {
   }
 
   #handleResultClick = (event: MouseEvent) => {
+    // Opening another tab leaves this page and its results in place.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (!this.#getLink(event)) return
 
-    if (!window.matchMedia('(prefers-reduced-motion)').matches)
-      this.classList.remove('fade-in')
-    this.classList.add('hidden')
+    toggleFadeEffect('search-panel', false)
     toggleFadeEffect('backdrop', false)
   }
 

@@ -8,14 +8,15 @@ export default {
       true,
       {
         message:
-          'Not needed: a class on an element, or a <style> in its component, already wins over the global styles. They are in layers (src/styles/index.css).',
+          'Remove !important. Check which selector wins and whether the default belongs in the base layer (src/styles/index.css).',
       },
     ],
     'media-feature-range-notation': 'context',
     'media-feature-name-unit-allowed-list': [
-      { width: 'px' },
+      { width: ['px', 'rem'] },
       {
-        message: 'In px, like the md: and lt-md: of classes: 640, 768 or 1128.',
+        message:
+          'Use rem when the layout depends on text fitting, or px to match a utility breakpoint.',
       },
     ],
     'no-duplicate-selectors': true,

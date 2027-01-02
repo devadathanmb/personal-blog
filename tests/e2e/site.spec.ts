@@ -1,28 +1,19 @@
-import { globSync, readFileSync } from 'node:fs'
-
-import { expect, playSongs, test } from './world'
+import { loadImages } from '../../scripts/look-capture'
+import { pagesOf } from '../../scripts/pages'
+import { expect, playSongs, setWeather, test } from './world'
 
 const POST = '/blog/2025/homelab-printer/'
-/** Every post, as the next one may hold something wider than a phone. */
-const POSTS = globSync('src/content/{blog,thoughts}/**/*.{md,mdx}')
-  .filter((file) => !/^draft: true$/m.test(readFileSync(file, 'utf8')))
-  .map((file) => file.replace(/^src\/content(.*)\.mdx?$/, '$1/'))
-const PAGES = [
-  ...['/', '/blog/', '/thoughts/', '/uses/', '/now/', '/colophon/'],
-  ...['/404.html', ...POSTS],
-]
 
-for (const path of PAGES)
+for (const path of pagesOf('dist'))
   test(`nothing on ${path} sticks out, or ends up under a button`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await playSongs(page, () => ({ title: 'Song', artist: 'Artist' }))
-    await page.goto(path)
+    const response = await page.goto(path)
+    if (path !== '/404.html') expect(response?.status()).toBe(200)
     await page.evaluate(() => document.fonts.ready)
     for (const width of [320, 390, 768, 1280]) {
-      // A long link there can't break and sticks out. Take this away with the fix.
-      if (path === '/blog/2024/cs50/' && width === 320) continue
       await page.setViewportSize({ width, height: 800 })
       const scrolled = await page.evaluate(() => {
         const top = document.documentElement.scrollHeight
@@ -74,9 +65,67 @@ for (const path of PAGES)
         }
         return [...found]
       })
-      expect(problems, `at ${width}px`).toEqual([])
+      // Only this link with a new-tab arrow is known to overflow.
+      const known =
+        path === '/blog/2024/cs50/' && width === 320
+          ? 'off the screen: Linear Algebra lectures by Gilbert Strang'
+          : null
+      expect(
+        problems.filter((problem) => problem !== known),
+        `at ${width}px`
+      ).toEqual([])
     }
   })
+
+test('large browser fonts leave the webring links clickable and the weather readable', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const session = await page.context().newCDPSession(page)
+  await session.send('Page.setFontSizes', { fontSizes: { standard: 20 } })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const next = page.getByRole('link', {
+    name: 'Next site in the IndieWeb Webring',
+  })
+  for (const width of [480, 800]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+    )
+    await expect(page.locator('#to-top-button')).toBeVisible()
+    await expect
+      .poll(() =>
+        next.evaluate((link) => {
+          const { x, y, width, height } = link.getBoundingClientRect()
+          return link.contains(
+            document.elementFromPoint(x + width / 2, y + height / 2)
+          )
+        })
+      )
+      .toBe(true)
+  }
+  await page.setViewportSize({ width: 768, height: 800 })
+  await setWeather(page, { weather_code: 95, cloud_cover: 100 })
+  await page.goto('/now/')
+  const weather = page.locator('.lw-weather')
+  await expect(weather).toContainText('27°')
+  await page.evaluate(() => document.fonts.ready)
+  expect(await weather.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  )
+})
+
+test('the first Tab offers a visible shortcut past navigation', async ({
+  page,
+}) => {
+  await page.goto('/blog/')
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport({ ratio: 1 })
+  await expect(skip).toHaveCSS('opacity', '1')
+})
 
 test('nothing moves on its own for who prefers less motion', async ({
   page,
@@ -185,6 +234,12 @@ test('search finds a post, and marks the words in it', async ({ page }) => {
   delayed.resolve()
   const result = page.locator('#search-content a').first()
   await expect(result).toHaveAttribute('href', /autologin-in-linux/)
+  await result.click({ modifiers: ['ControlOrMeta'] })
+  await expect(page.locator('#search-panel')).toBeVisible()
+  await expect(page.locator('#search-switch')).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
   await result.click()
   await expect(page.locator('mark.pagefind-highlight').first()).toBeVisible()
 })
@@ -210,6 +265,23 @@ test('only a theme picked with the button is remembered', async ({ page }) => {
   await page.locator('nav a[href="/now/"]').first().click()
   await expect(page).toHaveURL(/\/now\/$/)
   await expect(html).not.toHaveClass(/dark/)
+})
+
+test('a theme change survives navigation when storage is readable but full', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('theme', 'dark')
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage is full', 'QuotaExceededError')
+    }
+  })
+  await page.goto('/blog/')
+  await page.getByRole('switch', { name: 'Dark mode' }).click()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  await page.locator('nav a[href="/now/"]').first().click()
+  await expect(page.locator('.now-playing-widget')).toBeVisible()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
 })
 
 test('everything works with site data blocked', async ({ page }) => {
@@ -273,6 +345,7 @@ test('the contents mark the part being read, also after a jump', async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(POST)
+  await loadImages(page)
   const marked = page.locator('#toc-sidebar a[aria-current]')
   const parts = page.locator('article h2[id]')
   // Into the middle of a part, with no heading near.
@@ -283,12 +356,41 @@ test('the contents mark the part being read, also after a jump', async ({
     })
   for (const part of [2, 0]) {
     await jumpInto(part)
-    await expect(marked).toHaveAttribute(
-      'href',
-      `#${await parts.nth(part).getAttribute('id')}`
-    )
+    const href = `#${await parts.nth(part).getAttribute('id')}`
+    await expect(marked).toHaveAttribute('href', href)
+    if (part === 2) {
+      await page.reload()
+      // Scroll restoration can land in another section as lazy images load.
+      // The marker should follow the section the reader actually sees.
+      await loadImages(page)
+      const reading = await page
+        .locator('article :is(h2,h3,h4)[id]')
+        .evaluateAll(
+          (headings) =>
+            headings.findLast(
+              (h) => h.getBoundingClientRect().top <= innerHeight / 4
+            )?.id
+        )
+      expect(reading).toBeTruthy()
+      await expect(marked).toHaveAttribute('href', `#${reading}`)
+    }
   }
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(marked).toHaveCount(0)
+  // At odd heights a heading can cross the observer's rounded boundary
+  // without crossing a separately computed fractional one.
+  await page.setViewportSize({ width: 1280, height: 803 })
+  const first = parts.first()
+  await first.evaluate((heading) => {
+    const top = heading.getBoundingClientRect().top + scrollY
+    heading.style.transform = `translateY(${Math.ceil(top) - top}px)`
+    window.scrollTo({ top: Math.ceil(top) - 201, behavior: 'instant' })
+  })
+  await expect(marked).toHaveAttribute(
+    'href',
+    `#${await first.getAttribute('id')}`
+  )
+  await page.setViewportSize({ width: 1280, height: 640 })
   await expect(marked).toHaveCount(0)
 })
 
